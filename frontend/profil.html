@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FindCampus - Profil</title>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";</script>
+  <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar"></nav>
+  <h1 class="sr-only">Profil saya</h1>
+
+  <main class="pf-page">
+    <!-- Latar profil (bisa diganti pemilik akun) -->
+    <section class="pf-cover" id="pfCover" aria-label="Latar profil"></section>
+
+    <div class="pf-wrap" id="pfWrap">
+      <i class="skeleton" style="height:280px;border-radius:26px;"></i>
+      <i class="skeleton" style="height:220px;border-radius:26px;"></i>
+    </div>
+  </main>
+
+  <!-- Jendela ubah foto / latar -->
+  <div class="modal-overlay" id="pfModal" role="dialog" aria-modal="true" aria-label="Pengaturan profil">
+    <div class="modal-card pf-mcard" id="pfModalCard"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/profil.js"></script>
+  <script src="js/fx.js"></script>
+</body>
+</html>

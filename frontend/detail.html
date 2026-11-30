@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FindCampus - Detail Barang</title>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";</script>
+  <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .saran-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; }
+    .saran-item { border: 1px solid var(--border-color); border-radius: 12px; padding: 10px; cursor: pointer; font-size: 13px; background: var(--surface); }
+    .saran-item:hover { border-color: var(--primary-navy); }
+    .saran-item .img { height: 96px; background: var(--surface-2); border-radius: 8px; overflow: hidden; margin-bottom: 8px; display:flex; align-items:center; justify-content:center; color: var(--text-muted); font-size: 11px; }
+    .saran-item .img img { width: 100%; height: 100%; object-fit: cover; }
+    .saran-item strong { color: var(--text-dark); display: block; }
+  </style>
+</head>
+<body>
+  <nav class="navbar"></nav>
+  <h1 class="sr-only">Detail laporan barang</h1>
+
+  <div class="detail-container dg">
+    <!-- KARTU KIRI: galeri, timeline, laporan mirip -->
+    <div class="detail-main dg-left">
+      <div class="dm-gallery">
+        <div class="gallery">
+          <div class="gallery-main is-skel" id="galleryMain" role="button" tabindex="0" aria-label="Perbesar foto" onclick="openLightbox()" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLightbox(); }">
+            <img id="mainImg" alt="" style="display:none;">
+            <span id="noImg">Tidak Ada Foto</span>
+            <span class="zoom-hint" id="zoomHint" style="display:none;">Klik untuk memperbesar</span>
+          </div>
+          <div class="gallery-thumbs" id="thumbContainer"></div>
+        </div>
+      </div>
+
+      <div class="dm-timeline">
+        <div class="timeline" id="timeline"><div class="tl-step"><i class="skeleton" style="display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 8px"></i><i class="skeleton" style="display:block;height:12px;width:55%;margin:0 auto 6px"></i><i class="skeleton" style="display:block;height:10px;width:40%;margin:0 auto"></i></div><div class="tl-step"><i class="skeleton" style="display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 8px"></i><i class="skeleton" style="display:block;height:12px;width:55%;margin:0 auto 6px"></i><i class="skeleton" style="display:block;height:10px;width:40%;margin:0 auto"></i></div><div class="tl-step"><i class="skeleton" style="display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 8px"></i><i class="skeleton" style="display:block;height:12px;width:55%;margin:0 auto 6px"></i><i class="skeleton" style="display:block;height:10px;width:40%;margin:0 auto"></i></div><div class="tl-step"><i class="skeleton" style="display:block;width:28px;height:28px;border-radius:50%;margin:0 auto 8px"></i><i class="skeleton" style="display:block;height:12px;width:55%;margin:0 auto 6px"></i><i class="skeleton" style="display:block;height:10px;width:40%;margin:0 auto"></i></div></div>
+        <div id="boxDitolak" style="display:none; background:#FEE2E2; color:#991B1B; border-radius:12px; padding:14px 16px; font-size:14px; margin-top:16px;"></div>
+      </div>
+
+      <div class="dm-saran" id="saranSection" style="display:none;">
+        <h2 id="saranTitle">Laporan Mirip</h2>
+        <div class="saran-grid" id="saranGrid"></div>
+      </div>
+    </div>
+
+    <div class="dg-right">
+      <!-- KARTU KANAN ATAS: info + aksi -->
+      <div class="detail-sidebar dg-info">
+        <div id="badgeRow" class="dg-badges"></div>
+        <h2 id="txtNamaBarang" class="is-skel dg-title">Memuat nama barang</h2>
+        <div class="info-rows">
+          <p class="ir is-skel" id="txtWaktu">Tanggal hilang: memuat data</p>
+          <div class="ir-pair">
+            <p class="ir is-skel" id="txtLokasi">Lokasi: memuat data lokasi</p>
+            <p class="ir is-skel" id="txtKategori">Kategori: memuat</p>
+          </div>
+          <p class="ir is-skel" id="txtPelapor">Pelapor: memuat nama</p>
+        </div>
+
+        <hr class="dg-hr">
+        <h3 class="dg-h3">Deskripsi</h3>
+        <p id="txtDeskripsi" class="is-skel dg-desc">Memuat deskripsi barang, mohon tunggu sebentar ya. Memuat deskripsi barang, mohon tunggu sebentar ya.</p>
+        <button type="button" class="abuse-link" id="btnAbuse" onclick="laporkanAbuse()">Laporkan postingan ini</button>
+
+        <div class="aksi-box is-skel" id="sidebarAksi">
+          <button class="btn-blue" id="btnChat" onclick="goToChat()">Hubungi Penemu</button>
+          <button class="btn-yellow" id="btnKlaim" onclick="openModalKlaim()">Ajukan Klaim Kepemilikan</button>
+        </div>
+
+        <div id="infoBox" class="info-box" style="background: #E0F2FE; border-radius: 12px; padding: 14px 16px; margin-top: 16px; font-size: 13px; color: #0369A1;">
+          ℹ️ Pastikan Anda adalah pemilik barang yang sesuai dengan deskripsi sebelum mengajukan klaim.
+        </div>
+      </div>
+
+      <!-- KARTU KANAN BAWAH: barang lain di kategori yang sama -->
+      <div class="detail-sidebar dg-more" id="kategoriSection" style="display:none;">
+        <h3 class="dg-h3" id="kategoriTitle">Barang Lain di Kategori Ini</h3>
+        <div class="saran-grid" id="kategoriGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP KLAIM -->
+  <div class="modal-overlay" id="modalKlaim" role="dialog" aria-modal="true" aria-labelledby="modalKlaimTitle">
+    <div class="modal-card">
+      <h3 id="modalKlaimTitle" style="font-size: 22px; color: var(--heading); font-weight: 700;">Ajukan Klaim</h3>
+      <form id="formKlaim" style="margin-top: 16px;">
+        <div class="form-group">
+          <label for="klaimBukti">Deskripsi Bukti Kepemilikan Barang</label>
+          <textarea id="klaimBukti" class="form-control" rows="4" placeholder="Tulis ciri-ciri khusus yang hanya diketahui pemilik..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="klaimFoto">Foto Barang atau Dokumen Bukti (maks. 3 file)</label>
+          <input type="file" id="klaimFoto" multiple accept="image/*,.pdf" class="form-control">
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+          <button type="button" class="btn-outline" onclick="closeModalKlaim()">Batal</button>
+          <button type="submit" class="btn-yellow" id="btnKirimKlaim">Kirim Klaim &rarr;</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Pratinjau foto" onclick="closeLightbox()">
+    <button class="lb-btn lb-close" aria-label="Tutup pratinjau" onclick="closeLightbox()">×</button>
+    <button class="lb-btn lb-prev" aria-label="Foto sebelumnya" onclick="event.stopPropagation(); stepLightbox(-1)">‹</button>
+    <img id="lbImg" alt="" onclick="event.stopPropagation()">
+    <button class="lb-btn lb-next" aria-label="Foto berikutnya" onclick="event.stopPropagation(); stepLightbox(1)">›</button>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/detail.js"></script>
+  <script src="js/fx.js"></script>
+</body>
+</html>

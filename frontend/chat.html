@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FindCampus - Chat</title>
+  <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";</script>
+  <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav class="navbar"></nav>
+  <h1 class="sr-only">Percakapan FindCampus</h1>
+
+  <div class="chat-page">
+    <div class="chat-layout">
+
+      <aside class="chat-list-card">
+        <h2>Chat</h2>
+        <div id="listPercakapan">
+          <div class="chat-item" style="pointer-events:none"><i class="skeleton" style="width:34px;height:34px;border-radius:50%;flex-shrink:0"></i><div class="info"><i class="skeleton" style="display:block;height:13px;width:70%;margin-bottom:7px"></i><i class="skeleton" style="display:block;height:10px;width:90%"></i></div></div><div class="chat-item" style="pointer-events:none"><i class="skeleton" style="width:34px;height:34px;border-radius:50%;flex-shrink:0"></i><div class="info"><i class="skeleton" style="display:block;height:13px;width:70%;margin-bottom:7px"></i><i class="skeleton" style="display:block;height:10px;width:90%"></i></div></div><div class="chat-item" style="pointer-events:none"><i class="skeleton" style="width:34px;height:34px;border-radius:50%;flex-shrink:0"></i><div class="info"><i class="skeleton" style="display:block;height:13px;width:70%;margin-bottom:7px"></i><i class="skeleton" style="display:block;height:10px;width:90%"></i></div></div>
+        </div>
+      </aside>
+
+      <section class="chat-room">
+        <div class="room-head" id="roomHead" style="visibility:hidden;">
+          <div class="avatar lg" id="roomAvatar"></div>
+          <div>
+            <h3 id="txtNamaLawan"></h3>
+            <small id="txtRoleLawan"></small>
+          </div>
+        </div>
+
+        <div class="item-card" id="itemCard">
+          <div class="thumb" id="itemThumb"></div>
+          <b id="itemName"></b>
+        </div>
+
+        <div class="room-body" id="chatBody">
+          <p class="room-empty">Pilih percakapan di sebelah kiri untuk mulai chat.</p>
+        </div>
+
+        <div class="typing" id="typingBar"><span class="dots"><i></i><i></i><i></i></span><span id="typingName"></span> sedang mengetik…</div>
+
+        <div class="room-input">
+          <div class="preview-bar" id="previewBar"><img id="previewImg" alt=""><span id="previewName"></span><button type="button" onclick="batalGambar()" title="Hapus">×</button></div>
+          <div class="emoji-panel" id="emojiPanel"></div>
+          <div class="input-box">
+            <input type="text" id="inputPesan" aria-label="Tulis pesan" placeholder="Tulis Pesan...." maxlength="1000" disabled autocomplete="off">
+            <button type="button" class="icon-btn" id="btnGambar" title="Kirim gambar" disabled>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            </button>
+            <button type="button" class="icon-btn" id="btnEmoji" title="Emoji" disabled>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+            </button>
+            <button type="button" class="send-btn" id="btnKirim" title="Kirim" disabled>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="#0b1b2b"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+            </button>
+          </div>
+          <input type="file" id="inputGambar" accept="image/*" hidden>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/chat.js"></script>
+  <script src="js/fx.js"></script>
+</body>
+</html>
