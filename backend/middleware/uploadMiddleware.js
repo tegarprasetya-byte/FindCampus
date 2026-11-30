@@ -2,7 +2,7 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const ROOT = path.join(__dirname, '../..');
+const ROOT = process.env.VERCEL ? '/tmp' : path.join(__dirname, '../..');
 const DIRS = {
   foto: path.join(ROOT, 'uploads'),          // foto barang (publik)
   profil: path.join(ROOT, 'uploads', 'profil'), // foto & latar profil (publik)

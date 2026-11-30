@@ -28,7 +28,8 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 // Hanya foto barang yang publik. Kartu identitas & bukti klaim ada di folder /private (tidak di-serve statis).
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+const uploadsDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '../uploads');
+app.use('/uploads', express.static(uploadsDir));
 // index:false supaya alamat "/" tidak otomatis membuka index.html (halaman login). "/" diarahkan ke landing.html di bawah.
 app.use(express.static(path.join(__dirname, '../frontend'), { index: false }));
 
