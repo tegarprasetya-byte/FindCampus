@@ -60,9 +60,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log('================================================');
-  console.log(` Server FindCampus Berjalan di Port ${PORT}`);
-  console.log(` URL Server : http://localhost:${PORT}`);
-  console.log('================================================');
-});
+if (!process.env.VERCEL) {
+  server.listen(PORT, () => {
+    console.log('================================================');
+    console.log(` Server FindCampus Berjalan di Port ${PORT}`);
+    console.log(` URL Server : http://localhost:${PORT}`);
+    console.log('================================================');
+  });
+}
+
+module.exports = app;
