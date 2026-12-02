@@ -351,7 +351,7 @@ function cardHtml(item, { riwayat = false } = {}) {
 
 function cardFoto(item) {
   return item.foto_utama
-    ? `<img src="/uploads/${encodeURIComponent(item.foto_utama)}" alt="${escapeHtml(item.nama_barang)}" onerror="this.outerHTML='<span>Foto tidak tersedia</span>'">`
+    ? `<img src="${/^https?:\/\//i.test(item.foto_utama) ? item.foto_utama : `/uploads/${encodeURIComponent(item.foto_utama)}`}" alt="${escapeHtml(item.nama_barang)}" onerror="this.outerHTML='<span>Foto tidak tersedia</span>'">`
     : '<span>Tidak Ada Foto</span>';
 }
 
