@@ -23,7 +23,7 @@ async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,
  }
  if(io)attachSocket(io);
  const cronJobs=initPostgresCron(pool,cron,logger);
- return {pool,storage:storageClient,routes,socketAttached,attachSocket,cronJobs};
+ return {pool,storage:storageClient,routes,get socketAttached(){return socketAttached;},attachSocket,cronJobs};
 }
 function mountPostgresRuntime(app,runtime){
  if(!app||typeof app.use!=='function'||!runtime?.routes)throw new TypeError('Express app dan runtime PostgreSQL wajib diberikan.');
