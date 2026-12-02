@@ -24,6 +24,28 @@ async function sendMessage(pool, { reportId, senderId, receiverId, message = '',
       return { error: 'CONVERSATION_NOT_ALLOWED' };
     }
 
+    // A report owner must not be able to initiate unsolicited chats with any
+    // active account. The other participant must already have a conversation
+    // or a claim associated with this report.
+    if (Number(report.id_user) === Number(senderId)) {
+      const participant = await client.query(
+        `SELECT 1
+         WHERE EXISTS (
+           SELECT 1 FROM public.chat
+           WHERE id_laporan = $1
+             AND ((id_pengirim = $2 AND id_penerima = $3)
+               OR (id_pengirim = $3 AND id_penerima = $2))
+         )
+         OR EXISTS (
+           SELECT 1 FROM public.klaim
+           WHERE id_laporan = $1 AND id_user = $3
+         )
+         LIMIT 1`,
+        [reportId, senderId, receiverId]
+      );
+      if (!participant.rows.length) return { error: 'CONVERSATION_NOT_ALLOWED' };
+    }
+
     const receiverResult = await client.query(
       "SELECT id_user FROM public.users WHERE id_user = $1 AND status_akun = 'aktif'",
       [receiverId]
