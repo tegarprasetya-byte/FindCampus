@@ -34,9 +34,10 @@ test('explicit pool options can tune capacity without disabling TLS defaults', (
   createPostgresPool({
     Pool: FakePool,
     connectionString: 'postgresql://test.invalid/db',
-    poolOptions: { max: 4, connectionTimeoutMillis: 5000 }
+    poolOptions: { max: 4, connectionTimeoutMillis: 5000, ssl: false, application_name: 'override-attempt' }
   });
   assert.equal(received.max, 4);
   assert.equal(received.connectionTimeoutMillis, 5000);
   assert.deepEqual(received.ssl, { rejectUnauthorized: true });
+  assert.equal(received.application_name, 'findcampus-backend');
 });
