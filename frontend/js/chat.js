@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   setupInput();
-  socket = io({ auth: { token: localStorage.getItem('token') } });
+  socket = io(window.FINDCAMPUS_API_URL || undefined, { withCredentials: true, auth: { token: localStorage.getItem('token') } });
   socket.on('connect_error', (err) => toast(`Chat tidak terhubung: ${err.message}`, 'error'));
   socket.on('receive_message', onReceiveMessage);
   socket.on('notif_baru', () => window.refreshBell && window.refreshBell());
