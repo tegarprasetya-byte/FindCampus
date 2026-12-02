@@ -439,3 +439,184 @@ test('password reset validates OTP and atomically replaces password hash',async(
     assert.equal(consumed.p_action,'reset');assert.equal(consumed.p_is_valid,true);assert.match(consumed.p_password_hash,/^\$2[aby]\$/);
   }finally{globalThis.fetch=originalFetch;}
 });
+
+
+test('admin cannot approve an identity card before email OTP verification', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  let patched = false;
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,email_terverifikasi,status_akun,kartu_identitas,role&id_user=eq.902')) {
+        return new Response(JSON.stringify([{ id_user: 902, email_terverifikasi: false, status_akun: 'aktif', kartu_identitas: 'identity/902/ktm.png', role: 'mahasiswa' }]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?id_user=eq.902')) patched = true;
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/admin/users/verifikasi/902', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status_verifikasi: 'terverifikasi' })
+    }), workerEnv);
+    const body = await response.json();
+    assert.equal(response.status, 409);
+    assert.match(body.message, /belum diverifikasi melalui OTP/);
+    assert.equal(patched, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('admin users response includes the frontend role, card and email-verification fields', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,no_hp,status_akun,status_verifikasi,kartu_identitas')) {
+        return new Response(JSON.stringify([
+          { id_user: 902, nama: 'Mahasiswa Pending', email: 'pending@students.unila.ac.id', role: 'mahasiswa', status_akun: 'aktif', status_verifikasi: 'menunggu', kartu_identitas: 'identity/902/ktm.png', email_terverifikasi: false, created_at: '2026-12-01T00:00:00Z' },
+          { id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi', kartu_identitas: null, email_terverifikasi: true, created_at: '2026-12-01T00:00:00Z' }
+        ]), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/admin/users', {
+      headers: { Authorization: 'Bearer ' + token }
+    }), workerEnv);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.data[0].tipe, 'mahasiswa');
+    assert.equal(body.data[0].punya_kartu, true);
+    assert.equal(body.data[0].email_terverifikasi, false);
+    assert.equal(body.data[1].tipe, 'admin');
+    assert.equal(body.data[1].punya_kartu, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('registration to OTP to admin approval to login completes with mocked email and database services', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = {
+    ...env,
+    JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
+    RESEND_API_KEY: 're_test_key',
+    EMAIL_FROM: 'FindCampus Test <no-reply@example.test>'
+  };
+  const email = 'e2e-pendaftaran@students.unila.ac.id';
+  const password = 'password-e2e-123';
+  const adminEmail = 'admin-e2e@unila.ac.id';
+  const adminPassword = 'admin-e2e-password';
+  const adminHash = await bcrypt.hash(adminPassword, 4);
+  let user = null;
+  let admin = { id_user: 901, nama: 'Admin Uji', email: adminEmail, password: adminHash, role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi', email_terverifikasi: true };
+  let deliveredCode = null;
+  try {
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/storage/v1/object/findcampus-private-evidence/identity/')) {
+        assert.equal(init.method, 'POST');
+        return new Response('{}', { status: 200 });
+      }
+      if (target === 'https://api.resend.com/emails') {
+        const payload = JSON.parse(init.body);
+        assert.equal(payload.to[0], email);
+        deliveredCode = payload.text.match(/(\d{6})/)?.[1] || null;
+        return new Response(JSON.stringify({ id: 'email-e2e' }), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,email_terverifikasi,status_akun,kartu_identitas&email=eq.' + encodeURIComponent(email))) {
+        return new Response(JSON.stringify(user ? [user] : []), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/users') && init.method === 'POST') {
+        const row = JSON.parse(init.body);
+        user = { ...row, id_user: 902, email, nama: row.nama, password: row.password, role: row.role, status_akun: 'aktif', status_verifikasi: 'menunggu', email_terverifikasi: false, otp_hash: null, otp_percobaan: 0 };
+        return new Response(JSON.stringify([user]), { status: 201 });
+      }
+      if (target.endsWith('/rest/v1/rpc/findcampus_issue_auth_otp')) {
+        const payload = JSON.parse(init.body);
+        user.otp_hash = payload.p_otp_hash;
+        user.otp_expires = new Date(Date.now() + 600000).toISOString();
+        return new Response(JSON.stringify({ issued: true, cooldown: 60 }), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,email_terverifikasi,otp_hash,otp_expires,otp_percobaan,status_akun&email=eq.' + encodeURIComponent(email))) {
+        return new Response(JSON.stringify(user ? [user] : []), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/rpc/findcampus_consume_auth_otp')) {
+        const payload = JSON.parse(init.body);
+        assert.equal(payload.p_is_valid, true);
+        assert.equal(payload.p_action, 'register');
+        user.email_terverifikasi = true;
+        user.otp_hash = null;
+        user.menunggu_sejak = new Date().toISOString();
+        return new Response(JSON.stringify({ status: 'verified' }), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,password,role,no_hp,foto_profil,status_verifikasi,status_akun,email_terverifikasi&email=eq.' + encodeURIComponent(adminEmail))) {
+        return new Response(JSON.stringify([admin]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: admin.nama, email: admin.email, role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?select=id_user,email_terverifikasi,status_akun,kartu_identitas,role&id_user=eq.902')) {
+        return new Response(JSON.stringify([user]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/users?id_user=eq.902&role=neq.admin') && init.method === 'PATCH') {
+        user.status_verifikasi = JSON.parse(init.body).status_verifikasi;
+        return new Response(JSON.stringify([user]), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/notifikasi') && init.method === 'POST') return new Response(null, { status: 201 });
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,password,role,no_hp,foto_profil,status_verifikasi,status_akun,email_terverifikasi&email=eq.' + encodeURIComponent(email))) {
+        return new Response(JSON.stringify([user]), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+
+    const form = new FormData();
+    form.set('nama', 'Mahasiswa E2E');
+    form.set('email', email);
+    form.set('password', password);
+    form.set('tipe', 'mahasiswa');
+    form.set('kartu', new File([new Uint8Array([137, 80, 78, 71])], 'ktm.png', { type: 'image/png' }));
+    const registration = await worker.fetch(new Request('https://worker.test/api/auth/daftar', {
+      method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.101' }, body: form
+    }), workerEnv);
+    assert.equal(registration.status, 201);
+    assert.equal((await registration.json()).need_otp, true);
+    assert.ok(deliveredCode);
+
+    const verification = await worker.fetch(new Request('https://worker.test/api/auth/verifikasi-otp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.102' },
+      body: JSON.stringify({ email, kode: deliveredCode })
+    }), workerEnv);
+    assert.equal(verification.status, 200);
+    assert.equal(user.email_terverifikasi, true);
+    assert.equal(user.status_verifikasi, 'menunggu');
+
+    const adminLogin = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.103' },
+      body: JSON.stringify({ email: adminEmail, password: adminPassword, sebagai: 'admin' })
+    }), workerEnv);
+    assert.equal(adminLogin.status, 200);
+    const adminToken = (await adminLogin.json()).token;
+
+    const approval = await worker.fetch(new Request('https://worker.test/api/admin/users/verifikasi/902', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + adminToken, 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.104' },
+      body: JSON.stringify({ status_verifikasi: 'terverifikasi' })
+    }), workerEnv);
+    assert.equal(approval.status, 200);
+    assert.equal(user.status_verifikasi, 'terverifikasi');
+
+    const userLogin = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': '198.51.100.105' },
+      body: JSON.stringify({ email, password })
+    }), workerEnv);
+    assert.equal(userLogin.status, 200);
+    const loginBody = await userLogin.json();
+    assert.equal(loginBody.user.id_user, 902);
+    assert.equal(loginBody.user.tipe, 'mahasiswa');
+  } finally { globalThis.fetch = originalFetch; }
+});
