@@ -46,8 +46,7 @@ async function startPostgresServer(){
  const shutdown=async()=>{
   runtime.cronJobs?.archiver?.stop?.();
   runtime.cronJobs?.reminders?.stop?.();
-  instance.io.close();
-  await new Promise(resolve=>instance.server.close(resolve));
+  await new Promise(resolve=>instance.io.close(resolve));
   await runtime.pool.end();
  };
  process.once('SIGTERM',()=>shutdown().finally(()=>process.exit(0)));
