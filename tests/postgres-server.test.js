@@ -28,3 +28,35 @@ test('allows credentialed preflight only from configured frontend origins',async
   await new Promise(resolve=>instance.server.close(resolve));
  }
 });
+
+test('production startup rejects missing critical secrets without exposing their values',()=>{
+ const {validateProductionEnvironment}=require('../backend/server.postgres');
+ assert.throws(()=>validateProductionEnvironment({NODE_ENV:'production'}),/SUPABASE_DB_URL/);
+});
+test('production startup accepts complete secure origins and required credentials',()=>{
+ const {validateProductionEnvironment}=require('../backend/server.postgres');
+ assert.deepEqual(validateProductionEnvironment({
+  NODE_ENV:'production',
+  SUPABASE_DB_URL:'postgresql://user:pass@db.example:5432/postgres',
+  SUPABASE_URL:'https://project.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY:'server-only-secret',
+  JWT_SECRET:'x'.repeat(40),
+  SMTP_USER:'mailer@example.com',
+  SMTP_PASS:'mailer-secret',
+  FRONTEND_URLS:'https://findcampus.pages.dev,https://findcampus.example.edu'
+ }),[]);
+});
+test('production startup rejects insecure frontend origins and JSON mail mode',()=>{
+ const {validateProductionEnvironment}=require('../backend/server.postgres');
+ assert.throws(()=>validateProductionEnvironment({
+  NODE_ENV:'production',
+  SUPABASE_DB_URL:'postgresql://user:pass@db.example:5432/postgres',
+  SUPABASE_URL:'https://project.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY:'server-only-secret',
+  JWT_SECRET:'x'.repeat(40),
+  SMTP_USER:'mailer@example.com',
+  SMTP_PASS:'mailer-secret',
+  FRONTEND_URLS:'http://findcampus.pages.dev/path',
+  MAIL_MODE:'json'
+ }),/FRONTEND_URLS/);
+});
