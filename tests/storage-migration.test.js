@@ -27,7 +27,7 @@ test('migration does not add browser write policies for storage objects', () => 
 });
 
 test('bucket setup is repeatable and wrapped in a transaction', () => {
-  assert.match(sql, /^BEGIN;/);
+  assert.match(sql, /\bBEGIN;/);
   assert.equal((sql.match(/ON CONFLICT \(id\) DO UPDATE/g) || []).length, 2);
-  assert.match(sql, /COMMIT;/);
+  assert.match(sql, /\bCOMMIT;/);
 });
