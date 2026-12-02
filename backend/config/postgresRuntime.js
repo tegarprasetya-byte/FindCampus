@@ -5,7 +5,7 @@ const initPostgresCron=require('../utils/postgresCron');
 const {createOtpSender}=require('../utils/postgresMailer');
 const {createPostgresPool}=require('./postgresPool');
 
-async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true,poolFactory=createPostgresPool}={}){
+async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true,poolFactory=createPostgresPool,allowedOrigins=(process.env.FRONTEND_URLS||process.env.FRONTEND_URL||'').split(',').map(value=>value.trim()).filter(Boolean)}={}){
  const ownsPool=!providedPool;
  const pool=providedPool||poolFactory();
  if(typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
@@ -14,13 +14,13 @@ async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,
   await pool.query('SELECT 1');
   const storageClient=storage||createSupabaseStorageClient();
   if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
-  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret});
+  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret,allowedOrigins});
   const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret());
   let socketAttached=false;
   function attachSocket(socketServer){
    if(!socketServer)throw new TypeError('Socket.IO server wajib diberikan.');
    if(socketAttached)return false;
-   initPostgresChatSocket(socketServer,pool,{storage:storageClient,verifyToken});
+   initPostgresChatSocket(socketServer,pool,{storage:storageClient,verifyToken,allowedOrigins});
    socketAttached=true;
    return true;
   }
