@@ -12,6 +12,7 @@ const {createPostgresNotificationController}=require('../controllers/postgresNot
 const {createPostgresChatController}=require('../controllers/postgresChatController');
 const {createPostgresAdminController}=require('../controllers/postgresAdminController');
 const {createPostgresProfileController}=require('../controllers/postgresProfileController');
+const {createInMemoryRateLimiter}=require('../middleware/inMemoryRateLimit');
 
 function createMemoryUpload({many=false,field,maxFiles=3,allowPdf=false}={}){
  const allowed=allowPdf?['image/jpeg','image/png','image/webp','image/gif','application/pdf']:['image/jpeg','image/png','image/webp','image/gif'];
@@ -51,12 +52,16 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  ];
 
  const authRoutes=express.Router();
- authRoutes.post('/daftar',...privateUpload('identity','kartu'),authController.daftar);
- authRoutes.post('/verifikasi-otp',authController.verifikasiOtp);
- authRoutes.post('/kirim-ulang-otp',authController.kirimUlangOtp);
- authRoutes.post('/lupa-password',authController.lupaPassword);
- authRoutes.post('/reset-password',authController.resetPassword);
- authRoutes.post('/login',authController.login);
+ const loginLimit=createInMemoryRateLimiter({windowMs:15*60*1000,max:10,message:'Terlalu banyak percobaan login. Coba lagi 15 menit.'});
+ const registrationLimit=createInMemoryRateLimiter({windowMs:60*60*1000,max:5,message:'Terlalu banyak percobaan pendaftaran. Coba lagi nanti.'});
+ const otpVerifyLimit=createInMemoryRateLimiter({windowMs:15*60*1000,max:10,message:'Terlalu banyak percobaan OTP. Coba lagi nanti.'});
+ const otpRequestLimit=createInMemoryRateLimiter({windowMs:15*60*1000,max:5,message:'Terlalu banyak permintaan OTP. Coba lagi nanti.'});
+ authRoutes.post('/daftar',registrationLimit,...privateUpload('identity','kartu'),authController.daftar);
+ authRoutes.post('/verifikasi-otp',otpVerifyLimit,authController.verifikasiOtp);
+ authRoutes.post('/kirim-ulang-otp',otpRequestLimit,authController.kirimUlangOtp);
+ authRoutes.post('/lupa-password',otpRequestLimit,authController.lupaPassword);
+ authRoutes.post('/reset-password',otpVerifyLimit,authController.resetPassword);
+ authRoutes.post('/login',loginLimit,authController.login);
  authRoutes.get('/me',auth,authController.getProfile);
  authRoutes.post('/logout',auth,authController.logout);
 
