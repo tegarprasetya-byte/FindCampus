@@ -1,0 +1,47 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createPostgresChatController}=require('../backend/controllers/postgresChatController');
+
+function response(){
+ return {code:null,body:null,status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
+}
+
+test('requires a PostgreSQL pool',()=>{
+ assert.throws(()=>createPostgresChatController(null),/pool wajib/);
+});
+
+test('rejects invalid conversation parameters',async()=>{
+ const controller=createPostgresChatController({query:async()=>({rows:[]})});
+ const res=response();
+ await controller.getRiwayatChat({params:{id_laporan:'1'},query:{dengan:'7'},user:{id_user:7}},res);
+ assert.equal(res.code,400);
+});
+
+test('returns chat history and marks incoming messages read',async()=>{
+ const calls=[];
+ const pool={async query(sql,params){calls.push({sql,params});return sql.includes('SELECT c.id_chat')?{rows:[{id_chat:1}]}:{rowCount:1,rows:[]};}};
+ const controller=createPostgresChatController(pool);
+ const res=response();
+ await controller.getRiwayatChat({params:{id_laporan:'5'},query:{dengan:'8'},user:{id_user:7}},res);
+ assert.equal(res.code,200);
+ assert.equal(res.body.data.length,1);
+ assert.equal(calls.length,2);
+});
+
+test('returns conversation list for authenticated user',async()=>{
+ let args;
+ const pool={async query(sql,params){args=params;return {rows:[{id_laporan:5}]};}};
+ const controller=createPostgresChatController(pool);
+ const res=response();
+ await controller.getDaftarPercakapan({user:{id_user:7}},res);
+ assert.equal(res.code,200);
+ assert.deepEqual(args,[7]);
+});
+
+test('preserves existing upload response contract',()=>{
+ const controller=createPostgresChatController({query:async()=>({rows:[]})});
+ const res=response();
+ controller.uploadGambar({file:{filename:'chat.png'}},res);
+ assert.equal(res.code,201);
+ assert.deepEqual(res.body,{success:true,data:{nama_file:'chat.png'}});
+});
