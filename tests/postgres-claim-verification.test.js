@@ -32,7 +32,11 @@ test('accepts one claim, rejects other pending claims, and writes notifications 
 });
 
 test('rejects stale claim and rolls back no business changes', async()=>{
-  const pool=poolFor(async(sql)=>sql.includes('SELECT k.id_klaim')?{rows:[{id_klaim:5,status_klaim:'diterima'}]}:{rows:[]});
+  const pool=poolFor(async(sql)=>{
+    if(sql.includes('FROM public.laporan') && sql.includes('FOR UPDATE')) return {rows:[{id_laporan:9,nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'diterima'}]};
+    return {rows:[]};
+  });
   const result=await verifyClaim(pool,{claimId:5,adminId:1,decision:'ditolak',rejectionReason:'Bukti tidak cocok'});
   assert.deepEqual(result,{error:'ALREADY_REVIEWED'});
   assert.equal(pool.calls.some(c=>c.sql.includes('UPDATE public.klaim')),false);
