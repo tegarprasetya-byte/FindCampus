@@ -75,7 +75,7 @@ function createPostgresProfileController(pool, { storage } = {}) {
         if(!updated) return fail(res,404,'User tidak ditemukan.');
         if(previous.foto_profil&&previous.foto_profil!==req.file.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.foto_profil}).catch(()=>{});
         return res.status(200).json({success:true,message:'Foto profil diperbarui.',data:{foto_profil:storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:updated.foto_profil}):updated.foto_profil}});
-      } catch(_) { return fail(res,500,'Gagal menyimpan foto profil.'); }
+      } catch(_) { if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{}); return fail(res,500,'Gagal menyimpan foto profil.'); }
     },
     async resetFoto(req,res) {
       const id=Number(req.user?.id_user);
@@ -102,7 +102,7 @@ function createPostgresProfileController(pool, { storage } = {}) {
         if(!updated) return fail(res,404,'User tidak ditemukan.');
         if(previous.latar_profil?.startsWith('file:')&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.latar_profil.slice(5)}).catch(()=>{});
         return res.status(200).json({success:true,message:'Latar profil diperbarui.',data:{latar_profil:'file:'+(storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:req.file.storageKey}):req.file.storageKey)}});
-      } catch(_) { return fail(res,500,'Gagal menyimpan foto latar.'); }
+      } catch(_) { if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{}); return fail(res,500,'Gagal menyimpan foto latar.'); }
     },
     async pilihLatarPreset(req,res) {
       const id=Number(req.user?.id_user);
