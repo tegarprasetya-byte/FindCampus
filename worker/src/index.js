@@ -132,6 +132,64 @@ async function uploadFormFiles(request,env,field,bucket,prefix,userId,maxFiles=3
   return {form,keys};
  }catch(error){await storageDelete(env,bucket,keys).catch(()=>{});throw error;}
 }
+const OTP_TTL_MINUTES=10,OTP_COOLDOWN_SECONDS=60,OTP_MAX_ATTEMPTS=5;
+const UNILA_EMAIL_SUFFIXES=['@unila.ac.id','@students.unila.ac.id','@staff.unila.ac.id','@mail.unila.ac.id','@pasca.unila.ac.id'];
+function validCampusEmail(email){return UNILA_EMAIL_SUFFIXES.some(suffix=>email.endsWith(suffix));}
+function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
+async function otpDigest(email,code,secret){const data=new TextEncoder().encode(String(code)+':'+email+':'+secret);const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function sendOtpEmail(env,email,nama,code,purpose){
+ if(!env.RESEND_API_KEY||!env.EMAIL_FROM)throw new Error('EMAIL_NOT_CONFIGURED');
+ const reset=purpose==='reset';
+ const subject=reset?'Kode reset password FindCampus':'Kode verifikasi FindCampus';
+ const intro=reset?'Gunakan kode berikut untuk mengatur ulang password akun Anda:':'Gunakan kode berikut untuk memverifikasi email kampus Anda:';
+ const safeName=String(nama||'Pengguna').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html='<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden"><div style="background:#013056;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">FindCampus</div><div style="padding:24px;color:#1e293b"><p>Halo <b>'+safeName+'</b>,</p><p>'+intro+'</p><div style="font-size:34px;font-weight:bold;letter-spacing:10px;text-align:center;background:#F2F7FD;border-radius:12px;padding:16px;color:#013056">'+code+'</div><p style="font-size:13px;color:#64748b">Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.</p><p style="font-size:13px;color:#64748b">'+(reset?'Jika Anda tidak meminta reset password, abaikan email ini.':'Jika Anda tidak mendaftar, abaikan email ini.')+'</p></div></div>';
+ const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[email],subject,text:'Halo '+nama+'. '+subject+': '+code+'. Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.',html})});
+ if(!response.ok)throw new Error('EMAIL_SEND_FAILED');
+ return response.json().catch(()=>({}));
+}
+async function issueAuthOtp(env,user,purpose,force=false){
+ const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
+ const digest=await otpDigest(user.email,code,env.JWT_SECRET);
+ const result=await rows(env,'rpc/findcampus_issue_auth_otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_user_id:user.id_user,p_otp_hash:digest,p_ttl_minutes:OTP_TTL_MINUTES,p_cooldown_seconds:OTP_COOLDOWN_SECONDS,p_force:force})});
+ const state=Array.isArray(result)?result[0]:result;
+ if(!state?.issued)return state||{issued:false};
+ try{await sendOtpEmail(env,user.email,user.nama,code,purpose);return state;}
+ catch(error){await db(env,'users?id_user=eq.'+user.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({otp_hash:null,otp_expires:null,otp_percobaan:0,otp_dikirim:null})}).catch(()=>{});throw error;}
+}
+async function registrationForm(request,env){
+ const length=Number(request.headers.get('content-length')||0);if(length>8*1024*1024)throw Object.assign(new Error('Total ukuran formulir terlalu besar.'),{status:413});
+ const form=await request.formData(),nama=String(form.get('nama')||'').trim(),email=String(form.get('email')||'').trim().toLowerCase(),password=String(form.get('password')||''),role=String(form.get('tipe')||''),file=form.get('kartu');
+ if(nama.length<3)throw Object.assign(new Error('Nama Lengkap wajib diisi (minimal 3 karakter).'),{status:400});
+ if(!validCampusEmail(email))throw Object.assign(new Error('Gunakan email kampus Unila yang valid.'),{status:400});
+ if(password.length<6||password.length>72)throw Object.assign(new Error('Password harus terdiri dari 6 sampai 72 karakter.'),{status:400});
+ if(!['mahasiswa','dosen'].includes(role))throw Object.assign(new Error('Pilih peran Mahasiswa atau Dosen / Tenaga Pendidik.'),{status:400});
+ if(!(file instanceof File)||!validImage(file,false))throw Object.assign(new Error('Unggah foto kartu identitas JPG, PNG, WEBP, atau GIF maksimal 5MB.'),{status:400});
+ const existing=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun,kartu_identitas&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
+ if(existing&&(existing.email_terverifikasi||existing.role==='admin'))throw Object.assign(new Error('Email sudah terdaftar. Silakan masuk dengan email dan password Anda.'),{status:409});
+ const key=fileKey('identity',existing?.id_user||'pending',file);
+ await storageUpload(env,'findcampus-private-evidence',key,file);
+ let persisted=false;
+ try{
+  const passwordHash=await bcrypt.hash(password,10);
+  let user;
+  if(existing){
+   await db(env,'users?id_user=eq.'+existing.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({nama,password:passwordHash,role,kartu_identitas:key,status_verifikasi:'menunggu',status_akun:'aktif'})});
+   user={id_user:existing.id_user,nama,email,role};
+  }else{
+   const created=await rows(env,'users',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({nama,email,password:passwordHash,role,kartu_identitas:key,email_terverifikasi:false,status_verifikasi:'menunggu',status_akun:'aktif'})});
+   user=Array.isArray(created)?created[0]:created;
+   if(!user?.id_user)throw new Error('USER_CREATE_FAILED');
+  }
+  persisted=true;
+  const issued=await issueAuthOtp(env,user,'register',true);
+  if(!issued?.issued)throw new Error('OTP_ISSUE_FAILED');
+  return {email,cooldown:OTP_COOLDOWN_SECONDS};
+ }catch(error){
+  await storageDelete(env,'findcampus-private-evidence',[key]).catch(()=>{});
+  throw error;
+ }
+}
 async function insertNotifications(env,items){
  if(!items.length)return;
  await db(env,'notifikasi',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(items)});
@@ -199,6 +257,62 @@ export default {async fetch(request,env){
    const payload={id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role,status_verifikasi:user.status_verifikasi};
    const token=await signJwt({id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role},env.JWT_SECRET);
    return send({success:true,message:'Login berhasil.',token,user:payload},200,{'set-cookie':'token='+token+'; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=86400'});
+  }
+  if(path==='/api/auth/daftar'&&method==='POST'){
+   const retry=rateLimit(request,'register',5,60*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan pendaftaran. Coba lagi nanti.'},429,{'retry-after':String(retry)});
+   if(!env.JWT_SECRET||env.JWT_SECRET.length<32)return send({success:false,message:'Layanan autentikasi belum dikonfigurasi.'},503);
+   const result=await registrationForm(request,env);
+   return send({success:true,need_otp:true,email:result.email,cooldown:result.cooldown,message:'Kode OTP 6 digit telah dikirim ke '+result.email+'.'},201);
+  }
+  if(path==='/api/auth/verifikasi-otp'&&method==='POST'){
+   const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim();
+   if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Email atau kode OTP tidak valid.'},400);
+   const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,otp_hash,otp_expires,otp_percobaan,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
+   if(!user||user.email_terverifikasi||!user.otp_hash)return send({success:false,message:'Kode tidak valid. Silakan kirim ulang kode.'},400);
+   const digest=await otpDigest(email,code,env.JWT_SECRET),valid=constantTimeEqual(digest,user.otp_hash);
+   const result=await rows(env,'rpc/findcampus_consume_auth_otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_user_id:user.id_user,p_expected_hash:user.otp_hash,p_is_valid:valid,p_action:'register',p_max_attempts:OTP_MAX_ATTEMPTS})});
+   const state=Array.isArray(result)?result[0]:result;
+   if(state?.status==='wrong')return send({success:false,message:state.remaining?'Kode salah. Sisa percobaan: '+state.remaining+'.':'Kode salah. Silakan kirim ulang kode baru.'},400);
+   if(state?.status==='exhausted')return send({success:false,code:'OTP_HABIS',message:'Terlalu banyak percobaan salah. Silakan kirim ulang kode baru.'},429);
+   if(state?.status!=='verified')return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
+   return send({success:true,menunggu_verifikasi:true,message:'Email berhasil diverifikasi. Akun Anda menunggu verifikasi Admin.'});
+  }
+  if(path==='/api/auth/kirim-ulang-otp'&&method==='POST'){
+   const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
+   const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'};
+   if(!validCampusEmail(email))return send(generic);
+   const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
+   if(!user||user.email_terverifikasi||user.role==='admin'||user.status_akun!=='aktif')return send(generic);
+   const issued=await issueAuthOtp(env,user,'register',false);
+   if(!issued.issued&&issued.cooldown)return send({success:false,message:'Tunggu '+issued.cooldown+' detik sebelum meminta kode baru.',cooldown:issued.cooldown},429);
+   if(!issued.issued)return send(generic);
+   return send(generic);
+  }
+  if(path==='/api/auth/lupa-password'&&method==='POST'){
+   const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
+   if(!email)return send({success:false,message:'Email wajib diisi.'},400);
+   const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'};
+   if(!validCampusEmail(email))return send(generic);
+   const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
+   if(user&&user.status_akun==='aktif'&&user.email_terverifikasi&&user.role!=='admin'){
+    const issued=await issueAuthOtp(env,user,'reset',false);
+    if(issued.cooldown)return send({success:false,message:'Tunggu '+issued.cooldown+' detik sebelum meminta kode baru.',cooldown:issued.cooldown},429);
+   }
+   return send(generic);
+  }
+  if(path==='/api/auth/reset-password'&&method==='POST'){
+   const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim(),password=String(body.password_baru||'');
+   if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
+   if(password.length<6||password.length>72)return send({success:false,message:'Password baru harus terdiri dari 6 sampai 72 karakter.'},400);
+   const user=(await rows(env,'users?select=id_user,email,role,email_terverifikasi,status_akun,otp_hash&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
+   if(!user||!user.otp_hash||!user.email_terverifikasi||user.status_akun!=='aktif'||user.role==='admin')return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
+   const digest=await otpDigest(email,code,env.JWT_SECRET),valid=constantTimeEqual(digest,user.otp_hash),passwordHash=valid?await bcrypt.hash(password,10):null;
+   const result=await rows(env,'rpc/findcampus_consume_auth_otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p_user_id:user.id_user,p_expected_hash:user.otp_hash,p_is_valid:valid,p_action:'reset',p_password_hash:passwordHash,p_max_attempts:OTP_MAX_ATTEMPTS})});
+   const state=Array.isArray(result)?result[0]:result;
+   if(state?.status==='wrong')return send({success:false,message:state.remaining?'Kode salah. Sisa percobaan: '+state.remaining+'.':'Kode salah. Silakan minta kode baru.'},400);
+   if(state?.status==='exhausted')return send({success:false,code:'OTP_HABIS',message:'Terlalu banyak percobaan salah. Silakan minta kode baru.'},429);
+   if(state?.status!=='reset')return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
+   return send({success:true,message:'Password berhasil diubah. Silakan masuk dengan password baru.'});
   }
   if(path==='/api/auth/me'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
