@@ -2,11 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createPostgresAuthMiddleware } = require('../backend/middleware/postgresAuthMiddleware');
 
-function harness({ rows = [], token = 'valid-token', authorization, cookie = true, verifyError, secret = 'x'.repeat(40) } = {}) {
+function harness({ rows = [], token = 'valid-token', cookieValue = token, authorization, cookie = true, verifyError, secret = 'x'.repeat(40) } = {}) {
   const calls = [];
   const pool = { async query(sql, params) { calls.push({ sql, params }); return { rows }; } };
   const jwt = { verify(value, key) { assert.equal(key, secret); if (verifyError) throw verifyError; assert.equal(value, token); return { id_user: 9 }; } };
-  const req = { cookies: cookie ? { token } : {}, headers: authorization ? { authorization } : {} };
+  const req = { cookies: cookie ? { token: cookieValue } : {}, headers: authorization ? { authorization } : {} };
   const response = { statusCode: 200, body: null, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } };
   let nextCalled = false;
   const next = () => { nextCalled = true; };
@@ -67,4 +67,16 @@ test('reports rejected verification separately and handles database errors', asy
   try { await mw(req, res, () => assert.fail('next must not run')); }
   finally { console.error = originalError; }
   assert.equal(res.statusCode, 500);
+});
+
+test('prefers a fresh bearer token over a stale cross-domain cookie', async () => {
+  const h = harness({
+    token: 'fresh-token',
+    cookieValue: 'expired-cookie-token',
+    authorization: 'Bearer fresh-token',
+    rows: [{ id_user: 9, nama: 'A', email: 'a@b.c', role: 'mahasiswa', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]
+  });
+  await h.run();
+  assert.equal(h.wasNextCalled(), true);
+  assert.equal(h.response.statusCode, 200);
 });
