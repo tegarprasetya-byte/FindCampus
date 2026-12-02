@@ -18,20 +18,22 @@ function createPostgresReportWriteController(pool, { storage } = {}) {
   return {
     async createLaporan(req, res) {
       const userId = userIdOf(req);
+      const files = req.files || [];
+      const cleanupUploads = async () => { if (storage?.deleteObject) await Promise.all(files.map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-public-media', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
       const { jenis, nama_barang, id_kategori, id_lokasi, detail_lokasi, waktu_kejadian, deskripsi } = req.body || {};
-      if (!userId) return fail(res, 401, 'Tidak terautentikasi.');
+      if (!userId) { await cleanupUploads(); return fail(res, 401, 'Tidak terautentikasi.'); }
       if (!jenis || !nama_barang?.trim() || !validId(id_kategori) || !validId(id_lokasi) || !waktu_kejadian || !deskripsi?.trim()) {
+        await cleanupUploads();
         return fail(res, 400, 'Semua kolom form wajib diisi.');
       }
       const kind = String(jenis).toLowerCase();
-      if (!['hilang', 'temuan'].includes(kind)) return fail(res, 400, 'Jenis laporan tidak valid.');
+      if (!['hilang', 'temuan'].includes(kind)) { await cleanupUploads(); return fail(res, 400, 'Jenis laporan tidak valid.'); }
       const occurred = new Date(waktu_kejadian);
-      if (Number.isNaN(occurred.getTime())) return fail(res, 400, 'Format waktu kejadian tidak valid.');
-      const files = req.files || [];
+      if (Number.isNaN(occurred.getTime())) { await cleanupUploads(); return fail(res, 400, 'Format waktu kejadian tidak valid.'); }
       if (files.some(file => !file.storageKey)) {
+        await cleanupUploads();
         return fail(res, 503, 'Penyimpanan foto belum siap. Foto belum disimpan ke Storage.');
       }
-      const cleanupUploads = async () => { if (storage?.deleteObject) await Promise.all(files.map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-public-media', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
       try {
         const result = await createReport(pool, {
           userId, categoryId: Number(id_kategori), locationId: Number(id_lokasi),
