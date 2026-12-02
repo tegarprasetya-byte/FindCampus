@@ -6,24 +6,33 @@ const {createOtpSender}=require('../utils/postgresMailer');
 const {createPostgresPool}=require('./postgresPool');
 
 async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true}={}){
+ const ownsPool=!providedPool;
  const pool=providedPool||createPostgresPool();
  if(typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
- await pool.query('SELECT 1');
- const storageClient=storage||createSupabaseStorageClient();
- if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
- const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret});
- const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret());
- let socketAttached=false;
- function attachSocket(socketServer){
-  if(!socketServer)throw new TypeError('Socket.IO server wajib diberikan.');
-  if(socketAttached)return false;
-  initPostgresChatSocket(socketServer,pool,{storage:storageClient,verifyToken});
-  socketAttached=true;
-  return true;
+ let cronJobs;
+ try{
+  await pool.query('SELECT 1');
+  const storageClient=storage||createSupabaseStorageClient();
+  if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
+  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret});
+  const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret());
+  let socketAttached=false;
+  function attachSocket(socketServer){
+   if(!socketServer)throw new TypeError('Socket.IO server wajib diberikan.');
+   if(socketAttached)return false;
+   initPostgresChatSocket(socketServer,pool,{storage:storageClient,verifyToken});
+   socketAttached=true;
+   return true;
+  }
+  if(io)attachSocket(io);
+  cronJobs=initPostgresCron(pool,cron,logger);
+  return {pool,storage:storageClient,routes,get socketAttached(){return socketAttached;},attachSocket,cronJobs};
+ }catch(error){
+  cronJobs?.archiver?.stop?.();
+  cronJobs?.reminders?.stop?.();
+  if(ownsPool&&typeof pool.end==='function')await pool.end().catch(()=>{});
+  throw error;
  }
- if(io)attachSocket(io);
- const cronJobs=initPostgresCron(pool,cron,logger);
- return {pool,storage:storageClient,routes,get socketAttached(){return socketAttached;},attachSocket,cronJobs};
 }
 function mountPostgresRuntime(app,runtime){
  if(!app||typeof app.use!=='function'||!runtime?.routes)throw new TypeError('Express app dan runtime PostgreSQL wajib diberikan.');
