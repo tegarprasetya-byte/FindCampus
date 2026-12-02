@@ -36,6 +36,23 @@ test('category endpoint reads only public category fields from Supabase REST', a
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test('report statistics endpoint returns the public dashboard counters', async () => {
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    requests++;
+    assert.equal(init.method, 'HEAD');
+    return new Response(null, { status: 200, headers: { 'content-range': '0-0/3' } });
+  };
+  try {
+    const response = await worker.fetch(new Request('https://worker.test/api/laporan/statistik'), env);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.deepEqual(body.data, { aktif: 3, dikembalikan: 3, pengguna: 3, hilang: 3, temuan: 3 });
+    assert.equal(requests, 5);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test('public report endpoint restricts results to published statuses', async () => {
   const originalFetch = globalThis.fetch;
   let requested = '';
