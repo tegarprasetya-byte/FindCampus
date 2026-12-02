@@ -282,7 +282,7 @@ export default {async fetch(request,env){
   if(path==='/api/auth/verifikasi-otp'&&method==='POST'){
    const retry=rateLimit(request,'auth-otp-verify',20,15*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan verifikasi. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim();
-   if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Email atau kode OTP tidak valid.'},400);
+   if(!validCampusEmail(email)||!/^\d{6}$/.test(code))return send({success:false,message:'Email atau kode OTP tidak valid.'},400);
    const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,otp_hash,otp_expires,otp_percobaan,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
    if(!user||user.email_terverifikasi||!user.otp_hash)return send({success:false,message:'Kode tidak valid. Silakan kirim ulang kode.'},400);
    const digest=await otpDigest(email,code,env.JWT_SECRET),valid=constantTimeEqual(digest,user.otp_hash);
@@ -322,7 +322,7 @@ export default {async fetch(request,env){
   if(path==='/api/auth/reset-password'&&method==='POST'){
    const retry=rateLimit(request,'auth-password-reset-verify',10,15*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan reset password. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim(),password=String(body.password_baru||'');
-   if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
+   if(!validCampusEmail(email)||!/^\d{6}$/.test(code))return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
    if(password.length<6||password.length>72)return send({success:false,message:'Password baru harus terdiri dari 6 sampai 72 karakter.'},400);
    const user=(await rows(env,'users?select=id_user,email,role,email_terverifikasi,status_akun,otp_hash&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
    if(!user||!user.otp_hash||!user.email_terverifikasi||user.status_akun!=='aktif'||user.role==='admin')return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
