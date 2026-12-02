@@ -39,7 +39,15 @@ function createPostgresChatController(pool, { storage } = {}) {
       if (!userId) return res.status(401).json({ success: false, message: 'Tidak terautentikasi.' });
       try {
         const data = await listConversations(pool, userId);
-        return res.status(200).json({ success: true, data });
+        const conversations = data.map(row => {
+          const firstPhoto = row.foto_barang ? row.foto_barang.split(',').filter(Boolean)[0] : null;
+          return {
+            ...row,
+            foto_barang: firstPhoto && storage?.publicUrl ? storage.publicUrl({ bucket: 'findcampus-public-media', key: firstPhoto }) : firstPhoto,
+            gambar_terakhir: row.gambar_terakhir && storage?.publicUrl ? storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar_terakhir }) : row.gambar_terakhir
+          };
+        });
+        return res.status(200).json({ success: true, data: conversations });
       } catch (error) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil daftar percakapan.' });
       }
