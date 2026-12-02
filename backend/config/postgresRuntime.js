@@ -15,7 +15,7 @@ async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,
   const storageClient=storage||createSupabaseStorageClient();
   if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
   const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret,allowedOrigins});
-  const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret());
+  const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret(),{algorithms:['HS256']});
   let socketAttached=false;
   function attachSocket(socketServer){
    if(!socketServer)throw new TypeError('Socket.IO server wajib diberikan.');
