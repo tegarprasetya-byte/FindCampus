@@ -6,7 +6,7 @@ const PUBLIC_BUCKET='findcampus-public-media';
 const PRIVATE_BUCKET='findcampus-private-evidence';
 const MIME={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif','.pdf':'application/pdf'};
 
-function isObjectKey(value){return typeof value==='string'&&/^(reports|profiles|profile-backgrounds|identity|claim-evidence|chat)\\//.test(value);}
+function isObjectKey(value){return typeof value==='string'&&['reports/','profiles/','profiles-backgrounds/','profile-backgrounds/','identity/','claim-evidence/','chat/'].some(prefix=>value.startsWith(prefix));}
 async function findSourceRoot(source){
  const candidates=[source];
  for(const entry of await fs.readdir(source,{withFileTypes:true})){
