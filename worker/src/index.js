@@ -231,7 +231,6 @@ export default {async fetch(request,env){
    return send({success:true,data:await Promise.all(matches.map(async row=>({...await enrichReport(env,row),skor:row.skor})))});
   }
   if(path==='/api/laporan/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
-  if(path==='/api/laporan/detail/' .trim()&&method==='GET')return send({success:false,message:'ID laporan tidak valid.'},400);
   const detailMatch=path.match(/^\/api\/laporan\/detail\/(\d+)$/);
   if(detailMatch&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
