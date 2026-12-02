@@ -14,7 +14,7 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
   const verify = options.verifyToken || ((token) => {
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new Error('JWT_SECRET belum dikonfigurasi.');
-    return jwt.verify(token, secret);
+    return jwt.verify(token, secret, { algorithms: ['HS256'] });
   });
 
   io.use(async (socket, next) => {
@@ -28,6 +28,7 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
         return next(new Error('Asal koneksi tidak diizinkan'));
       }
       const decoded = verify(token);
+      if (!decoded || !Number.isSafeInteger(Number(decoded.id_user)) || Number(decoded.id_user) <= 0) return next(new Error('Token tidak valid'));
       const result = await pool.query(
         `SELECT id_user, nama, role, status_akun, status_verifikasi
          FROM public.users WHERE id_user = $1`,
