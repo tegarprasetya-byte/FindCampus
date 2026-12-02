@@ -5,9 +5,9 @@ const initPostgresCron=require('../utils/postgresCron');
 const {createOtpSender}=require('../utils/postgresMailer');
 const {createPostgresPool}=require('./postgresPool');
 
-async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true}={}){
+async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true,poolFactory=createPostgresPool}={}){
  const ownsPool=!providedPool;
- const pool=providedPool||createPostgresPool();
+ const pool=providedPool||poolFactory();
  if(typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
  let cronJobs;
  try{
