@@ -58,19 +58,27 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
         const reportOwner = Number(result.rows[0]?.id_user);
         if (!reportOwner) return;
         if (reportOwner !== receiverId && reportOwner !== me) return;
-        // A report owner may only send typing events to users who already have
-        // a conversation on this report; otherwise any account could be pinged.
-        if (reportOwner === me) {
-          const conversation = await pool.query(
-            `SELECT 1 FROM public.chat
+        // Typing events are restricted to the same report participants
+        // accepted by message delivery: an existing conversation or claim.
+        // This check applies in both directions so unrelated users cannot ping
+        // a report owner merely by guessing a report ID.
+        const participant = await pool.query(
+          `SELECT 1
+           WHERE EXISTS (
+             SELECT 1 FROM public.chat
              WHERE id_laporan = $1
                AND ((id_pengirim = $2 AND id_penerima = $3)
                  OR (id_pengirim = $3 AND id_penerima = $2))
-             LIMIT 1`,
-            [reportId, me, receiverId]
-          );
-          if (!conversation.rows.length) return;
-        }
+           )
+           OR EXISTS (
+             SELECT 1 FROM public.klaim
+             WHERE id_laporan = $1 AND id_user = CASE
+               WHEN $2 = $4 THEN $3 ELSE $2 END
+           )
+           LIMIT 1`,
+          [reportId, me, receiverId, reportOwner]
+        );
+        if (!participant.rows.length) return;
         io.to(`user_${receiverId}`).emit('typing', { id_laporan: reportId, dari: me });
       } catch (_) {
         // Typing indicator is best-effort and must not affect message delivery.
