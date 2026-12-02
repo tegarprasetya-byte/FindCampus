@@ -350,3 +350,92 @@ test('notifications endpoint accepts the exact path used by the frontend', async
     assert.equal(body.belum_dibaca, 1);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+const authEnv = {
+  ...env,
+  JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
+  RESEND_API_KEY: 're_test_key',
+  EMAIL_FROM: 'FindCampus Test <test@verified.example>'
+};
+async function testOtpHash(email,code){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(code+':'+email+':'+authEnv.JWT_SECRET));
+  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+test('registration validates, uploads private identity card, creates pending user and sends OTP', async () => {
+  const originalFetch=globalThis.fetch;
+  let created=null,issued=null,emailPayload=null,uploaded=false;
+  globalThis.fetch=async(url,init={})=>{
+    const target=String(url);
+    if(target.includes('/rest/v1/users?select=')&&target.includes('email=eq.'))return new Response('[]',{status:200});
+    if(target.includes('/storage/v1/object/findcampus-private-evidence/identity/')){
+      uploaded=true;assert.equal(init.method,'POST');return new Response('{}',{status:200});
+    }
+    if(target.endsWith('/rest/v1/users')&&init.method==='POST'){
+      created=JSON.parse(init.body);return new Response(JSON.stringify([{id_user:100,nama:created.nama,email:created.email,role:created.role}]),{status:201});
+    }
+    if(target.endsWith('/rest/v1/rpc/findcampus_issue_auth_otp')){
+      issued=JSON.parse(init.body);return new Response(JSON.stringify({issued:true,cooldown:60}),{status:200});
+    }
+    if(target==='https://api.resend.com/emails'){
+      emailPayload=JSON.parse(init.body);return new Response(JSON.stringify({id:'email_test'}),{status:200});
+    }
+    throw new Error('Unexpected request: '+target);
+  };
+  try{
+    const form=new FormData();form.set('nama','Mahasiswa Uji');form.set('email','uji@students.unila.ac.id');form.set('password','password-uji');form.set('tipe','mahasiswa');
+    form.set('kartu',new File([new Uint8Array([137,80,78,71])],'ktm.png',{type:'image/png'}));
+    const response=await worker.fetch(new Request('https://worker.test/api/auth/daftar',{method:'POST',body:form}),authEnv);
+    const body=await response.json();
+    assert.equal(response.status,201);assert.equal(body.need_otp,true);assert.equal(body.email,'uji@students.unila.ac.id');
+    assert.equal(uploaded,true);assert.equal(created.email_terverifikasi,false);assert.equal(created.status_verifikasi,'menunggu');
+    assert.equal(issued.p_user_id,100);assert.match(issued.p_otp_hash,/^[a-f0-9]{64}$/);
+    assert.equal(emailPayload.to[0],'uji@students.unila.ac.id');assert.match(emailPayload.text,/\d{6}/);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('registration OTP verification delegates one-time consumption to the database', async()=>{
+  const originalFetch=globalThis.fetch,email='verify@students.unila.ac.id',code='123456',hash=await testOtpHash(email,code);
+  let consumed=null;
+  globalThis.fetch=async(url,init={})=>{
+    const target=String(url);
+    if(target.includes('/rest/v1/users?select=')&&target.includes('email=eq.'))return new Response(JSON.stringify([{id_user:101,nama:'Verifikator',email,role:'mahasiswa',email_terverifikasi:false,otp_hash:hash,status_akun:'aktif'}]),{status:200});
+    if(target.endsWith('/rest/v1/rpc/findcampus_consume_auth_otp')){consumed=JSON.parse(init.body);return new Response(JSON.stringify({status:'verified'}),{status:200});}
+    throw new Error('Unexpected request: '+target);
+  };
+  try{
+    const response=await worker.fetch(new Request('https://worker.test/api/auth/verifikasi-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,kode:code})}),authEnv);
+    const body=await response.json();assert.equal(response.status,200);assert.equal(body.menunggu_verifikasi,true);
+    assert.equal(consumed.p_action,'register');assert.equal(consumed.p_is_valid,true);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('resend OTP respects database cooldown and does not send a duplicate email',async()=>{
+  const originalFetch=globalThis.fetch,email='pending@students.unila.ac.id';let sends=0;
+  globalThis.fetch=async(url,init={})=>{
+    const target=String(url);
+    if(target.includes('/rest/v1/users?select=')&&target.includes('email=eq.'))return new Response(JSON.stringify([{id_user:102,nama:'Pending',email,role:'mahasiswa',email_terverifikasi:false,status_akun:'aktif'}]),{status:200});
+    if(target.endsWith('/rest/v1/rpc/findcampus_issue_auth_otp'))return new Response(JSON.stringify({issued:false,cooldown:37}),{status:200});
+    if(target==='https://api.resend.com/emails'){sends++;return new Response('{}',{status:200});}
+    throw new Error('Unexpected request: '+target);
+  };
+  try{
+    const response=await worker.fetch(new Request('https://worker.test/api/auth/kirim-ulang-otp',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email})}),authEnv);
+    const body=await response.json();assert.equal(response.status,429);assert.equal(body.cooldown,37);assert.equal(sends,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('password reset validates OTP and atomically replaces password hash',async()=>{
+  const originalFetch=globalThis.fetch,email='reset@students.unila.ac.id',code='654321',hash=await testOtpHash(email,code);let consumed=null;
+  globalThis.fetch=async(url,init={})=>{
+    const target=String(url);
+    if(target.includes('/rest/v1/users?select=')&&target.includes('email=eq.'))return new Response(JSON.stringify([{id_user:103,email,role:'mahasiswa',email_terverifikasi:true,status_akun:'aktif',otp_hash:hash}]),{status:200});
+    if(target.endsWith('/rest/v1/rpc/findcampus_consume_auth_otp')){consumed=JSON.parse(init.body);return new Response(JSON.stringify({status:'reset'}),{status:200});}
+    throw new Error('Unexpected request: '+target);
+  };
+  try{
+    const response=await worker.fetch(new Request('https://worker.test/api/auth/reset-password',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email,kode:code,password_baru:'password-baru'})}),authEnv);
+    const body=await response.json();assert.equal(response.status,200);assert.equal(body.success,true);
+    assert.equal(consumed.p_action,'reset');assert.equal(consumed.p_is_valid,true);assert.match(consumed.p_password_hash,/^\$2[aby]\$/);
+  }finally{globalThis.fetch=originalFetch;}
+});
