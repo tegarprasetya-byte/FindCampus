@@ -27,4 +27,6 @@ test('database readiness reports missing tables, RLS and buckets without mutatio
  assert.equal(result.tables.filter(x=>!x.exists).length,7);
  assert.equal(result.buckets.length,REQUIRED_BUCKETS.length);
  assert.equal(result.buckets.find(x=>x.name==='findcampus-private-evidence').exists,true);
+ assert.equal(result.buckets.find(x=>x.name==='findcampus-public-media').visibilityCorrect,true);
+ assert.equal(result.buckets.find(x=>x.name==='findcampus-private-evidence').visibilityCorrect,true);
 });
