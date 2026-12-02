@@ -91,7 +91,7 @@
       done = true;
       statBox.querySelectorAll('[data-stat]').forEach((el) => countUp(el, Number(data[el.dataset.stat]) || 0));
     };
-    fetch('/api/master/statistik')
+    fetch(`${(window.FINDCAMPUS_API_URL || '').replace(/\/$/, '')}/api/master/statistik`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
       .then((res) => { data = res.data; run(); })
       .catch(() => { /* angka tetap "-" bila server belum menyala; tidak ada angka karangan */ });
