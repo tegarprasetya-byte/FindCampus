@@ -1,5 +1,5 @@
 const {
-  getOwnProfile, getPublicProfile, getStatistics, getActiveHandoffs, getRecentReports,
+  getOwnProfile, getPublicProfile, getStatistics, getActiveHandoffs, getRecentReports, getPublicActiveReports,
   updatePhone, updateProfilePhoto, updateProfileBackground
 } = require('../repositories/postgresProfileRepository');
 
@@ -38,10 +38,10 @@ function createPostgresProfileController(pool) {
         const user=await getPublicProfile(pool,id);
         if(!user) return fail(res,404,'Profil tidak ditemukan.');
         const [statistik,laporanAktif]=await Promise.all([
-          getStatistics(pool,id),getRecentReports(pool,id,5)
+          getStatistics(pool,id),getPublicActiveReports(pool,id,5)
         ]);
         const {status_akun,...safe}=user;
-        const visible=laporanAktif.filter(item=>['dipublikasikan','proses_klaim'].includes(item.status)).map(withFotoUtama);
+        const visible=laporanAktif.map(withFotoUtama);
         return res.status(200).json({success:true,data:{...safe,statistik,laporan_aktif:visible}});
       } catch(_) { return fail(res,500,'Gagal mengambil profil.'); }
     },
