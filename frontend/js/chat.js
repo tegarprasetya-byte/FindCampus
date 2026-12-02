@@ -249,11 +249,19 @@ async function kirimPesan() {
       const up = await apiFetch('/chat/gambar', { method: 'POST', body: fd });
       gambar = up.data.nama_file;
     }
-    socket.emit('send_message', { id_laporan: currentLaporanId, id_penerima: currentLawanId, pesan, gambar }, (res) => {
-      if (res && !res.success) toast(res.message, 'error');
+    socket.emit('send_message', { id_laporan: currentLaporanId, id_penerima: currentLawanId, pesan, gambar }, async (res) => {
+      if (!res || !res.success) {
+        if (gambar) {
+          try { await apiFetch('/chat/gambar', { method: 'DELETE', body: JSON.stringify({ nama_file: gambar }) }); }
+          catch (_) { /* retain server-side cleanup as best effort */ }
+          batalGambar();
+        }
+        toast(res?.message || 'Pesan belum berhasil dikirim. Silakan coba lagi.', 'error');
+        return;
+      }
+      input.value = '';
+      batalGambar();
     });
-    input.value = '';
-    batalGambar();
   } catch (err) {
     toast(err.message, 'error');
   } finally {
