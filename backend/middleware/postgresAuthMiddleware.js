@@ -1,4 +1,4 @@
-// PostgreSQL-only auth middleware factory. Not wired into active routes yet.
+// PostgreSQL-only auth middleware factory, mounted on protected PostgreSQL API routes.
 function createPostgresAuthMiddleware({ pool, jwt, getJwtSecret = () => process.env.JWT_SECRET }) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('Pool PostgreSQL wajib disediakan.');
   if (!jwt || typeof jwt.verify !== 'function') throw new TypeError('Modul JWT wajib disediakan.');
