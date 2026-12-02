@@ -620,3 +620,25 @@ test('registration to OTP to admin approval to login completes with mocked email
     assert.equal(loginBody.user.tipe, 'mahasiswa');
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('registration fails fast without email provider and creates no user or storage object', async () => {
+  const originalFetch = globalThis.fetch;
+  let externalRequests = 0;
+  globalThis.fetch = async () => { externalRequests++; throw new Error('No external request should be made'); };
+  try {
+    const form = new FormData();
+    form.set('nama', 'Pendaftar Uji');
+    form.set('email', 'belum-setup@students.unila.ac.id');
+    form.set('password', 'password-uji');
+    form.set('tipe', 'mahasiswa');
+    form.set('kartu', new File([new Uint8Array([137, 80, 78, 71])], 'ktm.png', { type: 'image/png' }));
+    const response = await worker.fetch(new Request('https://worker.test/api/auth/daftar', {
+      method: 'POST', headers: { 'cf-connecting-ip': '198.51.100.106' }, body: form
+    }), { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' });
+    const body = await response.json();
+    assert.equal(response.status, 503);
+    assert.match(body.message, /layanan email OTP belum dikonfigurasi/);
+    assert.equal(externalRequests, 0);
+  } finally { globalThis.fetch = originalFetch; }
+});
