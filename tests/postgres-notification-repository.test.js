@@ -12,15 +12,16 @@ test('lists user notifications and unread count without leaking other users',asy
 });
 
 test('clamps requested notification limit',async()=>{
- let params;
- const pool={async query(sql,p){params=p;return sql.includes('COUNT(*)')?{rows:[{total:0}]}:{rows:[]};}};
+ const calls=[];
+ const pool={async query(sql,p){calls.push({sql,p});return sql.includes('COUNT(*)')?{rows:[{total:0}]}:{rows:[]};}};
  await listForUser(pool,7,5000);
- assert.equal(params[1],100);
+ const listCall=calls.find(c=>c.sql.includes('ORDER BY id_notifikasi'));
+ assert.equal(listCall.p[1],100);
 });
 
 test('marks only the current user notification as read',async()=>{
  let args;
- const pool={async query(sql,p){args={sql,p};return {rowCount:1,rows:[{id_notifikasi:4}]};}};
+ const pool={async query(sql,p){args={sql,p};return {rowCount:1,rows:[{id_notificacao:4}]};}};
  assert.equal(await markAsRead(pool,4,7),true);
  assert.match(args.sql,/id_notifikasi = \$1 AND id_user = \$2/);
  assert.deepEqual(args.p,[4,7]);
