@@ -18,3 +18,14 @@ test('uses authenticated sender id and emits saved PostgreSQL message',async()=>
  assert.ok(received);
  assert.equal(received.data.gambar,'https://storage.example/findcampus-public-media/chat/7/photo.png');
 });
+
+test('does not send typing events from a report owner to an unrelated user',async()=>{
+ const io=fakeIO(),calls=[];
+ const pool={async query(sql,params){calls.push({sql,params});if(sql.includes('SELECT id_user FROM public.laporan'))return{rows:[{id_user:7}]};if(sql.includes('SELECT 1 FROM public.chat'))return{rows:[]};return{rows:[]};},async connect(){throw new Error('unused');}};
+ init(io,pool,{verifyToken:()=>({id_user:7})});
+ const socket={user:{id_user:7,nama:'Tegar',role:'mahasiswa'},handlers:{},join(){},on(name,fn){this.handlers[name]=fn;}};
+ await io.handlers.connection(socket);
+ await socket.handlers.typing({id_laporan:4,id_penerima:999});
+ assert.ok(calls.some(call=>call.sql.includes('SELECT 1 FROM public.chat')));
+ assert.equal(io.emitted.some(item=>item.event==='typing'),false);
+});
