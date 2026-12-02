@@ -1,4 +1,5 @@
-let socket;
+let pollTimer = null;
+const renderedMessageIds = new Set();
 let currentLaporanId = null;
 let currentLawanId = null;
 let pendingImage = null; // File yang dipilih, belum dikirim
@@ -23,13 +24,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   setupInput();
-  socket = io(window.FINDCAMPUS_API_URL || undefined, { withCredentials: true, auth: { token: localStorage.getItem('token') } });
-  socket.on('connect_error', (err) => toast(`Chat tidak terhubung: ${err.message}`, 'error'));
-  socket.on('receive_message', onReceiveMessage);
-  socket.on('notif_baru', () => window.refreshBell && window.refreshBell());
-  socket.on('typing', onTyping);
-
   await loadDaftarPercakapan();
+  pollTimer = setInterval(async () => {
+    if (currentLaporanId && currentLawanId) await refreshRiwayatChat();
+    await loadDaftarPercakapan();
+  }, 4000);
 
   // Dibuka dari halaman detail -> langsung masuk ke percakapan dengan pelapor
   const p = new URLSearchParams(location.search);
@@ -62,12 +61,6 @@ function setupInput() {
   };
 
   $('btnKirim').onclick = kirimPesan;
-  let lastTyping = 0;
-  $('inputPesan').addEventListener('input', () => {
-    if (!socket || !currentLaporanId || !currentLawanId || Date.now() - lastTyping < 1500) return;
-    lastTyping = Date.now();
-    socket.emit('typing', { id_laporan: currentLaporanId, id_penerima: currentLawanId });
-  });
   $('inputPesan').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); kirimPesan(); } });
 }
 
@@ -164,6 +157,7 @@ async function loadRiwayatChat() {
     const res = await apiFetch(`/chat/riwayat/${currentLaporanId}?dengan=${currentLawanId}`);
     const body = $('chatBody');
     body.innerHTML = '';
+    renderedMessageIds.clear();
     if (res.data.length === 0) {
       body.innerHTML = '<p class="room-empty" id="chatKosong">Belum ada pesan. Mulai sapa sekarang!</p>';
       return;
@@ -174,7 +168,18 @@ async function loadRiwayatChat() {
   }
 }
 
+
+async function refreshRiwayatChat() {
+  if (!currentLaporanId || !currentLawanId) return;
+  try {
+    const res = await apiFetch(`/chat/riwayat/${currentLaporanId}?dengan=${currentLawanId}`);
+    res.data.forEach(appendMessage);
+  } catch (_) { /* polling berikutnya akan mencoba lagi */ }
+}
+
 function appendMessage(msg) {
+  if (msg.id_chat && renderedMessageIds.has(Number(msg.id_chat))) return;
+  if (msg.id_chat) renderedMessageIds.add(Number(msg.id_chat));
   const body = $('chatBody');
   $('chatKosong')?.remove();
   const mine = msg.id_pengirim === currentUser.id_user;
@@ -213,28 +218,6 @@ function appendMessage(msg) {
   body.scrollTop = body.scrollHeight;
 }
 
-let typingTimer;
-function onTyping(d) {
-  if (d.id_laporan !== currentLaporanId || d.dari !== currentLawanId) return;
-  $('typingName').textContent = $('txtNamaLawan').textContent;
-  $('typingBar').classList.add('show');
-  $('chatBody').scrollTop = $('chatBody').scrollHeight;
-  clearTimeout(typingTimer);
-  typingTimer = setTimeout(() => $('typingBar').classList.remove('show'), 2600);
-}
-
-async function onReceiveMessage(msg) {
-  if (msg.id_pengirim !== currentUser.id_user) $('typingBar').classList.remove('show');
-  const lawan = msg.id_pengirim === currentUser.id_user ? msg.id_penerima : msg.id_pengirim;
-  if (msg.id_laporan === currentLaporanId && lawan === currentLawanId) {
-    appendMessage(msg);
-    if (msg.id_pengirim !== currentUser.id_user) {
-      apiFetch(`/chat/riwayat/${currentLaporanId}?dengan=${currentLawanId}`).catch(() => {}); // tandai terbaca
-    }
-  }
-  loadDaftarPercakapan();
-}
-
 async function kirimPesan() {
   const input = $('inputPesan');
   const pesan = input.value.trim();
@@ -249,19 +232,14 @@ async function kirimPesan() {
       const up = await apiFetch('/chat/gambar', { method: 'POST', body: fd });
       gambar = up.data.nama_file;
     }
-    socket.emit('send_message', { id_laporan: currentLaporanId, id_penerima: currentLawanId, pesan, gambar }, async (res) => {
-      if (!res || !res.success) {
-        if (gambar) {
-          try { await apiFetch('/chat/gambar', { method: 'DELETE', body: JSON.stringify({ nama_file: gambar }) }); }
-          catch (_) { /* retain server-side cleanup as best effort */ }
-          batalGambar();
-        }
-        toast(res?.message || 'Pesan belum berhasil dikirim. Silakan coba lagi.', 'error');
-        return;
-      }
-      input.value = '';
-      batalGambar();
+    await apiFetch('/chat/send', {
+      method: 'POST',
+      body: JSON.stringify({ id_laporan: currentLaporanId, id_penerima: currentLawanId, pesan, gambar })
     });
+    input.value = '';
+    batalGambar();
+    await refreshRiwayatChat();
+    await loadDaftarPercakapan();
   } catch (err) {
     toast(err.message, 'error');
   } finally {
