@@ -17,7 +17,7 @@ function createPostgresAuthMiddleware({pool,jwt,getJwtSecret=()=>process.env.JWT
   try{
    const secret=getJwtSecret();
    if(!secret||secret.length<32)throw new Error('JWT_SECRET belum dikonfigurasi dengan benar.');
-   decoded=jwt.verify(token,secret);
+   decoded=jwt.verify(token,secret,{algorithms:['HS256']});
    if(!decoded||!Number.isSafeInteger(Number(decoded.id_user))||Number(decoded.id_user)<=0)throw new Error('Token subject tidak valid.');
   }catch(_){return res.status(401).json({success:false,message:'Sesi tidak valid atau telah berakhir. Silakan login kembali.'});}
   try{
