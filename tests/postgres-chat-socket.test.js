@@ -29,3 +29,17 @@ test('does not send typing events from a report owner to an unrelated user',asyn
  assert.ok(calls.some(call=>call.sql.includes('SELECT 1 FROM public.chat')));
  assert.equal(io.emitted.some(item=>item.event==='typing'),false);
 });
+
+
+test('allows an interested user to start typing to the report owner',async()=>{
+ const io=fakeIO();
+ const pool={async query(sql){
+  if(sql.includes('SELECT id_user FROM public.laporan'))return{rows:[{id_user:7}]};
+  return{rows:[]};
+ },async connect(){throw new Error('unused');}};
+ init(io,pool,{verifyToken:()=>({id_user:8})});
+ const socket={user:{id_user:8,nama:'Pengguna',role:'mahasiswa'},handlers:{},join(){},on(name,fn){this.handlers[name]=fn;}};
+ await io.handlers.connection(socket);
+ await socket.handlers.typing({id_laporan:4,id_penerima:7});
+ assert.ok(io.emitted.some(item=>item.event==='typing'&&item.room==='user_7'));
+});
