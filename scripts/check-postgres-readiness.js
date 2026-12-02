@@ -24,7 +24,7 @@ async function inspectDatabase(pool){
  const objectMap=new Map(objects.rows.map(row=>[row.bucket_id,Number(row.count)]));
  return{
   tables:REQUIRED_TABLES.map(name=>({name,exists:tableMap.has(name),rlsEnabled:tableMap.get(name)?.rls_enabled===true})),
-  buckets:REQUIRED_BUCKETS.map(name=>({name,exists:bucketMap.has(name),public:bucketMap.get(name)?.public===true,objects:objectMap.get(name)||0}))
+  buckets:REQUIRED_BUCKETS.map(name=>({name,exists:bucketMap.has(name),public:bucketMap.get(name)?.public===true,visibilityCorrect:bucketMap.has(name)&&bucketMap.get(name).public===(name==='findcampus-public-media'),objects:objectMap.get(name)||0}))
  };
 }
 async function main(){
@@ -38,8 +38,8 @@ async function main(){
   await pool.query('SELECT 1');
   const db=await inspectDatabase(pool);
   for(const table of db.tables)console.log((table.exists&&table.rlsEnabled?'[OK] ':'[MISSING/REVIEW] ')+ 'table '+table.name+' (RLS '+(table.rlsEnabled?'enabled':'not enabled')+')');
-  for(const bucket of db.buckets)console.log((bucket.exists?'[OK] ':'[MISSING] ')+'bucket '+bucket.name+' ('+bucket.objects+' objects)');
-  const databaseReady=db.tables.every(x=>x.exists&&x.rlsEnabled)&&db.buckets.every(x=>x.exists);
+  for(const bucket of db.buckets)console.log((bucket.exists&&bucket.visibilityCorrect?'[OK] ':'[MISSING/REVIEW] ')+'bucket '+bucket.name+' ('+bucket.objects+' objects)');
+  const databaseReady=db.tables.every(x=>x.exists&&x.rlsEnabled)&&db.buckets.every(x=>x.exists&&x.visibilityCorrect);
   if(!env.ready||!databaseReady){console.error('Readiness blocked: complete the missing checks before deployment.');process.exitCode=1;return;}
   console.log('Configuration and schema checks passed. Media object counts are informational; they are not a deployment approval.');
  }catch(error){
