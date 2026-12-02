@@ -131,3 +131,34 @@ test('report detail JSON contains gallery, ownership, and claim fields used by d
   assert.equal(item.klaim_saya, 'menunggu');
   assert.equal(item.jumlah_klaim, 1);
 });
+
+
+test('hides a private report from a user whose claim was rejected', async () => {
+  const controller = createPostgresReportReadController(poolWith(async (sql) => {
+    if (sql.includes('FROM public.laporan l')) return { rows: [{
+      id_laporan: 10, id_user: 2, nama_barang: 'Kartu', jenis: 'ditemukan',
+      status: 'ditolak', foto: null
+    }] };
+    if (sql.includes('FROM public.klaim')) return { rows: [{ status_klaim: 'ditolak' }] };
+    return { rows: [] };
+  }));
+  const response = res();
+  await controller.getLaporanDetail({ params: { id: '10' }, user: { id_user: 7, role: 'mahasiswa' } }, response);
+  assert.equal(response.code, 404);
+});
+
+test('allows a pending claimant to view the report while the report is private', async () => {
+  const controller = createPostgresReportReadController(poolWith(async (sql) => {
+    if (sql.includes('FROM public.laporan l')) return { rows: [{
+      id_laporan: 11, id_user: 2, nama_barang: 'Kartu', jenis: 'ditemukan',
+      status: 'ditolak', foto: null
+    }] };
+    if (sql.includes('FROM public.klaim')) return { rows: [{ status_klaim: 'menunggu' }] };
+    if (sql.includes('COUNT(*)')) return { rows: [{ jumlah: '1' }] };
+    return { rows: [] };
+  }));
+  const response = res();
+  await controller.getLaporanDetail({ params: { id: '11' }, user: { id_user: 7, role: 'mahasiswa' } }, response);
+  assert.equal(response.code, 200);
+  assert.equal(response.body.data.klaim_saya, 'menunggu');
+});
