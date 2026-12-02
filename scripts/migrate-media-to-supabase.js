@@ -74,12 +74,12 @@ async function runMediaMigration({pool,storageUrl,serviceKey,sourceRoot,apply=fa
     if(!old)continue;
     const names=old.split(',').map(x=>x.trim()).filter(Boolean);
     const mapped=[];
-    let changed=false;
+    let changed=false,complete=true;
     for(const name of names){
      if(isObjectKey(name)){mapped.push(name);summary.alreadyMigrated++;continue;}
      const filename=path.basename(name);
      const file=await locateFile(root,folder(filename));
-     if(!file){mapped.push(name);summary.missing.push({category,id:item.id_laporan||item.id_user||item.id_klaim||item.id_chat,file:name});continue;}
+     if(!file){mapped.push(name);complete=false;summary.missing.push({category,id:item.id_laporan||item.id_user||item.id_klaim||item.id_chat,file:name});continue;}
      const key=keyFor(item,filename);
      if(apply){
       const bytes=await uploadObject({storageUrl,serviceKey,bucket,key,filePath:file,fetchImpl});
@@ -88,8 +88,8 @@ async function runMediaMigration({pool,storageUrl,serviceKey,sourceRoot,apply=fa
      }
      mapped.push(key);changed=true;
     }
-    if(changed&&apply)await update(client,item,mapped.join(','));
-    if(changed)summary[category]++;
+    if(changed&&complete&&apply)await update(client,item,mapped.join(','));
+    if(changed&&complete)summary[category]++;
    }
   }
   await migrateList({
