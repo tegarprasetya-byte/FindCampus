@@ -22,15 +22,15 @@ async function apiFetch(endpoint, options = {}) {
   // Sesi habis / belum login -> kembali ke halaman masuk (kecuali sedang di halaman masuk)
   if (response.status === 401 && !endpoint.startsWith('/auth/masuk') && !endpoint.startsWith('/auth/login')) {
     localStorage.removeItem('token');
-    if (!location.pathname.endsWith('index.html') && location.pathname !== '/') {
-      location.href = 'index.html';
+    if (!location.pathname.endsWith('masuk.html') && location.pathname !== '/') {
+      location.href = 'masuk.html';
     }
   }
 
   // Akun belum diverifikasi / ditolak Admin -> keluarkan dari sesi
   if (response.status === 403 && ['MENUNGGU_VERIFIKASI', 'DITOLAK'].includes(data.code) && !endpoint.startsWith('/auth/login')) {
     localStorage.removeItem('token');
-    if (!location.pathname.endsWith('index.html') && location.pathname !== '/') location.href = 'index.html';
+    if (!location.pathname.endsWith('masuk.html') && location.pathname !== '/') location.href = 'masuk.html';
   }
 
   if (!response.ok) {
