@@ -112,6 +112,23 @@ function createPostgresReportWriteController(pool) {
       }
     },
 
+    async konfirmasiSerahTerima(req,res) {
+      const userId=userIdOf(req),reportId=Number(req.params?.id);
+      if(!userId)return fail(res,401,'Tidak terautentikasi.');
+      if(!validId(reportId))return fail(res,400,'ID laporan tidak valid.');
+      try {
+        const result=await confirmHandoff(pool,{reportId,userId,actorName:req.user?.nama});
+        const errors={
+          NOT_FOUND:[404,'Laporan tidak ditemukan.'],
+          NOT_READY_FOR_HANDOFF:[400,'Laporan ini tidak sedang menunggu serah terima.'],
+          FORBIDDEN:[403,'Hanya penemu dan pemilik yang klaimnya diterima yang dapat mengonfirmasi serah terima.'],
+          ALREADY_CONFIRMED:[400,'Anda sudah mengonfirmasi serah terima ini.']
+        };
+        if(result.error){const [code,message]=errors[result.error]||[400,'Serah terima tidak dapat dikonfirmasi.'];return fail(res,code,message);}
+        return res.status(200).json({success:true,selesai:result.selesai,message:result.selesai?'Serah terima selesai. Barang resmi dikembalikan.':'Konfirmasi tercatat. Menunggu konfirmasi pihak lain.'});
+      } catch(_) {return fail(res,500,'Gagal mengonfirmasi serah terima.');}
+    },
+
     async tandaiDitemukan(req, res) {
       const userId = userIdOf(req);
       const reportId = Number(req.params?.id);
