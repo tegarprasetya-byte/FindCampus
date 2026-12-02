@@ -119,3 +119,16 @@ The read-only checks were executed against project `uqrvgjfdkaatqsuajqoo`:
 - Checked identity sequences are aligned with the current maximum IDs: users 9/9, laporan 20/20, chat 24/24, klaim 2/2 (sequence last_value / table max ID).
 
 These checks confirm the imported rows and the checked relationships are consistent at the time of inspection. They do not prove that application controllers, authentication flows, file storage, or realtime features are PostgreSQL-ready.
+
+## Supabase security posture review (2026-12-02)
+
+Live Supabase checks show:
+
+- RLS is enabled on all nine public data tables.
+- Supabase Security Advisor reports `rls_enabled_no_policy` for all nine tables. This is consistent with the current design choice not to expose custom-JWT application data directly through the Supabase Data API; it also means direct `anon`/`authenticated` table access is denied by RLS until policies exist.
+- The SQL grants catalog shows the standard Supabase `anon` and `authenticated` roles have table privileges on these objects. RLS currently blocks their row access because no policies exist. Do not add permissive policies as a quick fix.
+- `v_dashboard` has `security_invoker=true`, which is the correct PostgreSQL 15+ view setting to respect caller RLS.
+- The app's own JWT is not Supabase Auth. Any future direct Data API access requires a deliberate identity/authorization design; do not use `auth.uid()` policies as if the existing app JWT were a Supabase Auth session.
+- The backend should use a server-side least-privilege PostgreSQL role where feasible. Never put a database password, service-role key, or secret key in frontend variables.
+
+No Supabase permissions or RLS policies were changed during this review. Before production, decide whether to revoke unnecessary `anon`/`authenticated` grants (given that the current architecture uses a separate Node backend) and test the backend's actual database role. Keep the private identity-card and claim-evidence files inaccessible to public users.
