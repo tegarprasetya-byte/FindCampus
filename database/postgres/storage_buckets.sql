@@ -46,5 +46,5 @@ COMMIT;
 -- Intentionally no storage.objects policies are created here:
 -- * browser roles (anon/authenticated) must not upload, update, or delete objects directly.
 -- * public media can be read via its public object URL.
--- * private evidence is accessible only through an authenticated backend route
---   that checks admin / claim-owner authorization before generating a short-lived signed URL.
+-- * private evidence and chat are accessible only through authenticated backend routes
+--   that authorize the requester before generating short-lived signed URLs.
