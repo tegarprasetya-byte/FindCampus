@@ -36,3 +36,22 @@ test('cleans uploaded profile background when user record is missing',async()=>{
  await c.uploadLatar({user:{id_user:4},file:{storageKey:'profiles-backgrounds/4/new.jpg'}},res);
  assert.equal(res.code,404);assert.deepEqual(deleted,[{bucket:'findcampus-public-media',key:'profiles-backgrounds/4/new.jpg'}]);
 });
+
+test('own profile JSON preserves the frontend profile response contract',async()=>{
+ const pool={async query(sql){
+  if(sql.includes('FROM public.users'))return{rows:[{id_user:4,nama:'Pengguna',email:'u@unila.ac.id',tipe:'mahasiswa',no_hp:'081234567890',foto_profil:null,latar_profil:'preset:kampus',status_verifikasi:'terverifikasi',created_at:'2026-01-01'}]};
+  if(sql.includes('COUNT(*) FILTER'))return{rows:[{hilang:2,temuan:1,selesai:1}]};
+  if(sql.includes('status IN (\'proses_klaim\', \'siap_diambil\')'))return{rows:[{id_laporan:8,nama_barang:'Tas',jenis:'Ditemukan',status:'proses_klaim',foto:null}]};
+  if(sql.includes('WHERE id_user = $1'))return{rows:[{id_laporan:7,nama_barang:'Dompet',jenis:'Hilang',status:'dikembalikan',foto:null,tanggal_laporan:'2026-01-01'}]};
+  return{rows:[]};
+ }};
+ const controller=createPostgresProfileController(pool);
+ const res=response();
+ await controller.getProfilSaya({user:{id_user:4}},res);
+ assert.equal(res.code,200);
+ const data=res.body.data;
+ for(const key of ['nama','email','tipe','foto_profil','latar_profil','statistik','aktivitas','riwayat','no_hp'])assert.ok(Object.hasOwn(data,key),'missing frontend field: '+key);
+ assert.deepEqual(data.statistik,{hilang:2,temuan:1,selesai:1});
+ assert.ok(Array.isArray(data.aktivitas));
+ assert.ok(Array.isArray(data.riwayat));
+});
