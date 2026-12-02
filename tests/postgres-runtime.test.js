@@ -6,3 +6,16 @@ test('mounts all PostgreSQL API modules under existing API prefixes',()=>{
  mountPostgresRuntime(app,{routes});
  assert.deepEqual(mounted,['/api/auth','/api/master','/api/laporan','/api/klaim','/api/notifikasi','/api/chat','/api/admin','/api/profil']);
 });
+
+test('initializes PostgreSQL runtime, checks database, ensures buckets and builds routes',async()=>{
+ const calls=[],buckets=[];
+ const pool={async query(sql){calls.push(sql);return{rows:[{ok:1}]};},async connect(){return{query:async()=>({rows:[]}),release(){}};}};
+ const storage={async ensureBucket(options){buckets.push(options);},async uploadBuffer(){},async deleteObject(){},async createSignedUrl(){return'https://signed.example/file';},publicUrl({key}){return'https://public.example/'+key;}};
+ const cron={schedule(expression,handler){return{expression,handler};}};
+ const runtime=await createPostgresRuntime({pool,storage,sendOtp:async()=>{},cron,ensureBuckets:true});
+ assert.deepEqual(calls,['SELECT 1']);
+ assert.equal(buckets.length,2);
+ assert.ok(runtime.routes.authRoutes);
+ assert.equal(runtime.cronJobs.archiver.expression,'0 0 * * *');
+ assert.equal(runtime.cronJobs.reminders.expression,'*/10 * * * *');
+});
