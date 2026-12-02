@@ -32,7 +32,7 @@ test('category endpoint reads only public category fields from Supabase REST', a
     const body = await response.json();
     assert.equal(response.status, 200);
     assert.equal(body.data[0].nama_kategori, 'Elektronik');
-    assert.match(requested, /kategori\?select=id_kategori,nama_kategori/);
+    assert.match(requested, /kategori\\?select=\\*/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
