@@ -29,9 +29,9 @@ function createMemoryUpload({many=false,field,maxFiles=3,allowPdf=false}={}){
  });
 }
 
-function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>process.env.JWT_SECRET}={}){
+function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>process.env.JWT_SECRET,allowedOrigins}={}){
  if(!pool||!storage)throw new TypeError('Pool PostgreSQL dan Supabase Storage wajib diberikan.');
- const auth=createPostgresAuthMiddleware({pool,jwt,getJwtSecret});
+ const auth=createPostgresAuthMiddleware({pool,jwt,getJwtSecret,allowedOrigins});
  const authController=createPostgresAuthController({pool,storage,sendOtp,getJwtSecret});
  const master=createPostgresMasterController(pool);
  const reportRead=createPostgresReportReadController(pool,{storage});
