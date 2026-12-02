@@ -12,7 +12,13 @@ const ROLE_LABEL = { mahasiswa: 'Mahasiswa', dosen: 'Dosen / Tenaga Pendidik', a
 const OTP_TTL_MENIT = 10;
 const OTP_COOLDOWN_DETIK = 60;
 const OTP_MAKS_PERCOBAAN = 5;
-const SECRET = () => process.env.JWT_SECRET || 'super_secret_key_findcampus_unila_2026';
+const SECRET = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error('JWT_SECRET wajib diatur dan minimal 32 karakter.');
+  }
+  return secret;
+};
 
 const signToken = (user) => {
   const payload = { id_user: user.id_user, nama: user.nama, email: user.email, tipe: user.role };
@@ -20,8 +26,16 @@ const signToken = (user) => {
   return { token, payload: { ...payload, status_verifikasi: user.status_verifikasi } };
 };
 
+const cookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+  maxAge: 24 * 60 * 60 * 1000,
+  path: '/'
+});
+
 const setCookie = (res, token) => {
-  res.cookie('token', token, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 });
+  res.cookie('token', token, cookieOptions());
 };
 
 // Cocokkan password. Mendukung hash bcrypt dan password teks biasa lama (otomatis di-upgrade ke bcrypt).
@@ -317,6 +331,6 @@ exports.getProfile = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', { ...cookieOptions(), maxAge: undefined });
   return res.status(200).json({ success: true, message: 'Berhasil logout.' });
 };
