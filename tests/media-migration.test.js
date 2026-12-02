@@ -43,3 +43,21 @@ test('treats legacy uploads paths as source files rather than migrated Storage k
  assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.laporan SET foto')&&x.params[0]==='reports/2/report.jpg'));
  assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.users SET foto_profil')&&x.params[0]==='profiles/9/profile.png'));
 });
+
+
+test('recognizes every current public and private Storage key prefix without reuploading',async()=>{
+ const root=await fixture(),pool=fakePool();
+ const original=pool.connect;
+ pool.connect=async()=>{const client=await original();const query=client.query.bind(client);client.query=async(sql,params)=>{
+  if(sql.startsWith('SELECT id_laporan'))return{rows:[{id_laporan:2,foto:'reports/2/photo.jpg'}]};
+  if(sql.startsWith('SELECT id_user'))return{rows:[{id_user:9,foto_profil:'profiles/9/profile.png',latar_profil:'file:profiles-backgrounds/9/bg.jpg',kartu_identitas:'identity/9/id.jpg'}]};
+  if(sql.startsWith('SELECT id_klaim'))return{rows:[{id_klaim:5,foto_bukti:'claim-evidence/5/proof.jpg'}]};
+  if(sql.startsWith('SELECT id_chat'))return{rows:[{id_chat:6,id_pengirim:9,gambar:'chat/9/chat.jpg'}]};
+  return query(sql,params);
+ };return client;};
+ const uploads=[];
+ const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async url=>{uploads.push(url);return{ok:true,status:200,text:async()=>''};}});
+ assert.equal(uploads.length,0);
+ assert.equal(result.alreadyMigrated,6);
+ assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE')));
+});
