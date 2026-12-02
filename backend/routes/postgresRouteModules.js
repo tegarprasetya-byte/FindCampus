@@ -34,13 +34,13 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  const auth=createPostgresAuthMiddleware({pool,jwt,getJwtSecret});
  const authController=createPostgresAuthController({pool,sendOtp,getJwtSecret});
  const master=createPostgresMasterController(pool);
- const reportRead=createPostgresReportReadController(pool);
+ const reportRead=createPostgresReportReadController(pool,{storage});
  const reportWrite=createPostgresReportWriteController(pool);
  const claims=createPostgresClaimController(pool,{storage});
  const notifications=createPostgresNotificationController(pool);
  const chat=createPostgresChatController(pool,{storage});
  const admin=createPostgresAdminController(pool,{storage});
- const profile=createPostgresProfileController(pool);
+ const profile=createPostgresProfileController(pool,{storage});
  const publicUpload=(prefix,field,many=false)=>[
   createMemoryUpload({many,field}),
   createStorageUploadMiddleware({storage,bucket:'findcampus-public-media',prefix})
