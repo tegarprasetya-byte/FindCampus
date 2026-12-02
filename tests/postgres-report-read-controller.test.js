@@ -115,8 +115,8 @@ test('report detail JSON contains gallery, ownership, and claim fields used by d
       nama_pelapor: 'Pelapor', peran_pelapor: 'mahasiswa',
       konfirmasi_penemu: false, konfirmasi_pemilik: false
     }] };
-    if (sql.includes('FROM public.klaim')) return { rows: [{ status_klaim: 'menunggu' }] };
     if (sql.includes('COUNT(*)')) return { rows: [{ jumlah: '1' }] };
+    if (sql.includes('FROM public.klaim')) return { rows: [{ status_klaim: 'menunggu' }] };
     return { rows: [] };
   }));
   const response = res();
