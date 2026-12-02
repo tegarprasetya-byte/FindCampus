@@ -138,14 +138,14 @@ function validCampusEmail(email){return UNILA_EMAIL_SUFFIXES.some(suffix=>email.
 function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 async function otpDigest(email,code,secret){const data=new TextEncoder().encode(String(code)+':'+email+':'+secret);const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 async function sendOtpEmail(env,email,nama,code,purpose){
- if(!env.RESEND_API_KEY||!env.EMAIL_FROM)throw new Error('EMAIL_NOT_CONFIGURED');
+ if(!env.RESEND_API_KEY||!env.EMAIL_FROM)throw Object.assign(new Error('Pengiriman email OTP belum dikonfigurasi di Cloudflare.'),{status:503});
  const reset=purpose==='reset';
  const subject=reset?'Kode reset password FindCampus':'Kode verifikasi FindCampus';
  const intro=reset?'Gunakan kode berikut untuk mengatur ulang password akun Anda:':'Gunakan kode berikut untuk memverifikasi email kampus Anda:';
  const safeName=String(nama||'Pengguna').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const html='<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden"><div style="background:#013056;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">FindCampus</div><div style="padding:24px;color:#1e293b"><p>Halo <b>'+safeName+'</b>,</p><p>'+intro+'</p><div style="font-size:34px;font-weight:bold;letter-spacing:10px;text-align:center;background:#F2F7FD;border-radius:12px;padding:16px;color:#013056">'+code+'</div><p style="font-size:13px;color:#64748b">Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.</p><p style="font-size:13px;color:#64748b">'+(reset?'Jika Anda tidak meminta reset password, abaikan email ini.':'Jika Anda tidak mendaftar, abaikan email ini.')+'</p></div></div>';
  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[email],subject,text:'Halo '+nama+'. '+subject+': '+code+'. Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.',html})});
- if(!response.ok)throw new Error('EMAIL_SEND_FAILED');
+ if(!response.ok)throw Object.assign(new Error('Gagal mengirim email OTP melalui penyedia email.'),{status:502});
  return response.json().catch(()=>({}));
 }
 async function issueAuthOtp(env,user,purpose,force=false){
@@ -186,7 +186,7 @@ async function registrationForm(request,env){
   if(!issued?.issued)throw new Error('OTP_ISSUE_FAILED');
   return {email,cooldown:OTP_COOLDOWN_SECONDS};
  }catch(error){
-  await storageDelete(env,'findcampus-private-evidence',[key]).catch(()=>{});
+  if(!persisted)await storageDelete(env,'findcampus-private-evidence',[key]).catch(()=>{});
   throw error;
  }
 }
@@ -296,7 +296,7 @@ export default {async fetch(request,env){
    const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
    if(user&&user.status_akun==='aktif'&&user.email_terverifikasi&&user.role!=='admin'){
     const issued=await issueAuthOtp(env,user,'reset',false);
-    if(issued.cooldown)return send({success:false,message:'Tunggu '+issued.cooldown+' detik sebelum meminta kode baru.',cooldown:issued.cooldown},429);
+    // Always keep the same response to avoid disclosing whether an email is registered.
    }
    return send(generic);
   }
