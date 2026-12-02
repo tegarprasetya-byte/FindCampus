@@ -12,15 +12,16 @@ function createPostgresPool(options = {}) {
     throw new Error('SUPABASE_DB_URL atau DATABASE_URL wajib diatur pada environment backend.');
   }
 
+  const tuning = options.poolOptions || {};
   const poolOptions = {
+    ...tuning,
     connectionString,
-    // Supabase PostgreSQL requires TLS. Do not disable certificate verification.
+    // Enforce TLS certificate verification; caller tuning cannot disable it.
     ssl: { rejectUnauthorized: true },
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
-    application_name: 'findcampus-backend',
-    ...(options.poolOptions || {})
+    max: tuning.max ?? 10,
+    idleTimeoutMillis: tuning.idleTimeoutMillis ?? 30000,
+    connectionTimeoutMillis: tuning.connectionTimeoutMillis ?? 10000,
+    application_name: 'findcampus-backend'
   };
 
   return new Pool(poolOptions);
