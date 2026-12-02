@@ -4,7 +4,7 @@ const { hitungSkor, ekstrakKataKunci, SKOR_MINIMAL } = require('../backend/utils
 
 test('extracts meaningful keywords and removes Indonesian stopwords', () => {
   const words = ekstrakKataKunci('Dompet hitam tertinggal di gedung FEB');
-  assert.deepEqual([...words].sort(), ['dompet', 'hitam']);
+  assert.deepEqual([...words].sort(), ['dompet', 'feb', 'hitam']);
 });
 
 test('scores same category, location, matching words and nearby time', () => {
