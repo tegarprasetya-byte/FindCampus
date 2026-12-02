@@ -232,7 +232,8 @@ export default {async fetch(request,env){
   if(path==='/api/laporan/detail/' .trim()&&method==='GET')return send({success:false,message:'ID laporan tidak valid.'},400);
   const detailMatch=path.match(/^\/api\/laporan\/detail\/(\d+)$/);
   if(detailMatch&&method==='GET'){
-   const user=await requireUser(request,env),item=await reportDetail(env,Number(detailMatch[1]),user);
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const item=await reportDetail(env,Number(detailMatch[1]),user);
    if(!item)return send({success:false,message:'Laporan tidak ditemukan.'},404);
    if(user)item.klaim_saya=(await rows(env,'klaim?select=status_klaim&id_laporan=eq.'+detailMatch[1]+'&id_user=eq.'+user.id_user+'&order=id_klaim.desc&limit=1'))[0]?.status_klaim||null;
    return send({success:true,data:item});
