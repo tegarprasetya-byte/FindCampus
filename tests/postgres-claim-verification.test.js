@@ -18,8 +18,8 @@ test('rejects invalid decisions and missing rejection reason before transaction'
 test('accepts one claim, rejects other pending claims, and writes notifications atomically', async()=>{
   const pool=poolFor(async(sql)=>{
     if(sql.includes('FROM public.laporan') && sql.includes('FOR UPDATE')) return {rows:[{id_laporan:9,nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
-    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu'}]};
     if(sql.includes('SELECT id_klaim, id_user')) return {rows:[{id_klaim:6,id_user:21}]};
+    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu'}]};
     if(sql.includes("SELECT id_user FROM public.users")) return {rows:[{id_user:1}]};
     return {rows:[]};
   });
