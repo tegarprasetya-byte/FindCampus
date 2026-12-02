@@ -3,7 +3,7 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-const API_ORIGIN = (window.FINDCAMPUS_API_URL || '').replace(/\\/$/, '');
+const API_ORIGIN = (window.FINDCAMPUS_API_URL || '').replace(/\/$/, '');
 
 async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem('token');
