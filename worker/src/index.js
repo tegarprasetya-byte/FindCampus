@@ -370,7 +370,7 @@ export default {async fetch(request,env){
    let data=all;
    if(month){if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))return send({success:false,message:'Format bulan harus YYYY-MM.'},400);data=data.filter(x=>String(x.tanggal_laporan||'').startsWith(month));}
    if(kind){const wanted={hilang:'Hilang',temuan:'Ditemukan',ditemukan:'Ditemukan'}[kind];if(!wanted)return send({success:false,message:'Jenis harus Hilang atau Ditemukan.'},400);data=data.filter(x=>x.jenis_laporan===wanted);}
-   const cell=value=>{let text=value===null||value===undefined?'':String(value);if(/^[=+\\-@\\t\\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+   const cell=value=>{let text=value===null||value===undefined?'':String(value);const first=text.charAt(0);if('=+-@'.includes(first)||first==='\t'||first==='\r')text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
    const lines=[['ID Laporan','Jenis','Nama Barang','Lokasi','Detail Lokasi','Waktu Kejadian','Status','Tanggal Laporan','Pelapor'].map(cell).join(',')];
    for(const row of data){const [location,owner]=await Promise.all([rows(env,'lokasi?select=nama_lokasi&id_lokasi=eq.'+row.id_lokasi+'&limit=1'),rows(env,'users?select=nama&id_user=eq.'+row.id_user+'&limit=1')]);lines.push([row.id_laporan,row.jenis_laporan,row.nama_barang,location[0]?.nama_lokasi,row.detail_lokasi,row.waktu,row.status,row.tanggal_laporan,owner[0]?.nama].map(cell).join(','));}
    return new Response('\\uFEFF'+lines.join('\\r\\n')+'\\r\\n',{status:200,headers:{...HEADERS,...corsHeaders,'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="rekap-findcampus.csv"'}});
