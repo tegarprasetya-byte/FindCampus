@@ -51,7 +51,7 @@ Browser clients do not receive the service-role key and do not upload directly t
 
 ## Existing media migration
 
-The Library archive `findcampus - Copy (2).zip` contains the 20 report photos referenced by the imported PostgreSQL rows, the current profile photo, one private identity card, and the private claim-evidence image. One other identity-card filename currently referenced by user ID 3 was not found in the inspected archives.
+The supplied archives were checked against the live PostgreSQL filename references without opening any environment files. The `findcampus - Copy (2).zip` archive contains all 20 report photos, the referenced profile photo, the referenced private identity card for user ID 9, the private claim-evidence image, and the one referenced chat image. The identity-card filename referenced by user ID 3 (`1794309151984-174257347.jpg`) was not found in any of the four supplied ZIP archives. Two additional identity-card images in the archive are not referenced by current database rows and should not be imported automatically.
 
 A migration utility is included at `scripts/migrate-media-to-supabase.js`. It:
 - defaults to a dry run (no Storage uploads and no database updates)
@@ -66,4 +66,4 @@ After extracting the archive, run a dry run first:
 node scripts/migrate-media-to-supabase.js --source="D:\\path\\to\\extracted\\findcampus - Copy (2)"
 ```
 
-When the dry-run report is correct and the three backend environment variables are supplied directly to the process (not loaded from a file), run the same command with `--apply`. The missing identity card for user ID 3 must be recovered separately; the script leaves that database reference unchanged rather than silently deleting it.
+When the dry-run report is correct and the three backend environment variables are supplied directly to the process (not loaded from a file), run the same command with `--apply`. The missing identity card for user ID 3 must be recovered separately; the script leaves that database reference unchanged rather than silently deleting it. All other currently referenced media filenames are present in the supplied archive. The script also includes chat-image migration.
