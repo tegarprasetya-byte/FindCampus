@@ -55,8 +55,8 @@ const PF_SKYLINE = `<svg viewBox="0 0 1200 250" preserveAspectRatio="xMidYMax sl
 </svg>`;
 
 // ---------- Pembantu ----------
-const pfFotoUrl = (nama) => `/uploads/${encodeURIComponent(nama)}`;
-const pfProfilUrl = (nama) => `/uploads/profil/${encodeURIComponent(nama)}`;
+const pfFotoUrl = (nama) => /^https?:\/\//i.test(nama) ? nama : `/uploads/${encodeURIComponent(nama)}`;
+const pfProfilUrl = (nama) => /^https?:\/\//i.test(nama) ? nama : `/uploads/profil/${encodeURIComponent(nama)}`;
 const pfVerified = (d) => d.tipe === 'admin' || d.status_verifikasi === 'terverifikasi';
 // Satu huruf pertama, sama seperti avatar di navbar (avatarCircleInner di nav.js)
 function pfInisial(nama) {
