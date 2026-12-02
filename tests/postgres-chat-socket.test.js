@@ -1,0 +1,16 @@
+const test=require('node:test');const assert=require('node:assert/strict');const init=require('../backend/sockets/postgresChatSocket');
+function fakeIO(){return{middleware:null,handlers:{},emitted:[],use(fn){this.middleware=fn;},on(name,fn){this.handlers[name]=fn;},to(room){const self=this;return{to(other){return self.to(other);},emit(event,data){self.emitted.push({room,event,data});}};}};}
+test('rejects missing socket token',async()=>{const io=fakeIO();const pool={query:async()=>({rows:[]}),connect:async()=>({})};init(io,pool,{verifyToken:()=>({id_user:1})});let error;await io.middleware({handshake:{auth:{},headers:{}}},e=>{error=e;});assert.ok(error);});
+test('authenticates active verified users from PostgreSQL',async()=>{const io=fakeIO();const pool={query:async()=>({rows:[{id_user:7,nama:'Tegar',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]}),connect:async()=>({})};init(io,pool,{verifyToken:()=>({id_user:7})});let error;const socket={handshake:{auth:{token:'valid'},headers:{} }};await io.middleware(socket,e=>{error=e;});assert.equal(error,undefined);assert.equal(socket.user.id_user,7);});
+test('uses authenticated sender id and emits saved PostgreSQL message',async()=>{
+ const io=fakeIO(),calls=[];
+ const client={async query(sql,params){calls.push({sql,params});if(sql.includes('SELECT id_user, nama_barang'))return{rows:[{id_user:7,nama_barang:'Dompet'}]};if(sql.includes("status_akun = 'aktif'"))return{rows:[{id_user:8}]};if(sql.includes('INSERT INTO public.chat'))return{rows:[{id_chat:12,id_laporan:4,id_pengirim:7,id_penerima:8,pesan:'Hai',gambar:null,created_at:'now'}]};if(sql.includes('SELECT nama FROM public.users'))return{rows:[{nama:'Tegar'}]};if(sql.includes('SELECT id_notifikasi'))return{rows:[]};return{rows:[],rowCount:1};},release(){}};
+ const pool={async query(){return{rows:[{id_user:7,nama:'Tegar',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]};},async connect(){return client;}};
+ init(io,pool,{verifyToken:()=>({id_user:7})});
+ const socket={handshake:{auth:{token:'valid'},headers:{}},handlers:{},join(){},on(name,fn){this.handlers[name]=fn;}};
+ await io.handlers.connection(socket);
+ let ack;await socket.handlers.send_message({id_laporan:4,id_penerima:8,pesan:'Hai'},result=>{ack=result;});
+ assert.deepEqual(ack,{success:true});
+ assert.equal(calls.find(x=>x.sql.includes('INSERT INTO public.chat')).params[1],7);
+ assert.ok(io.emitted.some(x=>x.event==='receive_message'));
+});
