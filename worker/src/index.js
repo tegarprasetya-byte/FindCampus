@@ -241,14 +241,14 @@ export default {async fetch(request,env){
   }
   if(path==='/api/laporan/riwayat-saya'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
-   const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+'&order=id_laporan.desc');
+   const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+'&order=id_laporan.desc&limit=100');
    return send({success:true,data:await Promise.all(data.map(row=>enrichReport(env,row)))});
   }
   if(path==='/api/laporan/create'&&method==='POST'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    const {form,keys}=await uploadFormFiles(request,env,'files','findcampus-public-media','reports',user.id_user,3,false);
    const kind=String(form.get('jenis')||'').toLowerCase(),name=String(form.get('nama_barang')||'').trim(),category=Number(form.get('id_kategori')),location=Number(form.get('id_lokasi')),occurred=new Date(String(form.get('waktu_kejadian')||'')),description=String(form.get('deskripsi')||'').trim();
-   if(!['hilang','temuan'].includes(kind)||name.length<1||!Number.isInteger(category)||category<1||!Number.isInteger(location)||location<1||!description||Number.isNaN(occurred.getTime())){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});return send({success:false,message:'Semua kolom form wajib diisi.'},400);}
+   if(!['hilang','temuan'].includes(kind)||name.length<1||name.length>200||!Number.isInteger(category)||category<1||!Number.isInteger(location)||location<1||!description||description.length>5000||Number.isNaN(occurred.getTime())){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});return send({success:false,message:'Semua kolom form wajib diisi.'},400);}
    const recent=await countRows(env,'laporan?select=id_laporan&id_user=eq.'+user.id_user+'&tanggal_laporan=gte.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString()));
    if(recent>=10){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});return send({success:false,message:'Batas 10 laporan per 24 jam tercapai. Silakan coba lagi nanti.'},429);}
    const lost=kind==='hilang',status=lost?'dipublikasikan':'menunggu_verifikasi';
@@ -269,11 +269,11 @@ export default {async fetch(request,env){
    if(Number(current.id_user)!==Number(user.id_user))return send({success:false,message:'Anda bukan pemilik laporan ini.'},403);
    if(!['menunggu_verifikasi','ditolak'].includes(current.status))return send({success:false,message:'Laporan yang sudah dipublikasikan tidak dapat diubah.'},400);
    const body=await request.json().catch(()=>({})),patch={status:'menunggu_verifikasi',alasan_tolak:null};
-   if(body.nama_barang!==undefined)patch.nama_barang=String(body.nama_barang).trim();
-   if(body.id_kategori!==undefined)patch.id_kategori=Number(body.id_kategori);
-   if(body.id_lokasi!==undefined)patch.id_lokasi=Number(body.id_lokasi);
+   if(body.nama_barang!==undefined){patch.nama_barang=String(body.nama_barang).trim();if(!patch.nama_barang||patch.nama_barang.length>200)return send({success:false,message:'Nama barang wajib diisi dan maksimal 200 karakter.'},400);}
+   if(body.id_kategori!==undefined){patch.id_kategori=Number(body.id_kategori);if(!Number.isInteger(patch.id_kategori)||patch.id_kategori<1)return send({success:false,message:'Kategori tidak valid.'},400);}
+   if(body.id_lokasi!==undefined){patch.id_lokasi=Number(body.id_lokasi);if(!Number.isInteger(patch.id_lokasi)||patch.id_lokasi<1)return send({success:false,message:'Lokasi tidak valid.'},400);}
    if(body.detail_lokasi!==undefined)patch.detail_lokasi=String(body.detail_lokasi).trim()||null;
-   if(body.deskripsi!==undefined)patch.deskripsi=String(body.deskripsi).trim();
+   if(body.deskripsi!==undefined){patch.deskripsi=String(body.deskripsi).trim();if(!patch.deskripsi||patch.deskripsi.length>5000)return send({success:false,message:'Deskripsi wajib diisi dan maksimal 5000 karakter.'},400);}
    if(body.waktu_kejadian!==undefined){const date=new Date(body.waktu_kejadian);if(Number.isNaN(date.getTime()))return send({success:false,message:'Format waktu kejadian tidak valid.'},400);patch.waktu=date.toISOString();}
    if(Object.keys(patch).length===2)return send({success:false,message:'Tidak ada data yang diubah.'},400);
    await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(patch)});
@@ -306,7 +306,7 @@ export default {async fetch(request,env){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    const {form,keys}=await uploadFormFiles(request,env,'files','findcampus-private-evidence','claim-evidence',user.id_user,3,true);
    const reportId=Number(form.get('id_laporan')),evidence=String(form.get('deskripsi_bukti')||'').trim();
-   if(!Number.isInteger(reportId)||reportId<1||!evidence){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'ID Laporan dan bukti kepemilikan wajib diisi.'},400);}
+   if(!Number.isInteger(reportId)||reportId<1||!evidence||evidence.length>5000){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'ID Laporan dan bukti kepemilikan wajib diisi.'},400);}
    const report=(await rows(env,'laporan?select=id_user,nama_barang,jenis_laporan,status&id_laporan=eq.'+reportId+'&limit=1'))[0];
    if(!report){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Laporan tidak ditemukan.'},404);}
    if(report.jenis_laporan!=='Ditemukan'){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Klaim hanya bisa diajukan pada laporan barang temuan.'},400);}
@@ -323,7 +323,7 @@ export default {async fetch(request,env){
   if(path==='/api/klaim/admin/list'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
-   const claims=await rows(env,'klaim?select=*&order=id_klaim.desc');
+   const claims=await rows(env,'klaim?select=*&order=id_klaim.desc&limit=100');
    const data=await Promise.all(claims.map(async claim=>{
     const [report,claimant]=await Promise.all([
      rows(env,'laporan?select=nama_barang,id_user&id_laporan=eq.'+claim.id_laporan+'&limit=1'),
@@ -395,7 +395,7 @@ export default {async fetch(request,env){
   }
   if(path==='/api/admin/laporan/menunggu'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
-   const reports=await rows(env,"laporan?select=*&status=eq.menunggu_verifikasi&order=id_laporan.asc");
+   const reports=await rows(env,"laporan?select=*&status=eq.menunggu_verifikasi&order=id_laporan.asc&limit=100");
    const data=await Promise.all(reports.map(async row=>{const [owner,location]=await Promise.all([rows(env,'users?select=nama,status_verifikasi&id_user=eq.'+row.id_user+'&limit=1'),rows(env,'lokasi?select=nama_lokasi&id_lokasi=eq.'+row.id_lokasi+'&limit=1')]);return {...reportShape(row),nama_pelapor:owner[0]?.nama||null,status_verifikasi_pelapor:owner[0]?.status_verifikasi||null,nama_lokasi:location[0]?.nama_lokasi||null,menunggu_menit:Math.floor((Date.now()-new Date(row.tanggal_laporan).getTime())/60000),terlambat:Date.now()-new Date(row.tanggal_laporan).getTime()>=86400000};}));
    return send({success:true,data});
   }
@@ -452,14 +452,14 @@ export default {async fetch(request,env){
   if(path==='/api/admin/abuse'&&method==='POST'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const body=await request.json().catch(()=>({})),reason=String(body.alasan||'').trim(),reportId=body.id_laporan?Number(body.id_laporan):null;
-   if(!reason)return send({success:false,message:'Alasan pelaporan wajib diisi.'},400);
+   if(!reason||reason.length>2000)return send({success:false,message:'Alasan pelaporan wajib diisi dan maksimal 2000 karakter.'},400);
    let target=null;if(reportId){target=(await rows(env,'laporan?select=id_user&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!target)return send({success:false,message:'Laporan tidak ditemukan.'},404);}
    await db(env,'laporan_abuse',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({id_pelapor:actor.id_user,id_laporan:reportId,id_terlapor:target?.id_user||null,alasan:reason,status:'baru'})});
    return send({success:true,message:'Laporan penyalahgunaan berhasil dikirim ke Admin.'},201);
   }
   if(path==='/api/admin/abuse'&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
-   const abuse=await rows(env,'laporan_abuse?select=*&order=created_at.desc'),data=await Promise.all(abuse.map(async a=>{const [reporter,target,report]=await Promise.all([rows(env,'users?select=nama&id_user=eq.'+a.id_pelapor+'&limit=1'),a.id_terlapor?rows(env,'users?select=nama&id_user=eq.'+a.id_terlapor+'&limit=1'):Promise.resolve([]),a.id_laporan?rows(env,'laporan?select=nama_barang,status&id_laporan=eq.'+a.id_laporan+'&limit=1'):Promise.resolve([])]);return {...a,nama_pelapor:reporter[0]?.nama||null,nama_terlapor:target[0]?.nama||null,nama_barang:report[0]?.nama_barang||null,status_laporan:report[0]?.status||null};}));
+   const abuse=await rows(env,'laporan_abuse?select=*&order=created_at.desc&limit=100'),data=await Promise.all(abuse.map(async a=>{const [reporter,target,report]=await Promise.all([rows(env,'users?select=nama&id_user=eq.'+a.id_pelapor+'&limit=1'),a.id_terlapor?rows(env,'users?select=nama&id_user=eq.'+a.id_terlapor+'&limit=1'):Promise.resolve([]),a.id_laporan?rows(env,'laporan?select=nama_barang,status&id_laporan=eq.'+a.id_laporan+'&limit=1'):Promise.resolve([])]);return {...a,nama_pelapor:reporter[0]?.nama||null,nama_terlapor:target[0]?.nama||null,nama_barang:report[0]?.nama_barang||null,status_laporan:report[0]?.status||null};}));
    return send({success:true,data});
   }
   const abuseStatus=path.match(/^\/api\/admin\/abuse\/status\/(\d+)$/);
@@ -554,7 +554,7 @@ export default {async fetch(request,env){
    const otherClaim=(await rows(env,"klaim?select=id_user&id_laporan=eq."+reportId+"&status_klaim=in.(menunggu,diterima)&id_user=eq."+other+"&limit=1")).length>0;
    if(Number(report.id_user)!==Number(actor.id_user)&&Number(report.id_user)!==other&&!claimant&&!otherClaim)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
    const filter='(and(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+other+'),and(id_pengirim.eq.'+other+',id_penerima.eq.'+actor.id_user+'))';
-   const messages=await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,created_at:tanggal_kirim,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.asc');
+   const messages=await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,created_at:tanggal_kirim,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.desc&limit=100');
    await db(env,'chat?id_laporan=eq.'+reportId+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});
    const data=await Promise.all(messages.map(async m=>{const sender=(await rows(env,'users?select=nama&id_user=eq.'+m.id_pengirim+'&limit=1'))[0];return {...m,nama_pengirim:sender?.nama||null,gambar:m.gambar?await signedUrl(env,'findcampus-private-chat',m.gambar,180):null};}));
    return send({success:true,data});
