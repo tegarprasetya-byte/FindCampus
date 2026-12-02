@@ -61,6 +61,7 @@ A migration utility is included at `scripts/migrate-media-to-supabase.js`. It:
 - reads only the extracted `uploads/` and `private/` media directories; it never opens or parses any `.env` file
 - uploads public media and private evidence to separate buckets
 - updates PostgreSQL rows only when every file referenced by that row is present
+- recognizes existing Storage key prefixes separately from legacy paths such as `uploads/filename.jpg`; multi-image rows are fully inventoried before any of their objects are uploaded, preventing orphan uploads when one referenced file is missing
 - rolls back database changes and attempts to remove uploaded objects if the migration fails
 
 After extracting the archive, run a dry run first:
