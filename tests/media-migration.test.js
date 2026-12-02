@@ -24,3 +24,20 @@ test('keeps a missing private identity-card reference unchanged',async()=>{
  assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE public.users SET kartu_identitas')));
  assert.ok(pool.calls.some(x=>x.sql==='COMMIT'));
 });
+
+
+test('treats legacy uploads paths as source files rather than migrated Storage keys',async()=>{
+ const root=await fixture(),pool=fakePool(),requests=[];
+ const original=pool.connect;
+ pool.connect=async()=>{const client=await original();const query=client.query.bind(client);client.query=async(sql,params)=>{
+  if(sql.startsWith('SELECT id_laporan'))return{rows:[{id_laporan:2,foto:'uploads/report.jpg'}]};
+  if(sql.startsWith('SELECT id_user'))return{rows:[{id_user:9,foto_profil:'uploads/profil/profile.png',latar_profil:null,kartu_identitas:null}]};
+  return query(sql,params);
+ };return client;};
+ const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async(url,options)=>{requests.push(url);return{ok:true,status:200,text:async()=>''};}});
+ assert.equal(result.reports,1);
+ assert.equal(result.profiles,1);
+ assert.equal(requests.length,2);
+ assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.laporan SET foto')&&x.params[0]==='reports/2/report.jpg'));
+ assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.users SET foto_profil')&&x.params[0]==='profiles/9/profile.png'));
+});
