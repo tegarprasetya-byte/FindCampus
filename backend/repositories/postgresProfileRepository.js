@@ -113,6 +113,7 @@ module.exports = {
   getStatistics,
   getActiveHandoffs,
   getRecentReports,
+  getPublicActiveReports,
   updatePhone,
   updateProfilePhoto,
   updateProfileBackground
