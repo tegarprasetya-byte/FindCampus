@@ -5,8 +5,10 @@ const initPostgresCron=require('../utils/postgresCron');
 const {createOtpSender}=require('../utils/postgresMailer');
 const {createPostgresPool}=require('./postgresPool');
 
-async function createPostgresRuntime({pool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true}={}){
- if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
+async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true}={}){
+ const pool=providedPool||createPostgresPool();
+ if(typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
+ await pool.query('SELECT 1');
  const storageClient=storage||createSupabaseStorageClient();
  if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret});
