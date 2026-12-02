@@ -2,6 +2,14 @@ const fs=require('fs/promises');
 const path=require('path');
 const crypto=require('crypto');
 
+function isManagedPublicMediaKey(key){
+ if(typeof key!=='string')return false;
+ const parts=key.split('/');
+ if(parts.length!==3||!['reports','profiles','profiles-backgrounds'].includes(parts[0]))return false;
+ if(!/^(?:\\d+|anonymous)$/.test(parts[1]))return false;
+ return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:jpe?g|png|webp|gif)$/i.test(parts[2]);
+}
+
 function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||process.env.SUPABASE_URL_PUBLIC,serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY,fetchImpl=globalThis.fetch}={}){
  const base=String(supabaseUrl||'').replace(/\/$/,'');
  if(!base||!serviceRoleKey)throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib dikonfigurasi pada environment backend.');
@@ -44,6 +52,9 @@ function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||proc
    return signed.startsWith('http')?signed:(base+'/storage/v1'+(signed.startsWith('/')?signed:'/'+signed));
   },
   publicUrl({bucket,key}){
+   // Existing MySQL media paths are deliberately not treated as Storage object keys.
+   // They remain unchanged until a legacy media host or a future migration is configured.
+   if(!isManagedPublicMediaKey(key))return key;
    const objectPath=key.split('/').map(encodeURIComponent).join('/');
    return base+'/storage/v1/object/public/'+encodeURIComponent(bucket)+'/'+objectPath;
   }
@@ -93,4 +104,4 @@ async function ensureFindCampusBuckets(storage){
  await storage.ensureBucket({id:'findcampus-private-evidence',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif','application/pdf']});
  await storage.ensureBucket({id:'findcampus-private-chat',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});
 }
-module.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets,hasValidFileSignature};
+module.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets,hasValidFileSignature,isManagedPublicMediaKey};
