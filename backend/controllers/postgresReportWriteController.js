@@ -6,7 +6,7 @@ const {
   markLostReportFound
 } = require('../repositories/postgresReportWriteRepository');
 
-function createPostgresReportWriteController(pool) {
+function createPostgresReportWriteController(pool, { storage } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
     throw new TypeError('PostgreSQL pool wajib diberikan.');
   }
@@ -31,6 +31,7 @@ function createPostgresReportWriteController(pool) {
       if (files.some(file => !file.storageKey)) {
         return fail(res, 503, 'Penyimpanan foto belum siap. Foto belum disimpan ke Storage.');
       }
+      const cleanupUploads = async () => { if (storage?.deleteObject) await Promise.all(files.map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-public-media', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
       try {
         const result = await createReport(pool, {
           userId, categoryId: Number(id_kategori), locationId: Number(id_lokasi),
@@ -39,8 +40,8 @@ function createPostgresReportWriteController(pool) {
           description: deskripsi.trim(), photos: files.map(file => file.storageKey),
           occurredAt: occurred.toISOString()
         });
-        if (result.error === 'daily_limit') return fail(res, 429, 'Batas 10 laporan per 24 jam tercapai. Silakan coba lagi nanti.');
-        if (result.error === 'user_not_found') return fail(res, 401, 'Akun pengguna tidak ditemukan.');
+        if (result.error === 'daily_limit') { await cleanupUploads(); return fail(res, 429, 'Batas 10 laporan per 24 jam tercapai. Silakan coba lagi nanti.'); }
+        if (result.error === 'user_not_found') { await cleanupUploads(); return fail(res, 401, 'Akun pengguna tidak ditemukan.'); }
         return res.status(201).json({
           success: true,
           message: result.status === 'dipublikasikan'
@@ -49,6 +50,7 @@ function createPostgresReportWriteController(pool) {
           data: { id_laporan: result.reportId, nama_barang: nama_barang.trim(), status: result.status }
         });
       } catch (_) {
+        await cleanupUploads();
         return fail(res, 500, 'Gagal membuat laporan baru.');
       }
     },
@@ -106,6 +108,9 @@ function createPostgresReportWriteController(pool) {
         if (result.error) {
           const [code, message] = errors[result.error] || [400, 'Laporan tidak dapat dibatalkan.'];
           return fail(res, code, message);
+        }
+        if (result.photos && storage?.deleteObject) {
+          await Promise.all(result.photos.split(',').filter(Boolean).map(key => storage.deleteObject({ bucket: 'findcampus-public-media', key }).catch(() => {})));
         }
         return res.status(200).json({ success: true, message: 'Laporan berhasil dibatalkan.' });
       } catch (_) {
