@@ -1,3 +1,4 @@
+const { confirmHandoff } = require('../repositories/postgresHandoffRepository');
 const {
   createReport,
   updateReport,
