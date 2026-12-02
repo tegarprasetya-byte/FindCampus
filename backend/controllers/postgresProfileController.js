@@ -68,14 +68,15 @@ function createPostgresProfileController(pool, { storage } = {}) {
       if(!id) return fail(res,401,'Tidak terautentikasi.');
       if(!req.file) return fail(res,400,'Pilih file gambar terlebih dahulu.');
       if(!req.file.storageKey) return fail(res,503,'Penyimpanan foto profil belum siap. Foto belum disimpan ke Storage.');
+      const cleanupUpload=async()=>{if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{});};
       try {
         const previous=await getOwnProfile(pool,id);
-        if(!previous) return fail(res,404,'User tidak ditemukan.');
+        if(!previous){await cleanupUpload();return fail(res,404,'User tidak ditemukan.');}
         const updated=await updateProfilePhoto(pool,id,req.file.storageKey);
-        if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(!updated){await cleanupUpload();return fail(res,404,'User tidak ditemukan.');}
         if(previous.foto_profil&&previous.foto_profil!==req.file.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.foto_profil}).catch(()=>{});
         return res.status(200).json({success:true,message:'Foto profil diperbarui.',data:{foto_profil:storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:updated.foto_profil}):updated.foto_profil}});
-      } catch(_) { if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{}); return fail(res,500,'Gagal menyimpan foto profil.'); }
+      } catch(_) { await cleanupUpload(); return fail(res,500,'Gagal menyimpan foto profil.'); }
     },
     async resetFoto(req,res) {
       const id=Number(req.user?.id_user);
@@ -94,15 +95,16 @@ function createPostgresProfileController(pool, { storage } = {}) {
       if(!id) return fail(res,401,'Tidak terautentikasi.');
       if(!req.file) return fail(res,400,'Pilih file gambar terlebih dahulu.');
       if(!req.file.storageKey) return fail(res,503,'Penyimpanan latar profil belum siap. Gambar belum disimpan ke Storage.');
+      const cleanupUpload=async()=>{if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{});};
       try {
         const previous=await getOwnProfile(pool,id);
-        if(!previous) return fail(res,404,'User tidak ditemukan.');
+        if(!previous){await cleanupUpload();return fail(res,404,'User tidak ditemukan.');}
         const value='file:'+req.file.storageKey;
         const updated=await updateProfileBackground(pool,id,value);
-        if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(!updated){await cleanupUpload();return fail(res,404,'User tidak ditemukan.');}
         if(previous.latar_profil?.startsWith('file:')&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.latar_profil.slice(5)}).catch(()=>{});
         return res.status(200).json({success:true,message:'Latar profil diperbarui.',data:{latar_profil:'file:'+(storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:req.file.storageKey}):req.file.storageKey)}});
-      } catch(_) { if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:req.file.storageKey}).catch(()=>{}); return fail(res,500,'Gagal menyimpan foto latar.'); }
+      } catch(_) { await cleanupUpload(); return fail(res,500,'Gagal menyimpan foto latar.'); }
     },
     async pilihLatarPreset(req,res) {
       const id=Number(req.user?.id_user);
