@@ -3,6 +3,15 @@ import bcrypt from './bcrypt.js';
 const SUPABASE_URL = 'https://uqrvgjfdkaatqsuajqoo.supabase.co';
 const DEFAULT_ORIGINS = ['https://findcampus.pages.dev'];
 const TABLES = ['users','kategori','lokasi','laporan','verifikasi','klaim','notifikasi','chat','laporan_abuse'];
+const LOGIN_ATTEMPTS = new Map();
+function rateLimit(request,key,max,windowMs){
+ const ip=request.headers.get('cf-connecting-ip')||'unknown',now=Date.now(),id=key+':'+ip;
+ let item=LOGIN_ATTEMPTS.get(id);if(!item||now-item.start>=windowMs)item={start:now,count:0};
+ if(item.count>=max){LOGIN_ATTEMPTS.set(id,item);return Math.max(1,Math.ceil((windowMs-(now-item.start))/1000));}
+ item.count++;LOGIN_ATTEMPTS.set(id,item);
+ if(LOGIN_ATTEMPTS.size>5000){for(const [k,v] of LOGIN_ATTEMPTS)if(now-v.start>3600000)LOGIN_ATTEMPTS.delete(k);if(LOGIN_ATTEMPTS.size>5000)LOGIN_ATTEMPTS.clear();}
+ return 0;
+}
 const HEADERS = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};
 const json = (data,status=200,extra={}) => new Response(JSON.stringify(data),{status,headers:{...HEADERS,...extra}});
 const fail = (status,message,extra={}) => ({status,body:{success:false,message,...extra}});
@@ -69,7 +78,12 @@ async function currentUser(request,env){
  const cookieToken=cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('token='))?.slice(6);
  return verifyJwt(bearer||cookieToken,env.JWT_SECRET);
 }
-async function requireUser(request,env){return currentUser(request,env);}
+async function requireUser(request,env){
+ const tokenUser=await currentUser(request,env);if(!tokenUser)return null;
+ const record=(await rows(env,'users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.'+tokenUser.id_user+'&limit=1'))[0];
+ if(!record||record.status_akun!=='aktif'||(record.role!=='admin'&&record.status_verifikasi!=='terverifikasi'))return null;
+ return {id_user:record.id_user,nama:record.nama,email:record.email,tipe:record.role};
+}
 async function health(env){
  const tables=await Promise.all(TABLES.map(async table=>{try{const r=await db(env,table+'?select=*&limit=0');return {table,ok:true,status:r.status};}catch(e){return {table,ok:false,status:e.status||0};}}));
  const failed=tables.some(x=>!x.ok);
@@ -160,6 +174,7 @@ export default {async fetch(request,env){
  if((path==='/api/healthz'||path==='/api/supabase-check')&&method==='GET'){const result=await health(env);return send(result,result.status);}
  try{
   if(path==='/api/auth/login'&&method==='POST'){
+   const retry=rateLimit(request,'login',10,15*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan login. Coba lagi 15 menit.'},429,{'retry-after':String(retry)});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),password=String(body.password||'');
    if(!email||!password)return send({success:false,message:'Email dan password wajib diisi.'},400);
    const users=await rows(env,'users?select=id_user,nama,email,password,role,no_hp,foto_profil,status_verifikasi,status_akun,email_terverifikasi&email=eq.'+encodeURIComponent(email)+'&limit=1');
@@ -216,7 +231,7 @@ export default {async fetch(request,env){
   if(path==='/api/laporan/detail/' .trim()&&method==='GET')return send({success:false,message:'ID laporan tidak valid.'},400);
   const detailMatch=path.match(/^\/api\/laporan\/detail\/(\d+)$/);
   if(detailMatch&&method==='GET'){
-   const user=await currentUser(request,env),item=await reportDetail(env,Number(detailMatch[1]),user);
+   const user=await requireUser(request,env),item=await reportDetail(env,Number(detailMatch[1]),user);
    if(!item)return send({success:false,message:'Laporan tidak ditemukan.'},404);
    if(user)item.klaim_saya=(await rows(env,'klaim?select=status_klaim&id_laporan=eq.'+detailMatch[1]+'&id_user=eq.'+user.id_user+'&order=id_klaim.desc&limit=1'))[0]?.status_klaim||null;
    return send({success:true,data:item});
