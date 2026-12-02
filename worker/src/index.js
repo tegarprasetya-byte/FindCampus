@@ -453,7 +453,7 @@ export default {async fetch(request,env){
    await atomicTransition(env,'report_takedown',{id_laporan:id,id_admin:Number(actor.id_user),alasan:reason});
    return send({success:true,message:'Laporan #'+id+' berhasil diturunkan (takedown).'});
   }
-    const publicProfileMatch=path.match(/^\/api\/profil\/(\d+)$/);
+  const publicProfileMatch=path.match(/^\/api\/profil\/(\d+)$/);
   if(publicProfileMatch&&method==='GET'){
    const id=Number(publicProfileMatch[1]),profile=(await rows(env,"users?select=id_user,nama,role,foto_profil,latar_profil,status_verifikasi,status_akun,created_at&id_user=eq."+id+"&status_akun=eq.aktif&limit=1"))[0];
    if(!profile||profile.role!=='admin'&&profile.status_verifikasi!=='terverifikasi')return send({success:false,message:'Profil tidak ditemukan.'},404);
@@ -468,7 +468,7 @@ export default {async fetch(request,env){
    const complete=Boolean(result?.selesai);
    return send({success:true,message:complete?'Serah terima selesai. Barang resmi dikembalikan.':'Konfirmasi Anda berhasil. Menunggu konfirmasi pihak lainnya.',data:{selesai:complete}});
   }
-    if(path.startsWith('/api/klaim/bukti/')&&method==='GET'){
+  if(path.startsWith('/api/klaim/bukti/')&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const key=decodeURIComponent(path.slice('/api/klaim/bukti/'.length));
    if(!key||key.startsWith('/')||key.includes('\\')||key.split('/').some(x=>!x||x==='.'||x==='..'))return send({success:false,message:'File bukti tidak valid.'},400);
@@ -593,6 +593,8 @@ export default {async fetch(request,env){
   return send({success:false,message:'Endpoint API belum tersedia di Workers.'},404);
  }catch(error){
   const status=error.status&&error.status>=400&&error.status<600?error.status:(error.status===401||error.status===403?502:500);
-  return send({success:false,message:status===400?error.message:status===401||status===403?'Akses database ditolak.':'Gagal memproses permintaan backend.'},status);
+  const knownCode=['P0001','P0002','22023','42501'].includes(error.code);
+  const safeMessage=knownCode?error.message:status===400?'Data tidak valid.':status===401||status===403?'Akses database ditolak.':'Gagal memproses permintaan backend.';
+  return send({success:false,message:safeMessage},status);
  }
 }};
