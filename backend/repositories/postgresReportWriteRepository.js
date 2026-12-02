@@ -21,7 +21,7 @@ async function createReport(pool, input) {
        (id_user,id_kategori,id_lokasi,jenis_laporan,nama_barang,detail_lokasi,deskripsi,foto,waktu,status,tanggal_publikasi)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $10 = 'dipublikasikan' THEN NOW() ELSE NULL END)
        RETURNING id_laporan`,
-      [input.userId,input.categoryId,input.locationId,input.type,input.name,input.detailLocation || null,input.description,input.photos || null,input.occurredAt,status]
+      [input.userId,input.categoryId,input.locationId,input.type,input.name,input.detailLocation || null,input.description,Array.isArray(input.photos) ? input.photos.join(',') : (input.photos || null),input.occurredAt,status]
     );
     const reportId = inserted.rows[0].id_laporan;
     if (isLost) {
