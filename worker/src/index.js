@@ -138,10 +138,10 @@ function validCampusEmail(email){return UNILA_EMAIL_SUFFIXES.some(suffix=>email.
 function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 async function otpDigest(email,code,secret){const data=new TextEncoder().encode(String(code)+':'+email+':'+secret);const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
 function parseEmailSender(value){
- const raw=String(value||'').trim(),match=raw.match(/^(.*?)\\s*<([^<>]+)>$/);
+ const raw=String(value||'').trim(),match=raw.match(/^(.*?)\s*<([^<>]+)>$/);
  const email=(match?match[2]:raw).trim();
  const name=(match?.[1]||'FindCampus').trim().replace(/^["']|["']$/g,'')||'FindCampus';
- return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)?{name,email}:null;
+ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?{name,email}:null;
 }
 async function sendOtpEmail(env,email,nama,code,purpose){
  const sender=parseEmailSender(env.EMAIL_FROM);
