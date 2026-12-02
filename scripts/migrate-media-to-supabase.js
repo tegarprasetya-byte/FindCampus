@@ -74,6 +74,7 @@ async function runMediaMigration({pool,storageUrl,serviceKey,sourceRoot,apply=fa
     if(!old)continue;
     const names=old.split(',').map(x=>x.trim()).filter(Boolean);
     const mapped=[];
+    const pending=[];
     let changed=false,complete=true;
     for(const name of names){
      if(isObjectKey(name)){mapped.push(name);summary.alreadyMigrated++;continue;}
@@ -81,15 +82,22 @@ async function runMediaMigration({pool,storageUrl,serviceKey,sourceRoot,apply=fa
      const file=await locateFile(root,folder(filename));
      if(!file){mapped.push(name);complete=false;summary.missing.push({category,id:item.id_laporan||item.id_user||item.id_klaim||item.id_chat,file:name});continue;}
      const key=keyFor(item,filename);
-     if(apply){
-      const bytes=await uploadObject({storageUrl,serviceKey,bucket,key,filePath:file,fetchImpl});
-      uploaded.push({bucket,key});
-      summary.bytes=(summary.bytes||0)+bytes;
-     }
+     pending.push({key,filePath:file});
      mapped.push(key);changed=true;
     }
-    if(changed&&complete&&apply)await update(client,item,mapped.join(','));
-    if(changed&&complete)summary[category]++;
+    // Resolve every file for this row before uploading any of them. This avoids
+    // leaving orphaned objects when one photo in a multi-photo record is missing.
+    if(changed&&complete){
+     if(apply){
+      for(const object of pending){
+       const bytes=await uploadObject({storageUrl,serviceKey,bucket,key:object.key,filePath:object.filePath,fetchImpl});
+       uploaded.push({bucket,key:object.key});
+       summary.bytes=(summary.bytes||0)+bytes;
+      }
+      await update(client,item,mapped.join(','));
+     }
+     summary[category]++;
+    }
    }
   }
   await migrateList({
