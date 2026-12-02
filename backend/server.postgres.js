@@ -12,7 +12,9 @@ function createPostgresServer({runtime,allowedOrigins=(process.env.FRONTEND_URLS
  const corsOptions={
   origin(origin,callback){
    if(!origin||allowedOrigins.includes(origin))return callback(null,true);
-   return callback(new Error('Origin tidak diizinkan oleh CORS.'));
+   const error=new Error('Origin tidak diizinkan oleh CORS.');
+   error.status=403;
+   return callback(error);
   },
   credentials:true
  };
