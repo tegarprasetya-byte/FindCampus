@@ -9,7 +9,7 @@ This runtime is isolated on `migration/supabase-postgres`. The existing `backend
 - Start the isolated PostgreSQL API: `npm run start:postgres`
 - Health check: `GET /healthz`
 
-For Render, use the repository root as the service root, `npm ci` as the build command, and `npm run start:postgres` as the start command only after the remaining migration gates pass.
+For Render, use the repository root as the service root, `npm ci` as the build command, and `npm run start:postgres` as the start command only after the remaining migration gates pass. The existing MySQL start command remains unchanged.
 
 ## Backend environment variables
 
@@ -30,7 +30,7 @@ Optional:
 - `PORT` (defaults to 3000)
 - `MAIL_MODE=json` for local mail-preview testing only
 
-The PostgreSQL pool enforces TLS certificate verification. Use a Supabase connection string supported by the Render network (direct connection or the appropriate Supabase pooler connection string). Keep the old MySQL connection settings only for the old MySQL runtime; this new entrypoint does not load dotenv files.
+For Cloudflare Pages, keep the existing `frontend/` output directory and set the API origin once the Render service URL exists in `frontend/js/config.js` as `window.FINDCAMPUS_API_URL = 'https://<render-service>.onrender.com';`. Leave the value empty for same-origin local development. The chat page loads the Socket.IO client from that same configured origin. Do not put any secrets in this frontend file.\n\nThe PostgreSQL pool enforces TLS certificate verification. Use a Supabase connection string supported by the Render network (direct connection or the appropriate Supabase pooler connection string). Keep the old MySQL connection settings only for the old MySQL runtime; this new entrypoint does not load dotenv files.
 
 ## Supabase Storage
 
