@@ -9,3 +9,22 @@ test('creates PostgreSQL API server and attaches realtime chat handlers',()=>{
  assert.equal(typeof server.app,'function');
  assert.equal(attached,1);
 });
+
+test('allows credentialed preflight only from configured frontend origins',async()=>{
+ const router=()=>express.Router();
+ const runtime={pool:{query:async()=>({rows:[{ok:1}]})},attachSocket(){},routes:{authRoutes:router(),masterRoutes:router(),laporanRoutes:router(),klaimRoutes:router(),notificationRoutes:router(),chatRoutes:router(),adminRoutes:router(),profileRoutes:router()}};
+ const instance=createPostgresServer({runtime,allowedOrigins:['https://findcampus.pages.dev']});
+ await new Promise((resolve,reject)=>{instance.server.once('error',reject);instance.server.listen(0,'127.0.0.1',resolve);});
+ const address=instance.server.address();
+ const base='http://127.0.0.1:'+address.port;
+ try{
+  const allowed=await fetch(base+'/api/auth/me',{method:'OPTIONS',headers:{Origin:'https://findcampus.pages.dev','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization,content-type'}});
+  assert.equal(allowed.status,204);
+  assert.equal(allowed.headers.get('access-control-allow-origin'),'https://findcampus.pages.dev');
+  assert.equal(allowed.headers.get('access-control-allow-credentials'),'true');
+  const blocked=await fetch(base+'/api/auth/me',{method:'OPTIONS',headers:{Origin:'https://untrusted.example','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization'}});
+  assert.equal(blocked.status,403);
+ }finally{
+  await new Promise(resolve=>instance.server.close(resolve));
+ }
+});
