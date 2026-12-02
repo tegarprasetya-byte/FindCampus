@@ -541,6 +541,28 @@ export default {async fetch(request,env){
    const data=await Promise.all(messages.map(async m=>({...m,gambar:m.gambar?await signedUrl(env,'findcampus-private-chat',m.gambar,180):null})));
    return send({success:true,data});
   }
+  if(path==='/api/chat/send'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({})),reportId=Number(body.id_laporan),receiverId=Number(body.id_penerima),message=String(body.pesan||'').trim().slice(0,1000),image=body.gambar?String(body.gambar):null;
+   if(!Number.isInteger(reportId)||reportId<1||!Number.isInteger(receiverId)||receiverId<1||receiverId===Number(actor.id_user)||(!message&&!image))return send({success:false,message:'Pesan tidak valid.'},400);
+   if(image&&(!image.startsWith('chat/'+actor.id_user+'/')||image.includes('\\')||image.split('/').some(x=>!x||x==='.'||x==='..')||!/[.](jpe?g|png|webp|gif)$/i.test(image)))return send({success:false,message:'File gambar tidak valid.'},400);
+   const report=(await rows(env,'laporan?select=id_user,nama_barang&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   const sender=Number(actor.id_user),owner=Number(report.id_user);
+   if(owner!==sender&&owner!==receiverId)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
+   if(owner===sender){
+    const participant=(await rows(env,'chat?select=id_chat&id_laporan=eq.'+reportId+'&or='+encodeURIComponent('(and(id_pengirim.eq.'+sender+',id_penerima.eq.'+receiverId+'),and(id_pengirim.eq.'+receiverId+',id_penerima.eq.'+sender+'))')+'&limit=1')).length>0;
+    const claimant=(await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+receiverId+"&status_klaim=in.(menunggu,diterima)&limit=1")).length>0;
+    if(!participant&&!claimant)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
+   }else{
+    const claimant=(await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+sender+"&status_klaim=in.(menunggu,diterima)&limit=1")).length>0;
+    if(!claimant)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
+   }
+   const recipient=(await rows(env,"users?select=id_user&id_user=eq."+receiverId+"&status_akun=eq.aktif&limit=1"))[0];if(!recipient)return send({success:false,message:'Penerima tidak ditemukan.'},404);
+   const inserted=await rows(env,'chat',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({id_laporan:reportId,id_pengirim:sender,id_penerima:receiverId,pesan:message,gambar:image})});
+   const saved=inserted[0],title='Pesan baru',existing=await rows(env,"notifikasi?select=id_notifikasi&id_user=eq."+receiverId+"&id_laporan=eq."+reportId+"&judul=eq.Pesan%20baru&status_baca=eq.false&limit=1");
+   if(!existing.length)await insertNotifications(env,[{id_user:receiverId,judul:title,pesan:(actor.nama||'Pengguna')+' mengirim pesan tentang "'+report.nama_barang+'".',id_laporan:reportId}]);
+   return send({success:true,data:{...saved,created_at:saved.tanggal_kirim,nama_pengirim:actor.nama}},201);
+  }
   if(path==='/api/chat/percakapan'&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const all=await rows(env,'chat?select=*&or='+encodeURIComponent('(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+actor.id_user+')')+'&order=id_chat.desc&limit=500');
