@@ -1,35 +1,58 @@
 # FindCampus — Status Migrasi PostgreSQL
 
+Tanggal pemeriksaan: 2 Desember 2026  
 Branch kerja: `migration/supabase-postgres`
 
-## Perubahan yang sudah diterapkan
+## Prinsip yang wajib dipertahankan
 
-- JWT tidak lagi memiliki fallback secret bawaan. Backend mensyaratkan `JWT_SECRET` dengan panjang minimal 32 karakter.
-- Cookie autentikasi menggunakan `HttpOnly`; pada production menggunakan `Secure` dan `SameSite=None` agar dapat digunakan lintas subdomain/domain.
-- CORS untuk HTTP API dan Socket.IO dibatasi ke daftar origin yang dikonfigurasi.
-- Ditambahkan endpoint pemeriksaan kesehatan `GET /healthz`.
+- Branch `main` tidak diubah dan tidak di-merge.
+- Database MySQL lama tidak dihapus, dimodifikasi, atau dijadikan target migrasi balik.
+- Tidak membaca, menyalin, atau mengunggah file `.env` apa pun.
+- Perubahan runtime PostgreSQL tetap terisolasi dari server MySQL lama.
+- Jangan mengalihkan trafik produksi sampai seluruh gate di bawah lulus.
 
-## Environment backend yang perlu disiapkan saat deployment
+## Sudah tersedia
 
-Jangan pernah menaruh nilai rahasia di frontend atau repository.
+- Proyek Supabase aktif di region Singapore.
+- Sembilan tabel aplikasi PostgreSQL sudah dibuat dan diisi dari dump MySQL; foreign-key orphan checks sebelumnya bernilai nol.
+- RLS aktif pada seluruh sembilan tabel aplikasi.
+- Bucket Storage publik dan privat sudah dibuat; bucket privat dipakai untuk kartu identitas dan bukti klaim.
+- Repositori, controller, middleware, Socket.IO, cron, dan server PostgreSQL terpisah telah disiapkan.
+- Frontend memiliki konfigurasi origin API untuk backend Render; konfigurasi tetap kosong sampai URL Render tersedia.
+- Skrip migrasi media memiliki mode dry-run sebagai default, mode `--apply`, penanganan rollback, dan tidak menghapus referensi media yang file sumbernya tidak ditemukan.
+- Skrip `scripts/check-postgres-readiness.js` memeriksa konfigurasi environment tanpa menampilkan nilainya, tabel, RLS, bucket, serta visibilitas bucket melalui query read-only.
+- GitHub Actions terbaru #179 berhasil. Workflow #176–#179 juga berstatus success.
 
-- `NODE_ENV=production`
-- `PORT` (disediakan otomatis oleh Render)
-- `JWT_SECRET` (acak, rahasia, minimal 32 karakter; gunakan nilai baru, jangan gunakan secret lama)
-- `FRONTEND_URLS` (daftar origin frontend dipisahkan koma, misalnya domain Cloudflare Pages dan domain custom jika ada)
-- Kredensial koneksi PostgreSQL Supabase akan ditentukan setelah modul database Node.js dimigrasikan ke `pg`.
-- Variabel SMTP diperlukan untuk pengiriman OTP; nama variabelnya harus disesuaikan dengan implementasi mailer yang ada setelah audit.
+## Masih tertahan / belum boleh dianggap selesai
 
-## Belum selesai — jangan deploy dahulu
+1. **Render API belum dibuat.** Percobaan pembuatan layanan `findcampus-api` di workspace Render ditolak dengan HTTP 402; workspace meminta informasi pembayaran. Tidak ada layanan atau deployment yang dibuat.
+2. **Media belum diunggah.** Bucket Storage masih belum berisi objek dari arsip. Jangan jalankan `--apply` sebelum memeriksa dry-run dan memastikan semua file sumber tersedia.
+3. **Kartu identitas user ID 3 hilang dari arsip yang diperiksa.** Referensi database tidak dihapus atau diubah. File harus ditemukan dari sumber yang sah sebelum migrasi media dianggap lengkap.
+4. **URL frontend ke Render belum diisi.** Isi `frontend/js/config.js` hanya setelah URL layanan tersedia.
+5. **Environment production belum dikonfigurasi.** Backend memerlukan `SUPABASE_DB_URL` atau `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET` minimal 32 karakter, `FRONTEND_URLS`, `SMTP_USER`, `SMTP_PASS`, dan `NODE_ENV=production`. Jangan masukkan nilai rahasia ke repository atau frontend.
+6. **End-to-end test terhadap deployment Render belum dilakukan.** Unit tests yang lulus bukan bukti bahwa seluruh fitur sudah berjalan pada deployment.
+7. **Perlu audit keamanan final** terhadap akses Storage privat, CORS, autentikasi, izin database, dan semua endpoint sebelum produksi.
 
-- Kode database masih menggunakan `mysql2` dan sintaks SQL MySQL.
-- Belum seluruh query, transaksi, penamaan tabel `user` → `users`, dan fungsi SQL dikonversi ke PostgreSQL.
-- Frontend masih menggunakan URL API relatif `/api`; perlu konfigurasi alamat backend Render.
-- Upload masih menggunakan filesystem lokal; perlu migrasi ke Supabase Storage dengan bucket privat untuk kartu identitas dan bukti klaim.
-- Belum dilakukan pengujian integrasi end-to-end.
+## Urutan pekerjaan berikutnya
 
-## Prinsip migrasi
+1. Selesaikan prasyarat Render billing dan buat layanan dari branch migrasi dengan auto-deploy dinonaktifkan.
+2. Siapkan environment secrets secara langsung di dashboard Render; jangan membaca atau mengirim file `.env`.
+3. Jalankan `npm ci`, `npm test`, dan `node scripts/check-postgres-readiness.js` setelah environment tersedia.
+4. Pulihkan kartu identitas user ID 3; lalu ekstrak arsip media dan jalankan dry-run skrip migrasi.
+5. Periksa hasil dry-run; baru jalankan `--apply` setelah semua file yang direferensikan ditemukan dan bucket privat/publik tervalidasi.
+6. Isi origin frontend, lakukan smoke test API, autentikasi, upload, klaim, chat realtime, notifikasi, cron, dan seluruh alur admin.
+7. Minta persetujuan eksplisit sebelum merge ke `main` atau mengalihkan trafik produksi.
 
-- Branch `main` dan database MySQL lama tidak diubah.
-- Jangan menaruh `.env`, token, password, service-role key, atau data pribadi ke commit.
-- Pertahankan tampilan dan perilaku fitur selama perubahan teknis.
+## Menjalankan pemeriksaan read-only
+
+```bash
+npm ci
+npm test
+node scripts/check-postgres-readiness.js
+```
+
+Skrip readiness tidak memuat dotenv dan tidak membuka file `.env`. Ia tidak mengubah database maupun objek Storage. Hasilnya hanya pemeriksaan konfigurasi dan struktur, bukan persetujuan deployment.
+
+## Catatan rollback
+
+Database MySQL lama dipertahankan sebagai sumber rollback. Jangan menghapus atau memodifikasi database tersebut selama migrasi dan masa validasi.
