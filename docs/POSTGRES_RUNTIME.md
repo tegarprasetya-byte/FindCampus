@@ -37,8 +37,9 @@ For Cloudflare Pages, keep the existing `frontend/` output directory and set the
 
 ## Supabase Storage
 
-On startup the runtime ensures two buckets:
-- `findcampus-public-media`: public read for report photos, profile photos/backgrounds, and chat images
+On startup the runtime ensures three buckets:
+- `findcampus-public-media`: public read for report photos, profile photos, and profile backgrounds
+- `findcampus-private-chat`: private chat images; access is authorized by the backend and served through short-lived signed URLs
 - `findcampus-private-evidence`: private identity cards and claim evidence; downloads use short-lived signed URLs after authorization
 
 Browser clients do not receive the service-role key and do not upload directly to Storage. Uploads pass through the Node.js backend. Do not add permissive Storage object policies.
@@ -77,7 +78,7 @@ When the dry-run report is correct and the three backend environment variables a
 
 ## Deployment gate status (2026-12-02)
 
-The Render workspace currently has no PostgreSQL API service. An attempt to create `findcampus-api` in the Singapore region on the selected migration branch was rejected by Render with HTTP 402 because payment information is required. No Render service was created and no deployment was started. Once billing is enabled for the Render workspace, create the service with auto-deploy disabled, then configure the secret variables above. Do not deploy the service until the media migration and end-to-end verification are complete.
+The Render workspace currently has no PostgreSQL API service. An attempt to create `findcampus-api` in the Singapore region on the selected migration branch was rejected by Render with HTTP 402 because payment information is required. No Render service was created and no deployment was started. Once billing is enabled for the Render workspace, create the service with auto-deploy disabled, then configure the secret variables above. Media migration to Supabase Storage is not a deployment prerequisite because it was explicitly deferred. Before any production cutover, verify how existing legacy image URLs will continue to resolve; if the old upload host is unavailable, report that limitation and do not claim image feature parity. Complete the remaining backend/frontend end-to-end verification before switching traffic.
 
 ## Read-only pre-deployment check
 
