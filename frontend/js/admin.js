@@ -9,6 +9,41 @@ document.addEventListener('DOMContentLoaded', async () => {
   await loadDashboardStats();
 });
 
+
+async function bukaDokumenPrivat(rawUrl) {
+  const popup = window.open('', '_blank');
+  if (!popup) return toast('Izinkan pop-up untuk membuka dokumen privat.', 'error');
+  popup.opener = null;
+  try {
+    const expectedOrigin = API_ORIGIN ? new URL(API_ORIGIN, location.href).origin : location.origin;
+    const url = new URL(rawUrl, API_ORIGIN || location.origin);
+    if (url.origin !== expectedOrigin) throw new Error('Alamat dokumen tidak valid.');
+    const token = localStorage.getItem('token');
+    const response = await fetch(url.href, {
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!response.ok) {
+      let message = 'Dokumen tidak dapat dibuka.';
+      try { message = (await response.json()).message || message; } catch (_) {}
+      throw new Error(message);
+    }
+    const objectUrl = URL.createObjectURL(await response.blob());
+    popup.location.href = objectUrl;
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    popup.close();
+    toast(error.message || 'Dokumen tidak dapat dibuka.', 'error');
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('[data-private-document]');
+  if (!link) return;
+  event.preventDefault();
+  bukaDokumenPrivat(link.dataset.privateDocument);
+});
+
 const TABS = { stats: 'Stats', verifikasi: 'Verifikasi', klaim: 'Klaim', users: 'Users', lokasi: 'Lokasi', abuse: 'Abuse' };
 
 function showAdminTab(tab) {
@@ -224,7 +259,7 @@ async function loadDaftarKlaim() {
         <td>#${k.id_laporan} - <strong>${escapeHtml(k.nama_barang)}</strong><br><small style="color:var(--text-muted)">Pelapor: ${escapeHtml(k.nama_pelapor)}</small>${infoTunggu(k)}</td>
         <td>${escapeHtml(k.nama_pengaju)}<br><small style="color:var(--text-muted)">${escapeHtml(k.email_pengaju)}</small></td>
         <td style="max-width:320px; white-space:pre-wrap;">${escapeHtml(k.bukti_kepemilikan)}
-          ${k.foto_bukti.map((f, i) => `<br><a class="link-btn" target="_blank" href="${API_ORIGIN}/api/klaim/bukti/${String(f).split('/').map(encodeURIComponent).join('/')}">Lihat bukti ${i + 1}</a>`).join('')}
+          ${k.foto_bukti.map((f, i) => `<br><a class="link-btn" href="#" data-private-document="${escapeHtml(`${API_ORIGIN}/api/klaim/bukti/${String(f).split('/').map(encodeURIComponent).join('/')}`)}">Lihat bukti ${i + 1}</a>`).join('')}
         </td>
         <td><span class="badge ${badgeCls[k.status_klaim]}">${k.status_klaim}</span>
           ${k.alasan_penolakan ? `<br><small style="color:#B91C1C">${escapeHtml(k.alasan_penolakan)}</small>` : ''}</td>
@@ -274,7 +309,7 @@ async function loadDaftarUsers() {
         <td>${ROLE_LABEL[u.tipe]}</td>
         <td>${isAdmin ? '-' : `
           <span class="badge ${VERIF_BADGE[u.status_verifikasi]}">${u.status_verifikasi}</span>${u.status_verifikasi === 'menunggu' ? infoTunggu(u) : ''}
-          ${u.punya_kartu ? `<br><a class="link-btn" target="_blank" href="${API_ORIGIN}/api/admin/users/${u.id_user}/kartu">Lihat kartu</a>` : ''}`}
+          ${u.punya_kartu ? `<br><a class="link-btn" href="#" data-private-document="${escapeHtml(`${API_ORIGIN}/api/admin/users/${u.id_user}/kartu`)}">Lihat kartu</a>` : ''}`}
         </td>
         <td><span class="badge ${u.status_akun === 'aktif' ? 'badge-temuan' : 'badge-ditolak'}">${u.status_akun}</span></td>
         <td>${isAdmin ? '-' : kebab([
