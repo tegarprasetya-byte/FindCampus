@@ -17,6 +17,7 @@ async function verifyClaim(pool, { claimId, adminId, decision, rejectionReason }
     const claim = locked.rows[0];
     if (!claim) return { error: 'NOT_FOUND' };
     if (claim.status_klaim !== 'menunggu') return { error: 'ALREADY_REVIEWED' };
+    if (!['dipublikasikan', 'proses_klaim'].includes(claim.status_laporan)) return { error: 'REPORT_NOT_ACTIVE' };
 
     await client.query(
       'UPDATE public.klaim SET status_klaim = $1, alasan_penolakan = $2, id_admin = $3, verified_at = CURRENT_TIMESTAMP WHERE id_klaim = $4',
