@@ -3,6 +3,7 @@ const {createPostgresRouteModules}=require('../routes/postgresRouteModules');
 const initPostgresChatSocket=require('../sockets/postgresChatSocket');
 const initPostgresCron=require('../utils/postgresCron');
 const {createOtpSender}=require('../utils/postgresMailer');
+const {createPostgresPool}=require('./postgresPool');
 
 async function createPostgresRuntime({pool,storage,sendOtp,io,cron,logger=console,getJwtSecret=()=>process.env.JWT_SECRET,ensureBuckets=true}={}){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('Pool PostgreSQL wajib diberikan.');
