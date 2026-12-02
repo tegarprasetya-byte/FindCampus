@@ -19,6 +19,9 @@ test('admin private evidence links use the configured API origin', () => {
   const js = read('frontend/js/admin.js');
   assert.match(js, /\$\{API_ORIGIN\}\/api\/klaim\/bukti/);
   assert.match(js, /\$\{API_ORIGIN\}\/api\/admin\/users\/\$\{u\.id_user\}\/kartu/);
+  assert.match(js, /data-private-document=/);
+  assert.match(js, /Authorization:\s*`Bearer \$\{token\}`/);
+  assert.match(js, /URL\.createObjectURL\(await response\.blob\(\)\)/);
 });
 
 test('admin CSV export uses the configured API origin and includes cookies', () => {
