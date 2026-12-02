@@ -23,5 +23,6 @@ test('initializes PostgreSQL runtime, checks database, ensures buckets and build
  assert.equal(runtime.attachSocket(io),true);
  assert.equal(typeof io.middleware,'function');
  assert.equal(typeof io.handlers.connection,'function');
+ assert.equal(runtime.socketAttached,true);
  assert.equal(runtime.attachSocket(io),false);
 });
