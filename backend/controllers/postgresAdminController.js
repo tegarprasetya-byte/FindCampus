@@ -1,6 +1,6 @@
 const admin=require('../repositories/postgresAdminRepository');
 const DAY_MINUTES=1440;
-function createPostgresAdminController(pool){
+function createPostgresAdminController(pool,{storage}={}){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('PostgreSQL pool wajib diberikan.');
  const fail=(res,code,message)=>res.status(code).json({success:false,message});
  const isAdmin=req=>req.user?.tipe==='admin'||req.user?.role==='admin';
@@ -24,7 +24,18 @@ function createPostgresAdminController(pool){
   async getAllUsers(req,res){const denied=adminOnly(req,res);if(denied)return denied;try{return res.status(200).json({success:true,data:await admin.listUsers(pool,30)});}catch(_){return fail(res,500,'Gagal mengambil daftar pengguna.');}},
   async updateUserStatus(req,res){const denied=adminOnly(req,res);if(denied)return denied;const userId=Number(req.params?.id),status=req.body?.status_akun;if(!id(userId))return fail(res,400,'ID pengguna tidak valid.');if(!['aktif','nonaktif'].includes(status))return fail(res,400,'Status akun harus aktif atau nonaktif.');try{const result=await admin.updateUserStatus(pool,{userId,status,actorId:req.user.id_user});const errors={SELF_UPDATE:[400,'Anda tidak bisa mengubah status akun Anda sendiri.'],NOT_FOUND:[404,'Pengguna tidak ditemukan.']};if(result.error){const [code,msg]=errors[result.error]||[400,'Status pengguna tidak dapat diubah.'];return fail(res,code,msg);}return res.status(200).json({success:true,message:'Status pengguna diubah menjadi '+status+'.'});}catch(_){return fail(res,500,'Gagal memperbarui status pengguna.');}},
   async verifikasiUser(req,res){const denied=adminOnly(req,res);if(denied)return denied;const userId=Number(req.params?.id),status=req.body?.status_verifikasi;if(!id(userId))return fail(res,400,'ID pengguna tidak valid.');if(!['terverifikasi','ditolak'].includes(status))return fail(res,400,'Status verifikasi tidak valid.');try{const result=await admin.verifyUser(pool,{userId,status});if(result.error)return fail(res,404,'Pengguna tidak ditemukan.');return res.status(200).json({success:true,message:'Pengguna '+status+'.'});}catch(_){return fail(res,500,'Gagal memverifikasi pengguna.');}},
-  async getKartuUser(req,res){const denied=adminOnly(req,res);if(denied)return denied;return fail(res,503,'Akses file kartu identitas menunggu integrasi Supabase Storage privat.');},
+  async getKartuUser(req,res){
+   const denied=adminOnly(req,res);if(denied)return denied;
+   const userId=Number(req.params?.id);if(!id(userId))return fail(res,400,'ID pengguna tidak valid.');
+   if(!storage||typeof storage.createSignedUrl!=='function')return fail(res,503,'Supabase Storage belum dikonfigurasi.');
+   try{
+    const result=await pool.query('SELECT kartu_identitas FROM public.users WHERE id_user=$1',[userId]);
+    const key=result.rows[0]?.kartu_identitas;
+    if(!key)return fail(res,404,'Kartu identitas tidak ditemukan.');
+    const url=await storage.createSignedUrl({bucket:'findcampus-private-evidence',key,expiresIn:180});
+    return res.redirect(302,url);
+   }catch(_){return fail(res,500,'Gagal membuka kartu identitas.');}
+  },
   async addLokasi(req,res){const denied=adminOnly(req,res);if(denied)return denied;const name=String(req.body?.nama_lokasi||'').trim();if(!name)return fail(res,400,'Nama lokasi wajib diisi.');try{const row=await admin.addMaster(pool,'lokasi','nama_lokasi',name);return res.status(201).json({success:true,message:'Lokasi berhasil ditambahkan.',data:row});}catch(error){return fail(res,error.code==='23505'?400:500,error.code==='23505'?'Nama lokasi sudah ada.':'Gagal menambahkan lokasi.');}},
   async deleteLokasi(req,res){const denied=adminOnly(req,res);if(denied)return denied;const value=Number(req.params?.id);if(!id(value))return fail(res,400,'ID lokasi tidak valid.');try{const count=await admin.deleteMaster(pool,'lokasi',value);if(!count)return fail(res,404,'Lokasi tidak ditemukan.');return res.status(200).json({success:true,message:'Lokasi berhasil dihapus.'});}catch(error){return fail(res,error.code==='23503'?400:500,error.code==='23503'?'Lokasi tidak bisa dihapus karena masih dipakai oleh laporan.':'Gagal menghapus lokasi.');}},
   async addKategori(req,res){const denied=adminOnly(req,res);if(denied)return denied;const name=String(req.body?.nama_kategori||'').trim();if(!name)return fail(res,400,'Nama kategori wajib diisi.');if(name.length>50)return fail(res,400,'Nama kategori maksimal 50 karakter.');try{const row=await admin.addMaster(pool,'kategori','nama_kategori',name);return res.status(201).json({success:true,message:'Kategori berhasil ditambahkan.',data:row});}catch(error){return fail(res,error.code==='23505'?400:500,error.code==='23505'?'Nama kategori sudah ada.':'Gagal menambahkan kategori.');}},
