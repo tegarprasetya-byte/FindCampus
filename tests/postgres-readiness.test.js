@@ -16,7 +16,7 @@ test('environment check blocks missing JWT and SMTP settings',()=>{
 test('database readiness reports missing tables, RLS and buckets without mutation',async()=>{
  const pool={async query(sql,params){
   if(sql.includes('pg_class'))return{rows:[{name:'users',rls_enabled:true},{name:'laporan',rls_enabled:false}]};
-  if(sql.includes('storage.buckets'))return{rows:[{id:'findcampus-public-media',public:true},{id:'findcampus-private-evidence',public:false}]};
+  if(sql.includes('storage.buckets'))return{rows:[{id:'findcampus-public-media',public:true},{id:'findcampus-private-evidence',public:false},{id:'findcampus-private-chat',public:false}]};
   if(sql.includes('storage.objects'))return{rows:[{bucket_id:'findcampus-public-media',count:0}]};
   throw new Error('Unexpected query');
  }};
@@ -29,4 +29,6 @@ test('database readiness reports missing tables, RLS and buckets without mutatio
  assert.equal(result.buckets.find(x=>x.name==='findcampus-private-evidence').exists,true);
  assert.equal(result.buckets.find(x=>x.name==='findcampus-public-media').visibilityCorrect,true);
  assert.equal(result.buckets.find(x=>x.name==='findcampus-private-evidence').visibilityCorrect,true);
+ assert.equal(result.buckets.find(x=>x.name==='findcampus-private-chat').exists,true);
+ assert.equal(result.buckets.find(x=>x.name==='findcampus-private-chat').visibilityCorrect,true);
 });
