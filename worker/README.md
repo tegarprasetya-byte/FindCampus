@@ -1,28 +1,27 @@
 # FindCampus Cloudflare Worker (staging)
 
-This is an isolated Workers compatibility entrypoint. It does not replace the existing
-Express/PostgreSQL backend and must not be pointed at production traffic yet.
+Worker-native API for the isolated staging deployment. It uses Supabase Data API (PostgREST) with the encrypted `SUPABASE_SERVICE_ROLE_KEY` Worker secret. No direct PostgreSQL TCP connection or Hyperdrive is required.
 
-## Current scope
+## Implemented endpoints
 
-- Worker-native HTTP routing and CORS/security headers.
-- `GET /healthz` for runtime liveness.
-- `GET /api/healthz` for a PostgreSQL connectivity check through Hyperdrive.
-- No legacy API controllers are mounted yet.
+- `GET /healthz` — Worker liveness.
+- `GET /api/healthz` and `GET /api/supabase-check` — checks access to all nine application tables.
+- `GET /api/master/kategori` — category master data.
+- `GET /api/master/lokasi` — location master data.
+- `GET /api/laporan` — public report listing with keyword, type, category, location, page, and limit filters.
+- `GET /api/statistik` — public dashboard counts.
 
-## Required setup
+The current staging Worker is deployed separately from Pages. The default CORS origin is `https://findcampus.pages.dev`; set `FRONTEND_URLS` to a comma-separated exact-origin allowlist when configuring another frontend domain.
 
-1. Create a Cloudflare Hyperdrive configuration for the existing Supabase PostgreSQL database.
-2. Add its ID to `env.staging.hyperdrive` in `wrangler.toml`.
-3. Configure secrets and variables with Wrangler secrets / the Cloudflare dashboard.
-4. Run `npm install`, `npm test`, then `npm run dev`.
-5. Deploy only to the staging Worker and verify `/api/healthz`.
+## Local development
 
-Never place database credentials, service-role keys, JWT secrets, or SMTP credentials in this
-repository. Do not read or commit any `.env` file.
+1. Install dependencies with `npm install`.
+2. Configure `SUPABASE_SERVICE_ROLE_KEY` using Wrangler secrets (never put it in source control).
+3. Set `FRONTEND_URLS` as a Wrangler variable.
+4. Run `npm run dev`.
 
-## Migration status
+## Remaining migration work
 
-The Express controllers, Socket.IO chat, Multer uploads, mail delivery, and scheduled jobs
-still require Workers-compatible adapters. The existing Express backend remains the rollback
-path until all API contracts and feature tests pass.
+Authentication (password hashing, OTP, JWT), report writes, claims, notifications, profile/admin operations, private file authorization, chat/realtime, email delivery, and scheduled jobs still need Workers-compatible implementations and tests. The existing Express/PostgreSQL backend remains the rollback path until those API contracts and feature tests pass.
+
+Never read or commit any `.env` file. Do not migrate old media files as part of this work. Do not point production Pages traffic at this Worker until all feature tests pass.
