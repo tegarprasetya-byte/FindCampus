@@ -45,7 +45,7 @@ test('public report endpoint restricts results to published statuses', async () 
   try {
     const response = await worker.fetch(new Request('https://worker.test/api/laporan?jenis=hilang&page=2'), env);
     assert.equal(response.status, 200);
-    assert.match(requested, /status=in%28dipublikasikan%2Cproses_klaim%29/);
+    assert.match(requested, /status=in.%28dipublikasikan%2Cproses_klaim%29/);
     assert.match(requested, /jenis_laporan=eq\.Hilang/);
     assert.match(requested, /offset=12/);
   } finally { globalThis.fetch = originalFetch; }
