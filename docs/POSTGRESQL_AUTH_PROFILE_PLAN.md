@@ -80,3 +80,31 @@ Auth dan profil belum dinyatakan selesai sampai:
 - Semua route auth/profile diuji melalui HTTP.
 - Tidak ada akses langsung frontend ke service-role key atau password database.
 - Modul MySQL tetap menjadi jalur aktif sampai semua modul lain selesai dikonversi.
+
+## Implementasi repository PostgreSQL (2 Desember 2026)
+
+Repository query terpisah sudah ditambahkan, tetapi belum dipakai oleh controller aktif:
+
+- `backend/repositories/postgresAuthRepository.js`
+  - Pencarian akun melalui `public.users` dan placeholder PostgreSQL.
+  - Pendaftaran akun dengan `RETURNING id_user`.
+  - Update pendaftaran hanya untuk akun belum terverifikasi dan bukan admin.
+  - Penerbitan OTP dengan masa berlaku terparameterisasi.
+  - Penghitungan cooldown menggunakan `EXTRACT(EPOCH ...)`.
+  - Penambahan percobaan OTP dibatasi secara kondisional.
+  - Konsumsi OTP verifikasi dan reset password dilakukan melalui satu conditional UPDATE sehingga OTP tidak dapat dipakai ulang setelah berhasil.
+- `backend/repositories/postgresProfileRepository.js`
+  - Query profil sendiri dan profil publik terpisah.
+  - Query profil publik tidak memilih email atau nomor HP.
+  - Statistik menggunakan `COUNT(*) FILTER (WHERE ...)`.
+  - Daftar aktivitas, riwayat, dan update profil menggunakan parameter PostgreSQL.
+
+Unit tests untuk repository auth dan profil ditambahkan. Tes ini memakai mock pool/client sehingga memeriksa kontrak query dan parameter; tes tersebut belum menggantikan integrasi nyata terhadap PostgreSQL.
+
+### Batas aktivasi yang masih berlaku
+
+- Controller aktif masih memakai modul MySQL.
+- `pg` belum ditambahkan ke dependency karena lockfile belum dibuat ulang dan diverifikasi.
+- Upload identitas/foto masih memerlukan migrasi storage.
+- Belum ada pengujian HTTP end-to-end untuk auth dan profil.
+- Repository PostgreSQL baru tidak boleh dianggap siap produksi sampai tes integrasi PostgreSQL dan seluruh route berhasil.
