@@ -20,12 +20,29 @@ const initCronAntrean = require('./utils/cronAntrean');
 
 const app = express();
 const server = http.createServer(app);
-const io = socketIo(server);
+const allowedOrigins = (process.env.FRONTEND_URLS || process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.use(cors({ origin: true, credentials: true }));
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin tidak diizinkan oleh CORS.'));
+  },
+  credentials: true
+};
+
+const io = socketIo(server, { cors: corsOptions });
+
+app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+app.get('/healthz', (req, res) => {
+  res.status(200).json({ success: true, service: 'findcampus-api' });
+});
 
 // Hanya foto barang yang publik. Kartu identitas & bukti klaim ada di folder /private (tidak di-serve statis).
 const uploadsDir = process.env.VERCEL ? '/tmp/uploads' : path.join(__dirname, '../uploads');
