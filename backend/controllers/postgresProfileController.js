@@ -69,8 +69,11 @@ function createPostgresProfileController(pool, { storage } = {}) {
       if(!req.file) return fail(res,400,'Pilih file gambar terlebih dahulu.');
       if(!req.file.storageKey) return fail(res,503,'Penyimpanan foto profil belum siap. Foto belum disimpan ke Storage.');
       try {
+        const previous=await getOwnProfile(pool,id);
+        if(!previous) return fail(res,404,'User tidak ditemukan.');
         const updated=await updateProfilePhoto(pool,id,req.file.storageKey);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(previous.foto_profil&&previous.foto_profil!==req.file.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.foto_profil}).catch(()=>{});
         return res.status(200).json({success:true,message:'Foto profil diperbarui.',data:{foto_profil:storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:updated.foto_profil}):updated.foto_profil}});
       } catch(_) { return fail(res,500,'Gagal menyimpan foto profil.'); }
     },
@@ -78,8 +81,11 @@ function createPostgresProfileController(pool, { storage } = {}) {
       const id=Number(req.user?.id_user);
       if(!id) return fail(res,401,'Tidak terautentikasi.');
       try {
+        const previous=await getOwnProfile(pool,id);
+        if(!previous) return fail(res,404,'User tidak ditemukan.');
         const updated=await updateProfilePhoto(pool,id,null);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(previous.foto_profil&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.foto_profil}).catch(()=>{});
         return res.status(200).json({success:true,message:'Foto profil dikembalikan ke bawaan.'});
       } catch(_) { return fail(res,500,'Gagal mengatur ulang foto profil.'); }
     },
@@ -89,9 +95,12 @@ function createPostgresProfileController(pool, { storage } = {}) {
       if(!req.file) return fail(res,400,'Pilih file gambar terlebih dahulu.');
       if(!req.file.storageKey) return fail(res,503,'Penyimpanan latar profil belum siap. Gambar belum disimpan ke Storage.');
       try {
+        const previous=await getOwnProfile(pool,id);
+        if(!previous) return fail(res,404,'User tidak ditemukan.');
         const value='file:'+req.file.storageKey;
         const updated=await updateProfileBackground(pool,id,value);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(previous.latar_profil?.startsWith('file:')&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.latar_profil.slice(5)}).catch(()=>{});
         return res.status(200).json({success:true,message:'Latar profil diperbarui.',data:{latar_profil:'file:'+(storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:req.file.storageKey}):req.file.storageKey)}});
       } catch(_) { return fail(res,500,'Gagal menyimpan foto latar.'); }
     },
@@ -101,8 +110,11 @@ function createPostgresProfileController(pool, { storage } = {}) {
       if(!id) return fail(res,401,'Tidak terautentikasi.');
       if(!PRESET_LATAR.includes(preset)) return fail(res,400,'Pilihan latar tidak dikenal.');
       try {
+        const previous=await getOwnProfile(pool,id);
+        if(!previous) return fail(res,404,'User tidak ditemukan.');
         const updated=await updateProfileBackground(pool,id,'preset:'+preset);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(previous.latar_profil?.startsWith('file:')&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.latar_profil.slice(5)}).catch(()=>{});
         return res.status(200).json({success:true,message:'Latar profil diperbarui.',data:updated});
       } catch(_) { return fail(res,500,'Gagal menyimpan latar profil.'); }
     },
@@ -110,8 +122,11 @@ function createPostgresProfileController(pool, { storage } = {}) {
       const id=Number(req.user?.id_user);
       if(!id) return fail(res,401,'Tidak terautentikasi.');
       try {
+        const previous=await getOwnProfile(pool,id);
+        if(!previous) return fail(res,404,'User tidak ditemukan.');
         const updated=await updateProfileBackground(pool,id,null);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
+        if(previous.latar_profil?.startsWith('file:')&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-public-media',key:previous.latar_profil.slice(5)}).catch(()=>{});
         return res.status(200).json({success:true,message:'Latar profil dikembalikan ke bawaan.'});
       } catch(_) { return fail(res,500,'Gagal mengatur ulang latar profil.'); }
     }
