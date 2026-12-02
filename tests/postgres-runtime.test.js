@@ -18,4 +18,10 @@ test('initializes PostgreSQL runtime, checks database, ensures buckets and build
  assert.ok(runtime.routes.authRoutes);
  assert.equal(runtime.cronJobs.archiver.expression,'0 0 * * *');
  assert.equal(runtime.cronJobs.reminders.expression,'*/10 * * * *');
+ assert.equal(runtime.socketAttached,false);
+ const io={middleware:null,handlers:{},use(fn){this.middleware=fn;},on(name,fn){this.handlers[name]=fn;}};
+ assert.equal(runtime.attachSocket(io),true);
+ assert.equal(typeof io.middleware,'function');
+ assert.equal(typeof io.handlers.connection,'function');
+ assert.equal(runtime.attachSocket(io),false);
 });
