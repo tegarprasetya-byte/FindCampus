@@ -75,6 +75,18 @@ async function health(env){
  const failed=tables.some(x=>!x.ok);
  return {success:!failed,service:'findcampus-api',ok:!failed,status:failed?502:200,database:failed?'schema-check-failed':'connected',provider:'supabase-rest',checkedTables:tables.length,tables};
 }
+const MATCH_STOPWORDS = new Set('yang dan di ke dari ini itu dengan untuk pada dalam atau adalah ada saya aku kami kita anda dia mereka nya juga sudah telah belum masih akan bisa dapat saat ketika karena sebuah suatu para oleh sebagai agar supaya jika maka namun tetapi tapi lagi sangat sekali hanya semua setiap tersebut yaitu yakni seperti antara hingga sampai sekitar tadi kemarin hari pagi siang sore malam lupa hilang ketinggalan tertinggal jatuh ditemukan menemukan temuan barang milik punya warna berwarna merk merek tipe ukuran bagian dekat depan belakang samping lantai ruang ruangan gedung area sana sini tolong mohon harap segera bila apabila kondisi tidak bukan yg dgn utk dr krn sdh blm tdk jam pukul tanggal bulan tahun kampus unila'.split(' '));
+function similarityScore(a,b){
+ const words=value=>new Set(String(value||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').split(/\\s+/).filter(w=>w.length>=3&&!MATCH_STOPWORDS.has(w)));
+ const wa=words((a.nama_barang||'')+' '+(a.deskripsi||'')),wb=words((b.nama_barang||'')+' '+(b.deskripsi||''));
+ let common=0;for(const w of wa)if(wb.has(w))common++;
+ let score=Number(a.id_kategori)===Number(b.id_kategori)&&a.id_kategori?40:0;
+ score+=Math.min(45,common*15);
+ if(a.id_lokasi&&Number(a.id_lokasi)===Number(b.id_lokasi))score+=20;
+ const ta=new Date(a.waktu).getTime(),tb=new Date(b.waktu).getTime();
+ if(Number.isFinite(ta)&&Number.isFinite(tb)&&Math.abs(ta-tb)<=7*86400000)score+=15;
+ return score;
+}
 function safeLimit(value,fallback=12,max=50){const n=Number.parseInt(value||fallback,10);return Number.isFinite(n)?Math.min(Math.max(n,1),max):fallback;}
 async function countRows(env,path){
  const r=await db(env,path,{method:'HEAD',headers:{prefer:'count=exact',range:'0-0'}});
@@ -189,6 +201,16 @@ export default {async fetch(request,env){
    if(lokasi&&/^\d+$/.test(lokasi))p.set('id_lokasi','eq.'+lokasi);
    const data=await rows(env,'laporan?'+p.toString());
    return send({success:true,data:await Promise.all(data.map(row=>enrichReport(env,row)))});
+  }
+  if(path==='/api/laporan/saran'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(url.searchParams.get('id_laporan'));if(!Number.isInteger(id)||id<1)return send({success:false,message:'id_laporan wajib diisi.'},400);
+   const base=(await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1'))[0];if(!base)return send({success:true,data:[]});
+   const owner=Number(base.id_user)===Number(actor.id_user),admin=actor.tipe==='admin';if(!['dipublikasikan','proses_klaim'].includes(base.status)&&!owner&&!admin)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   const opposite=base.jenis_laporan==='Hilang'?'Ditemukan':'Hilang';
+   const candidates=await rows(env,'laporan?select=*&jenis_laporan=eq.'+opposite+'&status=in.(dipublikasikan,proses_klaim)&id_user=neq.'+base.id_user+'&id_laporan=neq.'+id+'&order=id_laporan.desc&limit=200');
+   const matches=candidates.map(row=>({...row,skor:similarityScore(base,row)})).filter(row=>Number(row.id_kategori)===Number(base.id_kategori)||row.skor>=55).sort((a,b)=>b.skor-a.skor||b.id_laporan-a.id_laporan).slice(0,4);
+   return send({success:true,data:await Promise.all(matches.map(async row=>({...await enrichReport(env,row),skor:row.skor})))});
   }
   if(path==='/api/laporan/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
   if(path==='/api/laporan/detail/' .trim()&&method==='GET')return send({success:false,message:'ID laporan tidak valid.'},400);
