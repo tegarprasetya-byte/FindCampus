@@ -19,9 +19,14 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
 
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth?.token ||
-        parseCookie(socket.handshake.headers?.cookie || '').token;
+      const cookieToken = parseCookie(socket.handshake.headers?.cookie || '').token;
+      const bearerToken = socket.handshake.auth?.token;
+      const token = bearerToken || cookieToken;
       if (!token) return next(new Error('Tidak terautentikasi'));
+      const origin = socket.handshake.headers?.origin;
+      if (!bearerToken && (!origin || !(options.allowedOrigins || (process.env.FRONTEND_URLS || process.env.FRONTEND_URL || '').split(',').map(value => value.trim())).includes(origin))) {
+        return next(new Error('Asal koneksi tidak diizinkan'));
+      }
       const decoded = verify(token);
       const result = await pool.query(
         `SELECT id_user, nama, role, status_akun, status_verifikasi
@@ -44,6 +49,8 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
     const me = Number(socket.user.id_user);
     socket.join(`user_${me}`);
     let lastTyping = 0;
+    let messageWindowStarted = Date.now();
+    let messageCount = 0;
 
     socket.on('typing', async (data = {}) => {
       const receiverId = Number.parseInt(data.id_penerima, 10);
@@ -87,6 +94,11 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
 
     socket.on('send_message', async (data = {}, ack) => {
       const reply = typeof ack === 'function' ? ack : () => {};
+      const now = Date.now();
+      if (now - messageWindowStarted >= 10000) { messageWindowStarted = now; messageCount = 0; }
+      messageCount += 1;
+      if (messageCount > 10) return reply({ success: false, message: 'Terlalu banyak pesan. Tunggu sebentar.' });
+      if (Buffer.byteLength(JSON.stringify(data || {}), 'utf8') > 12000) return reply({ success: false, message: 'Data pesan terlalu besar.' });
       try {
         const result = await sendMessage(pool, {
           reportId: Number.parseInt(data.id_laporan, 10),
