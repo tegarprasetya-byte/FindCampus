@@ -6,7 +6,7 @@ test('uses authenticated sender id and emits saved PostgreSQL message',async()=>
  const io=fakeIO(),calls=[];
  const client={async query(sql,params){calls.push({sql,params});if(sql.includes('SELECT id_user, nama_barang'))return{rows:[{id_user:7,nama_barang:'Dompet'}]};if(sql.includes('SELECT 1'))return{rows:[{ '?column?': 1 }]};if(sql.includes("status_akun = 'aktif'"))return{rows:[{id_user:8}]};if(sql.includes('INSERT INTO public.chat'))return{rows:[{id_chat:12,id_laporan:4,id_pengirim:7,id_penerima:8,pesan:'Hai',gambar:'chat/7/photo.png',created_at:'now'}]};if(sql.includes('SELECT nama FROM public.users'))return{rows:[{nama:'Tegar'}]};if(sql.includes('SELECT id_notifikasi'))return{rows:[]};return{rows:[],rowCount:1};},release(){}};
  const pool={async query(){return{rows:[{id_user:7,nama:'Tegar',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]};},async connect(){return client;}};
- init(io,pool,{verifyToken:()=>({id_user:7}),storage:{publicUrl:({bucket,key})=>'https://storage.example/'+bucket+'/'+key}});
+ init(io,pool,{verifyToken:()=>({id_user:7}),storage:{createSignedUrl:async({bucket,key})=>'https://storage.example/sign/'+bucket+'/'+key}});
  const socket={handshake:{auth:{token:'valid'},headers:{}},handlers:{},join(){},on(name,fn){this.handlers[name]=fn;}};
  socket.user={id_user:7,nama:'Tegar',role:'mahasiswa'};
  const onConnection=io.handlers.connection;
@@ -16,7 +16,7 @@ test('uses authenticated sender id and emits saved PostgreSQL message',async()=>
  assert.equal(calls.find(x=>x.sql.includes('INSERT INTO public.chat')).params[1],7);
  const received=io.emitted.find(x=>x.event==='receive_message');
  assert.ok(received);
- assert.equal(received.data.gambar,'https://storage.example/findcampus-public-media/chat/7/photo.png');
+ assert.equal(received.data.gambar,'https://storage.example/sign/findcampus-private-chat/chat/7/photo.png');
 });
 
 test('does not send typing events from a report owner to an unrelated user',async()=>{
