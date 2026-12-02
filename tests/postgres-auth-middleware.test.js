@@ -80,3 +80,32 @@ test('prefers a fresh bearer token over a stale cross-domain cookie', async () =
   assert.equal(h.wasNextCalled(), true);
   assert.equal(h.response.statusCode, 200);
 });
+
+test('blocks cookie-authenticated state changes without a trusted Origin',async()=>{
+ const h=harness({rows:[],cookie:true});
+ h.req.method='POST';
+ await h.run();
+ assert.equal(h.response.statusCode,403);
+ assert.equal(h.calls.length,0);
+});
+
+test('allows cookie-authenticated state changes from an exact trusted Origin',async()=>{
+ const h=harness({rows:[{id_user:9,nama:'A',email:'a@b.c',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]});
+ h.req.method='POST';
+ h.req.headers.origin='https://findcampus.pages.dev';
+ const middleware=createPostgresAuthMiddleware({
+  pool:{async query(){return{rows:[{id_user:9,nama:'A',email:'a@b.c',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]};}},
+  jwt:{verify:()=>({id_user:9})},
+  getJwtSecret:()=> 'x'.repeat(40),
+  allowedOrigins:['https://findcampus.pages.dev']
+ });
+ await middleware(h.req,h.response,h.next);
+ assert.equal(h.wasNextCalled(),true);
+});
+
+test('allows bearer-authenticated mutations without relying on cookies',async()=>{
+ const h=harness({rows:[{id_user:9,nama:'A',email:'a@b.c',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}],cookie:false,authorization:'Bearer valid-token'});
+ h.req.method='POST';
+ await h.run();
+ assert.equal(h.wasNextCalled(),true);
+});
