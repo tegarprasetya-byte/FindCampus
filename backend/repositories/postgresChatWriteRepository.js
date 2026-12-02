@@ -5,6 +5,7 @@ async function sendMessage(pool, { reportId, senderId, receiverId, message = '',
   const text = String(message || '').trim().slice(0, 1000);
   const safeImage = typeof image === 'string' && image.length <= 500 && image.startsWith('chat/' + Number(senderId) + '/') && !image.startsWith('/') && !image.includes('\\') && image.split('/').every(part => part && part !== '.' && part !== '..') && /^[\w./-]+\.(jpe?g|png|webp|gif)$/i.test(image)
     ? image : null;
+  if (image !== null && image !== undefined && image !== '' && !safeImage) return { error: 'INVALID_MESSAGE' };
   if (!Number.isInteger(Number(reportId)) || Number(reportId) <= 0 ||
       !Number.isInteger(Number(senderId)) || Number(senderId) <= 0 ||
       !Number.isInteger(Number(receiverId)) || Number(receiverId) <= 0 ||
