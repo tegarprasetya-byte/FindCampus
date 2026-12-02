@@ -88,3 +88,46 @@ test('hides similar-report suggestions for a private report from unrelated users
   assert.equal(response.code, 404);
   assert.equal(candidateQueryCalled, false);
 });
+
+test('public report JSON contains the fields consumed by the frontend cards', async () => {
+  const controller = createPostgresReportReadController(poolWith(async () => ({ rows: [{
+    id_laporan: 12, id_user: 4, nama_barang: 'Tas', jenis: 'Ditemukan',
+    status: 'dipublikasikan', waktu_kejadian: '2026-12-01T10:00:00.000Z',
+    foto: 'reports/4/tas.jpg', nama_lokasi: 'Gedung A', nama_kategori: 'Tas-Dompet'
+  }] })), { storage: { publicUrl: ({ key }) => 'https://storage.test/' + key } });
+  const response = res();
+  await controller.getLaporanPublik({ query: { page: '1', limit: '12' } }, response);
+  assert.equal(response.code, 200);
+  const item = response.body.data[0];
+  for (const key of ['id_laporan', 'nama_barang', 'jenis', 'status', 'waktu_kejadian', 'foto_utama', 'nama_lokasi']) {
+    assert.ok(Object.hasOwn(item, key), 'missing frontend field: ' + key);
+  }
+  assert.equal(item.jenis, 'ditemukan');
+  assert.equal(item.foto_utama, 'https://storage.test/reports/4/tas.jpg');
+});
+
+test('report detail JSON contains gallery, ownership, and claim fields used by detail page', async () => {
+  const controller = createPostgresReportReadController(poolWith(async (sql) => {
+    if (sql.includes('FROM public.laporan l')) return { rows: [{
+      id_laporan: 13, id_user: 4, nama_barang: 'Dompet', jenis: 'Ditemukan',
+      status: 'proses_klaim', foto: 'reports/4/a.jpg,reports/4/b.jpg',
+      waktu_kejadian: '2026-12-01T10:00:00.000Z', tanggal_laporan: '2026-12-01',
+      nama_pelapor: 'Pelapor', peran_pelapor: 'mahasiswa',
+      konfirmasi_penemu: false, konfirmasi_pemilik: false
+    }] };
+    if (sql.includes('FROM public.klaim')) return { rows: [{ status_klaim: 'menunggu' }] };
+    if (sql.includes('COUNT(*)')) return { rows: [{ jumlah: '1' }] };
+    return { rows: [] };
+  }));
+  const response = res();
+  await controller.getLaporanDetail({ params: { id: '13' }, user: { id_user: 4, tipe: 'mahasiswa' } }, response);
+  assert.equal(response.code, 200);
+  const item = response.body.data;
+  for (const key of ['fotos', 'foto_utama', 'is_owner', 'klaim_saya', 'jumlah_klaim', 'peran_serah_terima', 'nama_pelapor', 'peran_pelapor']) {
+    assert.ok(Object.hasOwn(item, key), 'missing frontend field: ' + key);
+  }
+  assert.equal(item.fotos.length, 2);
+  assert.equal(item.is_owner, true);
+  assert.equal(item.klaim_saya, 'menunggu');
+  assert.equal(item.jumlah_klaim, 1);
+});
