@@ -17,7 +17,7 @@ test('rejects invalid decisions and missing rejection reason before transaction'
 
 test('accepts one claim, rejects other pending claims, and writes notifications atomically', async()=>{
   const pool=poolFor(async(sql)=>{
-    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Tas',id_pelapor:10}]};
+    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
     if(sql.includes('SELECT id_klaim, id_user')) return {rows:[{id_klaim:6,id_user:21}]};
     if(sql.includes("SELECT id_user FROM public.users")) return {rows:[{id_user:1}]};
     return {rows:[]};
@@ -39,7 +39,7 @@ test('rejects stale claim and rolls back no business changes', async()=>{
 
 test('rejecting last pending claim republishes report and notifies claimant', async()=>{
   const pool=poolFor(async(sql)=> {
-    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Dompet',id_pelapor:10}]};
+    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Dompet',id_pelapor:10,status_laporan:'proses_klaim'}]};
     if(sql.includes('COUNT(*)::integer')) return {rows:[{jumlah:0}]};
     if(sql.includes("SELECT id_user FROM public.users")) return {rows:[]};
     return {rows:[]};
