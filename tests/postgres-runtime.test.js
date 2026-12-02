@@ -27,3 +27,17 @@ test('initializes PostgreSQL runtime, checks database, ensures buckets and build
  assert.equal(runtime.socketAttached,true);
  assert.equal(runtime.attachSocket(io),false);
 });
+
+test('releases an owned pool when runtime initialization fails',async()=>{
+ let ended=0;
+ const pool={async query(){throw new Error('database unavailable');},async connect(){},async end(){ended++;}};
+ await assert.rejects(createPostgresRuntime({poolFactory:()=>pool}),/database unavailable/);
+ assert.equal(ended,1);
+});
+
+test('does not release a caller-owned pool when runtime initialization fails',async()=>{
+ let ended=0;
+ const pool={async query(){throw new Error('database unavailable');},async connect(){},async end(){ended++;}};
+ await assert.rejects(createPostgresRuntime({pool}),/database unavailable/);
+ assert.equal(ended,0);
+});
