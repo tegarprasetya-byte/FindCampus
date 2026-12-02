@@ -39,6 +39,8 @@ function createPostgresServer({runtime,allowedOrigins=(process.env.FRONTEND_URLS
  const app=express();
  app.disable('x-powered-by');
  app.set('query parser','simple');
+ // Render terminates TLS at one trusted proxy; this preserves the real client IP for throttling.
+ app.set('trust proxy',1);
  const server=http.createServer(app);
  server.headersTimeout=15000;
  server.requestTimeout=30000;
