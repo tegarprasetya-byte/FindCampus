@@ -554,7 +554,7 @@ export default {async fetch(request,env){
    const otherClaim=(await rows(env,"klaim?select=id_user&id_laporan=eq."+reportId+"&status_klaim=in.(menunggu,diterima)&id_user=eq."+other+"&limit=1")).length>0;
    if(Number(report.id_user)!==Number(actor.id_user)&&Number(report.id_user)!==other&&!claimant&&!otherClaim)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
    const filter='(and(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+other+'),and(id_pengirim.eq.'+other+',id_penerima.eq.'+actor.id_user+'))';
-   const messages=await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,created_at:tanggal_kirim,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.desc&limit=100');
+   const messages=(await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,created_at:tanggal_kirim,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.desc&limit=100')).reverse();
    await db(env,'chat?id_laporan=eq.'+reportId+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});
    const data=await Promise.all(messages.map(async m=>{const sender=(await rows(env,'users?select=nama&id_user=eq.'+m.id_pengirim+'&limit=1'))[0];return {...m,nama_pengirim:sender?.nama||null,gambar:m.gambar?await signedUrl(env,'findcampus-private-chat',m.gambar,180):null};}));
    return send({success:true,data});
