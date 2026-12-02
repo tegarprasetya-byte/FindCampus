@@ -13,7 +13,7 @@ function fakePool(handler) {
 
 test('creates lost report and records automatic verification in transaction', async () => {
   const pool = fakePool((sql) => {
-    if (sql.includes('SELECT id_user FROM public.users')) return { rowCount: 1, rows: [{ id_user: 3 }] };
+    if (sql.includes('SELECT id_user, nama FROM public.users')) return { rowCount: 1, rows: [{ id_user: 3, nama: 'Tegar' }] };
     if (sql.includes('COUNT(*)')) return { rowCount: 1, rows: [{ total: 0 }] };
     if (sql.includes('INSERT INTO public.laporan')) return { rowCount: 1, rows: [{ id_laporan: 42 }] };
     return { rowCount: 1, rows: [] };
