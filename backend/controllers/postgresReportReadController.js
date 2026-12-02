@@ -99,6 +99,12 @@ function createPostgresReportReadController(pool, { storage } = {}) {
         const base = baseResult.rows[0];
         if (!base) return res.status(200).json({ success: true, data: [] });
 
+        const isOwner = Number(base.id_user) === Number(req.user?.id_user);
+        const isAdmin = req.user?.tipe === 'admin' || req.user?.role === 'admin';
+        if (!PUBLIC_STATUSES.includes(base.status) && !isOwner && !isAdmin) {
+          return res.status(404).json({ success: false, message: 'Laporan tidak ditemukan.' });
+        }
+
         const oppositeType = base.jenis_laporan === 'Hilang' ? 'Ditemukan' : 'Hilang';
         const candidates = await pool.query(
           `SELECT l.id_laporan, l.id_user, l.id_kategori, l.id_lokasi,
