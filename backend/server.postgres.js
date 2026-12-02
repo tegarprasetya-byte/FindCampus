@@ -8,7 +8,12 @@ const {createPostgresRuntime,mountPostgresRuntime}=require('./config/postgresRun
 function validateProductionEnvironment(env=process.env){
  if(env.NODE_ENV!=='production')return [];
  const missing=[];
- if(!(env.SUPABASE_DB_URL||env.DATABASE_URL))missing.push('SUPABASE_DB_URL (atau DATABASE_URL)');
+ const databaseUrl=env.SUPABASE_DB_URL||env.DATABASE_URL;
+ if(!databaseUrl)missing.push('SUPABASE_DB_URL (atau DATABASE_URL)');
+ else{
+  try{const url=new URL(databaseUrl);if(!['postgres:','postgresql:'].includes(url.protocol)||!url.hostname)missing.push('SUPABASE_DB_URL harus berupa connection string PostgreSQL yang valid');}
+  catch(_){missing.push('SUPABASE_DB_URL harus berupa connection string PostgreSQL yang valid');}
+ }
  if(!env.SUPABASE_URL)missing.push('SUPABASE_URL');
  if(!env.SUPABASE_SERVICE_ROLE_KEY)missing.push('SUPABASE_SERVICE_ROLE_KEY');
  if(!env.JWT_SECRET||env.JWT_SECRET.length<32)missing.push('JWT_SECRET (minimal 32 karakter)');
@@ -17,12 +22,12 @@ function validateProductionEnvironment(env=process.env){
  if(!(env.FRONTEND_URLS||env.FRONTEND_URL||'').trim())missing.push('FRONTEND_URLS');
  if(env.MAIL_MODE==='json')missing.push('MAIL_MODE tidak boleh json di production');
  if(env.SUPABASE_URL){
-  try{const url=new URL(env.SUPABASE_URL);if(url.protocol!=='https:'||url.pathname!=='/'||url.search||url.hash)missing.push('SUPABASE_URL harus berupa origin HTTPS tanpa path');}
+  try{const url=new URL(env.SUPABASE_URL);if(url.protocol!=='https:'||!url.hostname||url.pathname!=='/'||url.search||url.hash)missing.push('SUPABASE_URL harus berupa origin HTTPS tanpa path');}
   catch(_){missing.push('SUPABASE_URL harus berupa URL HTTPS yang valid');}
  }
  const origins=(env.FRONTEND_URLS||env.FRONTEND_URL||'').split(',').map(value=>value.trim()).filter(Boolean);
  for(const origin of origins){
-  try{const url=new URL(origin);if(url.protocol!=='https:'||url.origin!==origin||url.pathname!=='/'||url.search||url.hash)missing.push('FRONTEND_URLS harus berisi origin HTTPS tanpa path');}
+  try{const url=new URL(origin);if(url.protocol!=='https:'||!url.hostname||url.origin!==origin||url.pathname!=='/'||url.search||url.hash)missing.push('FRONTEND_URLS harus berisi origin HTTPS tanpa path');}
   catch(_){missing.push('FRONTEND_URLS berisi origin yang tidak valid');}
  }
  if(missing.length)throw new Error('Konfigurasi production belum lengkap: '+[...new Set(missing)].join(', ')+'.');
@@ -55,31 +60,47 @@ function createPostgresServer({runtime,allowedOrigins=(process.env.FRONTEND_URLS
  mountPostgresRuntime(app,runtime);
  app.use('/api',(req,res)=>res.status(404).json({success:false,message:'Endpoint API tidak ditemukan.'}));
  app.use((error,_req,res,_next)=>{
-  const status=error.status||500;
-  return res.status(status).json({success:false,message:status===400?'Permintaan tidak valid.':'Terjadi kesalahan pada server.'});
+  const status=Number.isInteger(error.status)&&error.status>=400&&error.status<600?error.status:500;
+  return res.status(status).json({success:false,message:status===400?'Permintaan tidak valid.':status===403?'Origin tidak diizinkan.':'Terjadi kesalahan pada server.'});
  });
  return {app,server,io};
 }
 
-async function startPostgresServer(){
- validateProductionEnvironment();
- const runtime=await createPostgresRuntime();
- const instance=createPostgresServer({runtime});
- const port=Number(process.env.PORT||3000);
- await new Promise((resolve,reject)=>{
-  instance.server.once('error',reject);
-  instance.server.listen(port,resolve);
- });
- console.log('[FindCampus] PostgreSQL API berjalan pada port '+port);
- const shutdown=async()=>{
+async function closePostgresRuntime(instance,runtime){
+ if(runtime){
   runtime.cronJobs?.archiver?.stop?.();
   runtime.cronJobs?.reminders?.stop?.();
-  await new Promise(resolve=>instance.io.close(resolve));
-  await runtime.pool.end();
- };
- process.once('SIGTERM',()=>shutdown().finally(()=>process.exit(0)));
- process.once('SIGINT',()=>shutdown().finally(()=>process.exit(0)));
- return {...instance,runtime};
+ }
+ if(instance?.io)await new Promise(resolve=>instance.io.close(()=>resolve()));
+ else if(instance?.server?.listening)await new Promise(resolve=>instance.server.close(()=>resolve()));
+ if(runtime?.pool&&typeof runtime.pool.end==='function')await runtime.pool.end();
+}
+
+async function startPostgresServer(){
+ validateProductionEnvironment();
+ let runtime;
+ let instance;
+ try{
+  runtime=await createPostgresRuntime();
+  instance=createPostgresServer({runtime});
+  const port=Number(process.env.PORT||3000);
+  await new Promise((resolve,reject)=>{
+   const onError=error=>{instance.server.removeListener('listening',onListening);reject(error);};
+   const onListening=()=>{instance.server.removeListener('error',onError);resolve();};
+   instance.server.once('error',onError);
+   instance.server.once('listening',onListening);
+   instance.server.listen(port,'0.0.0.0');
+  });
+  console.log('[FindCampus] PostgreSQL API berjalan pada port '+port);
+  let shutdownPromise;
+  const shutdown=()=>shutdownPromise||(shutdownPromise=closePostgresRuntime(instance,runtime));
+  process.once('SIGTERM',()=>shutdown().finally(()=>process.exit(0)));
+  process.once('SIGINT',()=>shutdown().finally(()=>process.exit(0)));
+  return {...instance,runtime,shutdown};
+ }catch(error){
+  await closePostgresRuntime(instance,runtime).catch(cleanupError=>console.error('[FindCampus] Pembersihan startup gagal:',cleanupError.message));
+  throw error;
+ }
 }
 
 if(require.main===module){
@@ -88,4 +109,4 @@ if(require.main===module){
   process.exitCode=1;
  });
 }
-module.exports={createPostgresServer,startPostgresServer,validateProductionEnvironment};
+module.exports={createPostgresServer,startPostgresServer,validateProductionEnvironment,closePostgresRuntime};
