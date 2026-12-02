@@ -25,7 +25,8 @@ test('only allows conversation between report author and other participant',asyn
  const pool=poolFor();
  const result=await sendMessage(pool,{reportId:5,senderId:30,receiverId:20,message:'Hi'});
  assert.deepEqual(result,{error:'CONVERSATION_NOT_ALLOWED'});
- assert.ok(pool.calls.some(c=>c.sql==='ROLLBACK'));
+ assert.ok(pool.calls.some(c=>c.sql==='COMMIT'));
+ assert.equal(pool.calls.some(c=>c.sql.includes('INSERT INTO public.chat')),false);
 });
 
 test('stores message and creates one unread notification',async()=>{
@@ -49,5 +50,6 @@ test('sanitizes invalid image filename and rejects inactive receiver',async()=>{
  const pool=poolFor({receiverRows:[]});
  const result=await sendMessage(pool,{reportId:5,senderId:10,receiverId:20,message:'Hello',image:'../../private.png'});
  assert.deepEqual(result,{error:'RECEIVER_NOT_FOUND'});
- assert.ok(pool.calls.some(c=>c.sql==='ROLLBACK'));
+ assert.ok(pool.calls.some(c=>c.sql==='COMMIT'));
+ assert.equal(pool.calls.some(c=>c.sql.includes('INSERT INTO public.chat')),false);
 });
