@@ -87,3 +87,7 @@ node scripts/check-postgres-readiness.js
 ```
 
 The readiness script reads only process environment variables (it never loads dotenv or opens any `.env` file), checks required production settings without printing their values, then performs read-only catalog queries for all nine application tables, RLS status, both Storage buckets and their expected public/private visibility. It does not write to PostgreSQL or upload/delete Storage objects. A passing result is a configuration/schema check only; it does not replace functional or security testing and does not authorize switching production traffic.
+
+## Database API access boundary
+
+The application uses the Node.js PostgreSQL backend with a server-only service credential. The nine application tables, the `v_dashboard` view, and their ID sequences are not intended to be accessed directly through Supabase's Data API by browser roles. Direct table/view privileges and sequence usage were revoked from `anon` and `authenticated`, and default privileges in the `public` schema were tightened to avoid granting those roles access to newly created tables or sequences by default. RLS remains enabled on all nine application tables with no client policies; this is intentional while all application reads and writes are mediated by the backend. Do not add broad `TO authenticated` policies or re-grant direct table access without a reviewed client-side access design.
