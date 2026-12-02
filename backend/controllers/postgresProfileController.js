@@ -5,9 +5,9 @@ const {
 
 const PRESET_LATAR = ['kampus', 'senja', 'laut', 'lembayung', 'polos'];
 const splitFoto = foto => (foto ? foto.split(',').filter(Boolean) : []);
-const withFotoUtama = row => {
+const withFotoUtama = (row, storage) => {
   const { foto, ...rest } = row;
-  return { ...rest, jenis: String(row.jenis || '').toLowerCase(), foto_utama: splitFoto(foto)[0] || null };
+  const key=splitFoto(foto)[0] || null;\n  return { ...rest, jenis: String(row.jenis || '').toLowerCase(), foto_utama: key && storage?.publicUrl ? storage.publicUrl({bucket:'findcampus-public-media',key}) : key };
 };
 const normalisasiHp = input => {
   const clean = String(input).replace(/[\s\-().]/g, '');
@@ -15,7 +15,7 @@ const normalisasiHp = input => {
   return '0' + clean.replace(/^(\+62|62|0)/, '');
 };
 
-function createPostgresProfileController(pool) {
+function createPostgresProfileController(pool, { storage } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('PostgreSQL pool wajib diberikan.');
   const fail = (res, code, message) => res.status(code).json({ success: false, message });
   return {
@@ -28,7 +28,7 @@ function createPostgresProfileController(pool) {
         const [statistik,aktivitas,riwayat]=await Promise.all([
           getStatistics(pool,id),getActiveHandoffs(pool,id),getRecentReports(pool,id,5)
         ]);
-        return res.status(200).json({success:true,data:{...user,statistik,aktivitas:aktivitas.map(withFotoUtama),riwayat:riwayat.map(withFotoUtama)}});
+        return res.status(200).json({success:true,data:{...user,foto_profil:user.foto_profil&&storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:user.foto_profil}):user.foto_profil,latar_profil:user.latar_profil?.startsWith('file:')&&storage?.publicUrl?'file:'+storage.publicUrl({bucket:'findcampus-public-media',key:user.latar_profil.slice(5)}):user.latar_profil,statistik,aktivitas:aktivitas.map(withFotoUtama),riwayat:riwayat.map(withFotoUtama)}});
       } catch(_) { return fail(res,500,'Gagal mengambil data profil.'); }
     },
     async getProfilPublik(req,res) {
@@ -40,8 +40,8 @@ function createPostgresProfileController(pool) {
         const [statistik,laporanAktif]=await Promise.all([
           getStatistics(pool,id),getPublicActiveReports(pool,id,5)
         ]);
-        const {status_akun,...safe}=user;
-        const visible=laporanAktif.map(withFotoUtama);
+        const {status_akun,...safe}=user;\n        safe.foto_profil=safe.foto_profil&&storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:safe.foto_profil}):safe.foto_profil;\n        safe.latar_profil=safe.latar_profil?.startsWith('file:')&&storage?.publicUrl?'file:'+storage.publicUrl({bucket:'findcampus-public-media',key:safe.latar_profil.slice(5)}):safe.latar_profil;
+        const visible=laporanAktif.map(row=>withFotoUtama(row,storage));
         return res.status(200).json({success:true,data:{...safe,statistik,laporan_aktif:visible}});
       } catch(_) { return fail(res,500,'Gagal mengambil profil.'); }
     },
@@ -57,7 +57,7 @@ function createPostgresProfileController(pool) {
         if(raw!==''&&!phone) return fail(res,400,'Nomor HP tidak valid. Contoh: 0812-3456-7890.');
         const updated=await updatePhone(pool,id,phone);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
-        return res.status(200).json({success:true,message:'Nomor HP berhasil disimpan.',data:updated});
+        return res.status(200).json({success:true,message:'Nomor HP berhasil disimpan.',data:{foto_profil:storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:updated.foto_profil}):updated.foto_profil}});
       } catch(_) { return fail(res,500,'Gagal menyimpan profil.'); }
     },
     async uploadFoto(req,res) {
@@ -68,7 +68,7 @@ function createPostgresProfileController(pool) {
       try {
         const updated=await updateProfilePhoto(pool,id,req.file.storageKey);
         if(!updated) return fail(res,404,'User tidak ditemukan.');
-        return res.status(200).json({success:true,message:'Foto profil diperbarui.',data:updated});
+        return res.status(200).json({success:true,message:'Foto profil diperbarui.',data:{latar_profil:'file:'+(storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:req.file.storageKey}):req.file.storageKey)}});
       } catch(_) { return fail(res,500,'Gagal menyimpan foto profil.'); }
     },
     async resetFoto(req,res) {
