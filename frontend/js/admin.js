@@ -308,13 +308,15 @@ async function loadDaftarUsers() {
         <td>${escapeHtml(u.email)}</td>
         <td>${ROLE_LABEL[u.tipe]}</td>
         <td>${isAdmin ? '-' : `
-          <span class="badge ${VERIF_BADGE[u.status_verifikasi]}">${u.status_verifikasi}</span>${u.status_verifikasi === 'menunggu' ? infoTunggu(u) : ''}
+          <span class="badge ${u.email_terverifikasi ? 'badge-temuan' : 'badge-ditolak'}">${u.email_terverifikasi ? 'Email terverifikasi' : 'Email belum diverifikasi'}</span><br>
+          <span class="badge ${VERIF_BADGE[u.status_verifikasi]}">${u.status_verifikasi}</span>${u.email_terverifikasi && u.status_verifikasi === 'menunggu' ? infoTunggu(u) : ''}
           ${u.punya_kartu ? `<br><a class="link-btn" href="#" data-private-document="${escapeHtml(`${API_ORIGIN}/api/admin/users/${u.id_user}/kartu`)}">Lihat kartu</a>` : ''}`}
         </td>
         <td><span class="badge ${u.status_akun === 'aktif' ? 'badge-temuan' : 'badge-ditolak'}">${u.status_akun}</span></td>
         <td>${isAdmin ? '-' : kebab([
-          ...(u.status_verifikasi !== 'terverifikasi' ? [{ label: 'Verifikasi kartu', fn: `verifikasiUser(${u.id_user}, 'terverifikasi')` }] : []),
-          ...(u.status_verifikasi !== 'ditolak' ? [{ label: 'Tolak kartu', fn: `verifikasiUser(${u.id_user}, 'ditolak')` }] : []),
+          ...(!u.email_terverifikasi ? [{ label: 'Menunggu verifikasi email', disabled: true }] : []),
+          ...(u.email_terverifikasi && u.punya_kartu && u.status_akun === 'aktif' && u.status_verifikasi !== 'terverifikasi' ? [{ label: 'Verifikasi kartu', fn: `verifikasiUser(${u.id_user}, 'terverifikasi')` }] : []),
+          ...(u.email_terverifikasi && u.status_akun === 'aktif' && u.status_verifikasi !== 'ditolak' ? [{ label: 'Tolak kartu', fn: `verifikasiUser(${u.id_user}, 'ditolak')` }] : []),
           u.status_akun === 'aktif'
             ? { label: 'Nonaktifkan akun', fn: `ubahStatusUser(${u.id_user}, 'nonaktif')`, danger: true }
             : { label: 'Aktifkan akun', fn: `ubahStatusUser(${u.id_user}, 'aktif')` }
