@@ -38,7 +38,7 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  const reportWrite=createPostgresReportWriteController(pool);
  const claims=createPostgresClaimController(pool,{storage});
  const notifications=createPostgresNotificationController(pool);
- const chat=createPostgresChatController(pool);
+ const chat=createPostgresChatController(pool,{storage});
  const admin=createPostgresAdminController(pool,{storage});
  const profile=createPostgresProfileController(pool);
  const publicUpload=(prefix,field,many=false)=>[
