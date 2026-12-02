@@ -141,9 +141,9 @@ async function runMediaMigration({pool,storageUrl,serviceKey,sourceRoot,apply=fa
    update:(db,row,value)=>db.query('UPDATE public.klaim SET foto_bukti=$1 WHERE id_klaim=$2',[value,row.id_klaim])
   });
   await migrateList({
-   bucket:PUBLIC_BUCKET,items:chats.rows,field:'gambar',category:'chatImages',
+   bucket:PRIVATE_BUCKET,items:chats.rows,field:'gambar',category:'chatImages',
    folder:name=>['uploads/'+name],
-   keyFor:(row,name)=>'chat/'+row.id_pengirim+'/'+name,
+   keyFor:(row,name)=>'chat/'+row.id_pengirim+'/'+row.id_chat+'-'+name,
    update:(db,row,value)=>db.query('UPDATE public.chat SET gambar=$1 WHERE id_chat=$2',[value,row.id_chat])
   });
   if(apply)await client.query('COMMIT');else await client.query('ROLLBACK');

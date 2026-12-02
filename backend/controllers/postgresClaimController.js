@@ -53,11 +53,11 @@ function createPostgresClaimController(pool, { storage } = {}) {
       if(!file||file.startsWith('/')||file.includes('\\')||file.split('/').some(part=>!part||part==='.'||part==='..'))return res.status(400).json({success:false,message:'File bukti tidak valid.'});
       try{
         const result=await pool.query(
-          `SELECT id_user FROM public.klaim WHERE $1 = ANY(string_to_array(COALESCE(foto_bukti, ''), ',')) LIMIT 1`,
+          `SELECT k.id_user, l.id_user AS report_owner_id FROM public.klaim k JOIN public.laporan l ON l.id_laporan=k.id_laporan WHERE $1 = ANY(string_to_array(COALESCE(k.foto_bukti, ''), ',')) LIMIT 1`,
           [file]
         );
         if(!result.rows[0])return res.status(404).json({success:false,message:'File tidak ditemukan.'});
-        if(!isAdmin&&Number(result.rows[0].id_user)!==userId)return res.status(403).json({success:false,message:'Anda tidak berhak melihat file ini.'});
+        if(!isAdmin&&Number(result.rows[0].id_user)!==userId&&Number(result.rows[0].report_owner_id)!==userId)return res.status(403).json({success:false,message:'Anda tidak berhak melihat file ini.'});
         const url=await storage.createSignedUrl({bucket:'findcampus-private-evidence',key:file,expiresIn:180});
         return res.redirect(302,url);
       }catch(_){return res.status(500).json({success:false,message:'Gagal membuka file bukti.'});}
