@@ -9,7 +9,7 @@ async function createPostgresRuntime({pool,storage,sendOtp,io,cron,logger=consol
  if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp,getJwtSecret});
  let socket=null;
- if(io)socket=initPostgresChatSocket(io,pool,{verifyToken:token=>require('jsonwebtoken').verify(token,getJwtSecret())});
+ if(io)socket=initPostgresChatSocket(io,pool,{storage:storageClient,verifyToken:token=>require('jsonwebtoken').verify(token,getJwtSecret())});
  const cronJobs=initPostgresCron(pool,cron,logger);
  return {pool,storage:storageClient,routes,socket,cronJobs};
 }
