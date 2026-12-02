@@ -314,7 +314,7 @@ async function loadDaftarUsers() {
         </td>
         <td><span class="badge ${u.status_akun === 'aktif' ? 'badge-temuan' : 'badge-ditolak'}">${u.status_akun}</span></td>
         <td>${isAdmin ? '-' : kebab([
-          ...(!u.email_terverifikasi ? [{ label: 'Menunggu verifikasi email', disabled: true }] : []),
+          ...(!u.email_terverifikasi ? [] : []),
           ...(u.email_terverifikasi && u.punya_kartu && u.status_akun === 'aktif' && u.status_verifikasi !== 'terverifikasi' ? [{ label: 'Verifikasi kartu', fn: `verifikasiUser(${u.id_user}, 'terverifikasi')` }] : []),
           ...(u.email_terverifikasi && u.status_akun === 'aktif' && u.status_verifikasi !== 'ditolak' ? [{ label: 'Tolak kartu', fn: `verifikasiUser(${u.id_user}, 'ditolak')` }] : []),
           u.status_akun === 'aktif'
