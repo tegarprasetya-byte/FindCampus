@@ -47,9 +47,16 @@ test('does not duplicate an unread message notification',async()=>{
  assert.equal(pool.calls.filter(c=>c.sql.includes('INSERT INTO public.notifikasi')).length,0);
 });
 
-test('sanitizes invalid image filename and rejects inactive receiver',async()=>{
- const pool=poolFor({receiverRows:[]});
+test('rejects unsafe image object keys before opening a transaction',async()=>{
+ const pool=poolFor();
  const result=await sendMessage(pool,{reportId:5,senderId:10,receiverId:20,message:'Hello',image:'../../private.png'});
+ assert.deepEqual(result,{error:'INVALID_MESSAGE'});
+ assert.equal(pool.calls.length,0);
+});
+
+test('rejects inactive receiver accounts',async()=>{
+ const pool=poolFor({receiverRows:[]});
+ const result=await sendMessage(pool,{reportId:5,senderId:10,receiverId:20,message:'Hello'});
  assert.deepEqual(result,{error:'RECEIVER_NOT_FOUND'});
  assert.ok(pool.calls.some(c=>c.sql==='COMMIT'));
  assert.equal(pool.calls.some(c=>c.sql.includes('INSERT INTO public.chat')),false);
