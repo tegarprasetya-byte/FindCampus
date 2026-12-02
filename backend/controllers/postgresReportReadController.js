@@ -50,7 +50,7 @@ function createPostgresReportReadController(pool, { storage } = {}) {
         const claim = await getLatestClaimForUser(pool, reportId, userId);
         item.klaim_saya = claim?.status_klaim || null;
 
-        if (!PUBLIC_STATUSES.includes(item.status) && !isOwner && !isAdmin && !item.klaim_saya) {
+        if (!PUBLIC_STATUSES.includes(item.status) && !isOwner && !isAdmin && !['menunggu', 'diterima'].includes(item.klaim_saya)) {
           return res.status(404).json({ success: false, message: 'Laporan tidak ditemukan.' });
         }
         if (!isOwner && !isAdmin) delete item.alasan_tolak;
