@@ -48,3 +48,22 @@ Browser clients do not receive the service-role key and do not upload directly t
 - Existing database rows contain legacy filenames; their original binary files still need to be inventoried and migrated to Storage before existing image links can be considered complete.
 - Run end-to-end tests for auth/OTP, report CRUD, claims, private evidence access, chat/socket, admin, and cron before switching Render traffic.
 - Do not merge into `main` until the user explicitly approves after the full verification.
+
+## Existing media migration
+
+The Library archive `findcampus - Copy (2).zip` contains the 20 report photos referenced by the imported PostgreSQL rows, the current profile photo, one private identity card, and the private claim-evidence image. One other identity-card filename currently referenced by user ID 3 was not found in the inspected archives.
+
+A migration utility is included at `scripts/migrate-media-to-supabase.js`. It:
+- defaults to a dry run (no Storage uploads and no database updates)
+- reads only the extracted `uploads/` and `private/` media directories; it never opens or parses any `.env` file
+- uploads public media and private evidence to separate buckets
+- updates PostgreSQL rows only when every file referenced by that row is present
+- rolls back database changes and attempts to remove uploaded objects if the migration fails
+
+After extracting the archive, run a dry run first:
+
+```powershell
+node scripts/migrate-media-to-supabase.js --source="D:\\path\\to\\extracted\\findcampus - Copy (2)"
+```
+
+When the dry-run report is correct and the three backend environment variables are supplied directly to the process (not loaded from a file), run the same command with `--apply`. The missing identity card for user ID 3 must be recovered separately; the script leaves that database reference unchanged rather than silently deleting it.
