@@ -23,3 +23,16 @@ test('validates profile background preset',async()=>{
  let called=false;const c=createPostgresProfileController({query:async()=>{called=true;return{rows:[]};}});const res=response();
  await c.pilihLatarPreset({user:{id_user:4},body:{preset:'unexpected'}},res);assert.equal(res.code,400);assert.equal(called,false);
 });
+
+test('cleans uploaded profile photo when user record is missing',async()=>{
+ const deleted=[];const storage={deleteObject:async item=>deleted.push(item)};
+ const c=createPostgresProfileController({query:async()=>({rows:[]})},{storage});const res=response();
+ await c.uploadFoto({user:{id_user:4},file:{storageKey:'profiles/4/new.jpg'}},res);
+ assert.equal(res.code,404);assert.deepEqual(deleted,[{bucket:'findcampus-public-media',key:'profiles/4/new.jpg'}]);
+});
+test('cleans uploaded profile background when user record is missing',async()=>{
+ const deleted=[];const storage={deleteObject:async item=>deleted.push(item)};
+ const c=createPostgresProfileController({query:async()=>({rows:[]})},{storage});const res=response();
+ await c.uploadLatar({user:{id_user:4},file:{storageKey:'profiles-backgrounds/4/new.jpg'}},res);
+ assert.equal(res.code,404);assert.deepEqual(deleted,[{bucket:'findcampus-public-media',key:'profiles-backgrounds/4/new.jpg'}]);
+});
