@@ -31,23 +31,29 @@ function createPostgresAuthController({pool,storage,sendOtp,getJwtSecret=()=>pro
  return {
   async daftar(req,res){
    const email=String(req.body?.email||'').trim().toLowerCase(),nama=String(req.body?.nama||'').trim(),password=String(req.body?.password||''),role=req.body?.tipe;
-   if(nama.length<3)return fail(res,400,'Nama Lengkap wajib diisi (minimal 3 karakter).');
-   if(!isValidUnilaEmail(email,allowedDomains))return fail(res,400,'Gunakan email kampus Unila yang valid.');
-   if(password.length<6)return fail(res,400,'Password minimal 6 karakter.');
-   if(!['mahasiswa','dosen'].includes(role))return fail(res,400,'Pilih peran Mahasiswa atau Dosen / Tenaga Pendidik.');
+   const cleanupIdentity=async()=>{if(req.file?.storageKey&&storage?.deleteObject)await storage.deleteObject({bucket:'findcampus-private-evidence',key:req.file.storageKey}).catch(()=>{});};
+   if(nama.length<3){await cleanupIdentity();return fail(res,400,'Nama Lengkap wajib diisi (minimal 3 karakter).');}
+   if(!isValidUnilaEmail(email,allowedDomains)){await cleanupIdentity();return fail(res,400,'Gunakan email kampus Unila yang valid.');}
+   if(password.length<6){await cleanupIdentity();return fail(res,400,'Password minimal 6 karakter.');}
+   if(!['mahasiswa','dosen'].includes(role)){await cleanupIdentity();return fail(res,400,'Pilih peran Mahasiswa atau Dosen / Tenaga Pendidik.');}
    if(!req.file)return fail(res,400,'Unggah foto kartu identitas terlebih dahulu.');
    if(!req.file.storageKey)return fail(res,503,'Penyimpanan kartu identitas belum siap. File belum disimpan ke Storage.');
+   let persisted=false;
    try{
     const existing=await repo.findByEmail(pool,email);
-    if(existing&&(existing.email_terverifikasi||existing.role==='admin'))return fail(res,409,'Email sudah terdaftar. Silakan masuk dengan email dan password Anda.');
+    if(existing&&(existing.email_terverifikasi||existing.role==='admin')){await cleanupIdentity();return fail(res,409,'Email sudah terdaftar. Silakan masuk dengan email dan password Anda.');}
     const passwordHash=await bcryptLib.hash(password,10);
     const user=await repo.withAuthTransaction(pool,client=>existing
       ?repo.updatePendingUser(client,{idUser:existing.id_user,nama,email,passwordHash,role,identityFile:req.file.storageKey})
       :repo.createPendingUser(client,{nama,email,passwordHash,role,identityFile:req.file.storageKey}));
-    if(!user)return fail(res,409,'Pendaftaran tidak dapat diperbarui. Silakan coba lagi.');
+    if(!user){await cleanupIdentity();return fail(res,409,'Pendaftaran tidak dapat diperbarui. Silakan coba lagi.');}
+    persisted=true;
+    if(existing?.kartu_identitas&&existing.kartu_identitas!==req.file.storageKey&&storage?.deleteObject){
+     await storage.deleteObject({bucket:'findcampus-private-evidence',key:existing.kartu_identitas}).catch(()=>{});
+    }
     await issueAndSend(user,'daftar');
     return res.status(201).json({success:true,need_otp:true,email,cooldown:OTP_COOLDOWN,message:'Kode OTP 6 digit telah dikirim ke '+email+'.'});
-   }catch(_){return fail(res,502,'Gagal menyimpan pendaftaran atau mengirim kode OTP. Silakan coba lagi.');}
+   }catch(_){if(!persisted)await cleanupIdentity();return fail(res,502,'Gagal menyimpan pendaftaran atau mengirim kode OTP. Silakan coba lagi.');}
   },
   async verifikasiOtp(req,res){
    const email=String(req.body?.email||'').trim().toLowerCase(),code=String(req.body?.kode||'').trim();
