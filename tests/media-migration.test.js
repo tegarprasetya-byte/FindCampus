@@ -9,9 +9,11 @@ test('does not partially rewrite a report when one photo is missing',async()=>{
  const root=await fixture(),pool=fakePool();
  const original=pool.connect;
  pool.connect=async()=>{const client=await original();const query=client.query.bind(client);client.query=async(sql,params)=>sql.startsWith('SELECT id_laporan')?{rows:[{id_laporan:2,foto:'report.jpg,missing.jpg'}]}:query(sql,params);return client;};
- const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async()=>({ok:true,status:200,text:async()=>''})});
+ const uploads=[];
+ const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async(url)=>{uploads.push(url);return{ok:true,status:200,text:async()=>''};}});
  assert.equal(result.reports,0);
  assert.ok(result.missing.some(x=>x.file==='missing.jpg'));
+ assert.ok(!uploads.some(url=>url.includes('/reports/2/')), 'must not upload any photo for an incomplete report row');
  assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE public.laporan SET foto')));
 });
 
