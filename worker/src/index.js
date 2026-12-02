@@ -152,8 +152,14 @@ async function sendOtpEmail(env,email,nama,code,purpose){
  const safeName=String(nama||'Pengguna').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const html='<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden"><div style="background:#013056;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">FindCampus</div><div style="padding:24px;color:#1e293b"><p>Halo <b>'+safeName+'</b>,</p><p>'+intro+'</p><div style="font-size:34px;font-weight:bold;letter-spacing:10px;text-align:center;background:#F2F7FD;border-radius:12px;padding:16px;color:#013056">'+code+'</div><p style="font-size:13px;color:#64748b">Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.</p><p style="font-size:13px;color:#64748b">'+(reset?'Jika Anda tidak meminta reset password, abaikan email ini.':'Jika Anda tidak mendaftar, abaikan email ini.')+'</p></div></div>';
  const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'accept':'application/json','content-type':'application/json'},body:JSON.stringify({sender,to:[{email,name:String(nama||'Pengguna')}],subject,textContent:'Halo '+nama+'. '+subject+': '+code+'. Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.',htmlContent:html})});
- if(!response.ok)throw Object.assign(new Error('Gagal mengirim email OTP melalui penyedia email.'),{status:502});
- return response.json().catch(()=>({}));
+ const responseText=await response.text();
+ if(!response.ok){
+  let detail=responseText.slice(0,500);
+  try{const parsed=JSON.parse(responseText);detail=String(parsed.message||parsed.code||responseText).slice(0,500);}catch(_){}
+  console.error('[FindCampus OTP] Brevo rejected request',{status:response.status,detail});
+  throw Object.assign(new Error('Gagal mengirim email OTP melalui penyedia email.'),{status:502});
+ }
+ try{return responseText?JSON.parse(responseText):{};}catch(_){return {};}
 }
 async function issueAuthOtp(env,user,purpose,force=false){
  const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%900000+100000);
