@@ -57,6 +57,19 @@ function createPostgresChatController(pool, { storage } = {}) {
       if (!req.file) return res.status(400).json({ success: false, message: 'Pilih gambar terlebih dahulu.' });
       if (!req.file.storageKey) return res.status(503).json({ success: false, message: 'Penyimpanan gambar chat belum siap. Gambar belum disimpan ke Storage.' });
       return res.status(201).json({ success: true, data: { nama_file: req.file.storageKey } });
+    },
+    async hapusGambar(req, res) {
+      const userId=Number(req.user?.id_user);
+      const key=String(req.body?.nama_file||'');
+      if(!userId)return res.status(401).json({success:false,message:'Tidak terautentikasi.'});
+      if(!key||!key.startsWith('chat/'+userId+'/')||key.includes('\\')||key.split('/').some(part=>!part||part==='.'||part==='..')){
+        return res.status(400).json({success:false,message:'File gambar tidak valid.'});
+      }
+      if(!storage||typeof storage.deleteObject!=='function')return res.status(503).json({success:false,message:'Supabase Storage belum dikonfigurasi.'});
+      try{
+        await storage.deleteObject({bucket:'findcampus-public-media',key});
+        return res.status(200).json({success:true,message:'Gambar sementara dihapus.'});
+      }catch(_){return res.status(500).json({success:false,message:'Gagal menghapus gambar sementara.'});}
     }
   };
 }
