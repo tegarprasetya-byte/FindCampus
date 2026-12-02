@@ -77,7 +77,7 @@ async function health(env){
 }
 const MATCH_STOPWORDS = new Set('yang dan di ke dari ini itu dengan untuk pada dalam atau adalah ada saya aku kami kita anda dia mereka nya juga sudah telah belum masih akan bisa dapat saat ketika karena sebuah suatu para oleh sebagai agar supaya jika maka namun tetapi tapi lagi sangat sekali hanya semua setiap tersebut yaitu yakni seperti antara hingga sampai sekitar tadi kemarin hari pagi siang sore malam lupa hilang ketinggalan tertinggal jatuh ditemukan menemukan temuan barang milik punya warna berwarna merk merek tipe ukuran bagian dekat depan belakang samping lantai ruang ruangan gedung area sana sini tolong mohon harap segera bila apabila kondisi tidak bukan yg dgn utk dr krn sdh blm tdk jam pukul tanggal bulan tahun kampus unila'.split(' '));
 function similarityScore(a,b){
- const words=value=>new Set(String(value||'').toLowerCase().replace(/[^a-z0-9\\s]/g,' ').split(/\\s+/).filter(w=>w.length>=3&&!MATCH_STOPWORDS.has(w)));
+ const words=value=>new Set(String(value||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!MATCH_STOPWORDS.has(w)));
  const wa=words((a.nama_barang||'')+' '+(a.deskripsi||'')),wb=words((b.nama_barang||'')+' '+(b.deskripsi||''));
  let common=0;for(const w of wa)if(wb.has(w))common++;
  let score=Number(a.id_kategori)===Number(b.id_kategori)&&a.id_kategori?40:0;
