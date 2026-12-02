@@ -1,0 +1,50 @@
+# FindCampus PostgreSQL runtime (migration branch)
+
+This runtime is isolated on `migration/supabase-postgres`. The existing `backend/server.js` remains the MySQL entrypoint. Do not switch production traffic or merge this branch until the migration gate is approved.
+
+## Local / Render commands
+
+- Node.js: 20 or newer
+- Install: `npm ci`
+- Start the isolated PostgreSQL API: `npm run start:postgres`
+- Health check: `GET /healthz`
+
+For Render, use the repository root as the service root, `npm ci` as the build command, and `npm run start:postgres` as the start command only after the remaining migration gates pass.
+
+## Backend environment variables
+
+Configure these in the hosting provider's secret/environment settings. Do not commit them or paste their values into issues or chat.
+
+Required:
+- `SUPABASE_DB_URL` (or `DATABASE_URL`): PostgreSQL connection string for the FindCampus Supabase project
+- `SUPABASE_URL`: project URL, for example the project's `https://<project-ref>.supabase.co` URL
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key; never expose it to Cloudflare Pages or browser code
+- `JWT_SECRET`: at least 32 characters; must match the existing authentication token signing secret
+- `SMTP_USER` and `SMTP_PASS` in production, for OTP delivery
+- `FRONTEND_URLS`: comma-separated exact Cloudflare Pages/custom-domain origins allowed by CORS
+
+Optional:
+- `SMTP_HOST` (defaults to `smtp.gmail.com`)
+- `SMTP_PORT` (defaults to `587`; port 465 enables TLS)
+- `EMAIL_FROM`
+- `PORT` (defaults to 3000)
+- `MAIL_MODE=json` for local mail-preview testing only
+
+The PostgreSQL pool enforces TLS certificate verification. Use a Supabase connection string supported by the Render network (direct connection or the appropriate Supabase pooler connection string). Keep the old MySQL connection settings only for the old MySQL runtime; this new entrypoint does not load dotenv files.
+
+## Supabase Storage
+
+On startup the runtime ensures two buckets:
+- `findcampus-public-media`: public read for report photos, profile photos/backgrounds, and chat images
+- `findcampus-private-evidence`: private identity cards and claim evidence; downloads use short-lived signed URLs after authorization
+
+Browser clients do not receive the service-role key and do not upload directly to Storage. Uploads pass through the Node.js backend. Do not add permissive Storage object policies.
+
+## Current migration boundary
+
+- The original MySQL database is not modified or deleted.
+- The active MySQL `backend/server.js` is unchanged.
+- The PostgreSQL runtime is a separate entrypoint and is not yet the production service.
+- Existing database rows contain legacy filenames; their original binary files still need to be inventoried and migrated to Storage before existing image links can be considered complete.
+- Run end-to-end tests for auth/OTP, report CRUD, claims, private evidence access, chat/socket, admin, and cron before switching Render traffic.
+- Do not merge into `main` until the user explicitly approves after the full verification.
