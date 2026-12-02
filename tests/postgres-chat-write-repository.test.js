@@ -53,3 +53,9 @@ test('sanitizes invalid image filename and rejects inactive receiver',async()=>{
  assert.ok(pool.calls.some(c=>c.sql==='COMMIT'));
  assert.equal(pool.calls.some(c=>c.sql.includes('INSERT INTO public.chat')),false);
 });
+
+test('accepts safe relative Storage object keys for chat images',async()=>{
+ const pool=poolFor();
+ const result=await sendMessage(pool,{reportId:5,senderId:10,receiverId:20,message:'',image:'chat/10/unique-image.webp'});
+ assert.equal(result.data.gambar,'chat/10/unique-image.webp');
+});
