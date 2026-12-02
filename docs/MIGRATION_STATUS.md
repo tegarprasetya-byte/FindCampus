@@ -22,6 +22,10 @@ Branch kerja: `migration/supabase-postgres`
 - Audit alur chat juga menemukan gambar yang dikirim lewat Socket.IO masih berupa object key, sedangkan frontend membutuhkan URL publik Storage. Event realtime sekarang mengubah key menjadi URL dari bucket publik sebelum dikirim; tes mencakup payload gambar.
 - Audit upload menemukan file foto laporan dan bukti klaim yang sudah terunggah ke Storage bisa tertinggal sebagai orphan jika validasi form gagal sebelum transaksi. Controller sekarang menghapus objek baru tersebut pada jalur validasi gagal; tes regresi mencakup kedua alur.
 - GitHub Actions #195 berhasil setelah tes pembersihan upload orphan: https://github.com/tegarprasetya-byte/FindCampus/actions/runs/46885293683
+- Audit unggah foto profil dan latar menemukan potensi file orphan ketika data pengguna tidak ditemukan atau update tidak menghasilkan baris. Controller kini menghapus objek upload baru pada jalur tersebut; tes regresi mencakup kedua endpoint.
+- Cron PostgreSQL kini memakai zona waktu `Asia/Jakarta` secara eksplisit agar pengarsipan harian berjalan pukul 00.00 WIB, tidak bergantung pada zona waktu host Render. Tes memverifikasi kedua jadwal cron.
+- GitHub Actions #199 berhasil untuk cleanup upload profil/latar: https://github.com/tegarprasetya-byte/FindCampus/actions/runs/46885797946
+- GitHub Actions #201 berhasil untuk jadwal cron WIB: https://github.com/tegarprasetya-byte/FindCampus/actions/runs/46886002515
 - GitHub Actions #190 berhasil setelah tes integrasi Socket.IO dan gambar chat: https://github.com/tegarprasetya-byte/FindCampus/actions/runs/46884498342
 - Frontend memiliki konfigurasi origin API untuk backend Render; konfigurasi tetap kosong sampai URL Render tersedia.
 - Skrip migrasi media memiliki mode dry-run sebagai default, mode `--apply`, penanganan rollback, dan tidak menghapus referensi media yang file sumbernya tidak ditemukan.
