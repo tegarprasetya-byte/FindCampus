@@ -48,7 +48,7 @@ function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||proc
  };
 }
 
-function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*1024}={}){
+function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*1024,allowedMimeTypes=['image/jpeg','image/png','image/webp','image/gif']}={}){
  if(!storage||typeof storage.uploadBuffer!=='function')throw new TypeError('Storage client wajib diberikan.');
  if(!bucket||!prefix)throw new TypeError('Bucket dan prefix wajib diberikan.');
  return async function uploadToSupabase(req,res,next){
@@ -76,4 +76,4 @@ function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*10
   }
  };
 }
-module.exports={createSupabaseStorageClient,createStorageUploadMiddleware};
+async function ensureFindCampusBuckets(storage){\n await storage.ensureBucket({id:'findcampus-public-media',public:true,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});\n await storage.ensureBucket({id:'findcampus-private-evidence',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif','application/pdf']});\n}\nmodule.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets};
