@@ -13,7 +13,7 @@ function isValidUnilaEmail(email,extra=process.env.ALLOWED_EMAIL_DOMAINS||''){
 function hashOtp(email,code,secret){return crypto.createHash('sha256').update(String(code)+':'+email+':'+secret).digest('hex');}
 function safeEqual(a,b){const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&crypto.timingSafeEqual(x,y);}
 function cookieOptions(env=process.env.NODE_ENV){const production=env==='production';return{httpOnly:true,secure:production,sameSite:production?'none':'lax',maxAge:86400000,path:'/'};}
-function createPostgresAuthController({pool,sendOtp,getJwtSecret=()=>process.env.JWT_SECRET,bcryptLib=bcryptDefault,jwtLib=jwtDefault,allowedDomains}={}){
+function createPostgresAuthController({pool,storage,sendOtp,getJwtSecret=()=>process.env.JWT_SECRET,bcryptLib=bcryptDefault,jwtLib=jwtDefault,allowedDomains}={}){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('PostgreSQL pool wajib diberikan.');
  if(typeof sendOtp!=='function')sendOtp=async()=>{throw new Error('Pengiriman OTP belum dikonfigurasi.');};
  const secret=()=>{const s=getJwtSecret();if(!s||s.length<32)throw new Error('JWT_SECRET wajib diatur dan minimal 32 karakter.');return s;};
@@ -138,7 +138,7 @@ function createPostgresAuthController({pool,sendOtp,getJwtSecret=()=>process.env
    const id=Number(req.user?.id_user);if(!id)return fail(res,401,'Tidak terautentikasi.');
    try{
     const user=await repo.findById(pool,id);if(!user)return fail(res,404,'User tidak ditemukan.');
-    return res.status(200).json({success:true,data:{id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role,no_hp:user.no_hp,foto_profil:user.foto_profil,status_verifikasi:user.status_verifikasi,status_akun:user.status_akun}});
+    return res.status(200).json({success:true,data:{id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role,no_hp:user.no_hp,foto_profil:user.foto_profil&&storage?.publicUrl?storage.publicUrl({bucket:'findcampus-public-media',key:user.foto_profil}):user.foto_profil,status_verifikasi:user.status_verifikasi,status_akun:user.status_akun}});
    }catch(_){return fail(res,500,'Gagal mengambil data profil.');}
   },
   logout(req,res){res.clearCookie('token',{...cookieOptions(),maxAge:undefined});return res.status(200).json({success:true,message:'Berhasil logout.'});}
