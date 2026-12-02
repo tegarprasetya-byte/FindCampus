@@ -7,7 +7,7 @@ const {
   getLatestClaimForUser,
   getClaimCount
 } = require('../repositories/postgresReportRepository');
-const { hitungSkor, SKOR_MINIMAL } = require('../utils/matcher');
+const { hitungSkor, SKOR_MINIMAL } = require('../utils/matcherCore');
 
 const splitFoto = (foto) => (foto ? foto.split(',').filter(Boolean) : []);
 const withFoto = (row) => {
