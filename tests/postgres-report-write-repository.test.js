@@ -24,8 +24,8 @@ test('creates lost report and records automatic verification in transaction', as
 });
 
 test('enforces daily report limit', async () => {
-  const pool = fakePool(sql => sql.includes('SELECT id_user FROM public.users')
-    ? { rowCount: 1, rows: [{ id_user: 3 }] }
+  const pool = fakePool(sql => sql.includes('SELECT id_user, nama FROM public.users')
+    ? { rowCount: 1, rows: [{ id_user: 3, nama: 'Tegar' }] }
     : { rowCount: 1, rows: [{ total: 10 }] });
   const result = await createReport(pool, { userId: 3 });
   assert.equal(result.error, 'daily_limit');
