@@ -36,7 +36,7 @@ The SQL preparation is in `database/postgres/storage_buckets.sql`; the PostgreSQ
 ## Migration steps
 
 - Ensure all three buckets exist with the intended visibility and 5 MiB/type restrictions.
-- Implement a storage helper in the backend using a server-only credential.
+- Keep Storage operations in the backend using the server-only service credential; never expose it to the browser.
 - Replace local-disk Multer storage with validated in-memory streaming or temporary-file upload to Storage.
 - Update every URL producer and image deletion path.
 - Add tests for public access, private denial, admin access, claimant/owner access, oversized files, invalid MIME/signature, and replacement rollback.

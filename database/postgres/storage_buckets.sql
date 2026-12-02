@@ -6,7 +6,7 @@
 BEGIN;
 
 -- Publicly readable item photos, avatars, and profile backgrounds.
--- Writes are intentionally not granted to anon/authenticated clients.
+-- storage.objects RLS has no anon/authenticated policies; browser reads/writes are denied by RLS.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'findcampus-public-media',
