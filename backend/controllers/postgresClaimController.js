@@ -48,7 +48,7 @@ function createPostgresClaimController(pool, { storage } = {}) {
       if(!file||file.startsWith('/')||file.includes('\\')||file.split('/').some(part=>!part||part==='.'||part==='..'))return res.status(400).json({success:false,message:'File bukti tidak valid.'});
       try{
         const result=await pool.query(
-          'SELECT id_user FROM public.klaim WHERE $1 = ANY(string_to_array(COALESCE(foto_bukti,\\'\\'),\\',\\')) LIMIT 1',
+          `SELECT id_user FROM public.klaim WHERE $1 = ANY(string_to_array(COALESCE(foto_bukti, ''), ',')) LIMIT 1`,
           [file]
         );
         if(!result.rows[0])return res.status(404).json({success:false,message:'File tidak ditemukan.'});
