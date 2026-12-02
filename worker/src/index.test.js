@@ -325,3 +325,28 @@ test('handoff confirmation is delegated to the atomic transaction function', asy
     assert.equal(rpcPayload.p_payload.id_user, 901);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('notifications endpoint accepts the exact path used by the frontend', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async url => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.includes('/rest/v1/notifikasi?select=')) {
+        return new Response(JSON.stringify([{ id_notifikasi: 1, status_baca: false }, { id_notifikasi: 2, status_baca: true }]), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/notifikasi', {
+      headers: { Authorization: 'Bearer ' + token }
+    }), workerEnv);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.data.length, 2);
+    assert.equal(body.belum_dibaca, 1);
+  } finally { globalThis.fetch = originalFetch; }
+});
