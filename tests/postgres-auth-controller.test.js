@@ -1,0 +1,10 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createPostgresAuthController,isValidUnilaEmail,hashOtp,cookieOptions}=require('../backend/controllers/postgresAuthController');
+function response(){return{code:null,body:null,status(code){this.code=code;return this;},json(body){this.body=body;return this;},cookie(name,value,options){this.cookieValue={name,value,options};},clearCookie(name,options){this.cleared={name,options};}};}
+const pool={query:async()=>({rows:[]}),connect:async()=>({query:async()=>({rows:[]}),release(){}})};
+test('validates Unila email domains without dotenv',()=>{assert.equal(isValidUnilaEmail('123@students.unila.ac.id'),true);assert.equal(isValidUnilaEmail('user@staff.unila.ac.id'),true);assert.equal(isValidUnilaEmail('user@gmail.com'),false);});
+test('hashes OTP deterministically and uses secure production cookies',()=>{assert.equal(hashOtp('a@b.c','123456','secret'),hashOtp('a@b.c','123456','secret'));assert.notEqual(hashOtp('a@b.c','123456','secret'),hashOtp('a@b.c','123457','secret'));assert.deepEqual(cookieOptions('production'),{httpOnly:true,secure:true,sameSite:'none',maxAge:86400000,path:'/'});});
+test('rejects registration without Storage-backed identity file',async()=>{const c=createPostgresAuthController({pool,sendOtp:async()=>{},getJwtSecret:()=> 'x'.repeat(40)});const res=response();await c.daftar({body:{nama:'Tegar',email:'123@students.unila.ac.id',password:'secret1',tipe:'mahasiswa'},file:{filename:'local.jpg'}},res);assert.equal(res.code,503);});
+test('validates login payload before database lookup',async()=>{let called=false;const c=createPostgresAuthController({pool:{...pool,query:async()=>{called=true;return{rows:[]};}},sendOtp:async()=>{},getJwtSecret:()=> 'x'.repeat(40)});const res=response();await c.login({body:{}},res);assert.equal(res.code,400);assert.equal(called,false);});
+test('logout clears authentication cookie',()=>{const c=createPostgresAuthController({pool,sendOtp:async()=>{},getJwtSecret:()=> 'x'.repeat(40)});const res=response();c.logout({},res);assert.equal(res.cleared.name,'token');});
