@@ -1,0 +1,5 @@
+const test=require('node:test');const assert=require('node:assert/strict');const {createPostgresMasterController}=require('../backend/controllers/postgresMasterController');
+function response(){return{code:null,body:null,status(code){this.code=code;return this;},json(body){this.body=body;return this;}};}
+test('requires PostgreSQL pool',()=>assert.throws(()=>createPostgresMasterController(null),/pool wajib/));
+test('returns categories from PostgreSQL repository',async()=>{const c=createPostgresMasterController({query:async()=>({rows:[{id_kategori:1,nama_kategori:'Buku'}]})});const r=response();await c.getKategori({},r);assert.equal(r.code,200);assert.equal(r.body.data[0].nama_kategori,'Buku');});
+test('public statistics aggregate only published and completed reports',async()=>{let sql;const c=createPostgresMasterController({query:async q=>{sql=q;return{rows:[{total_laporan:'12',dikembalikan:'3'}]};}});const r=response();await c.getStatistikPublik({},r);assert.equal(r.body.data.total_laporan,12);assert.match(sql,/status IN \('dipublikasikan','proses_klaim','siap_diambil','dikembalikan','diarsipkan'\)/);});
