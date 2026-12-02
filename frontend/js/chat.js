@@ -182,7 +182,7 @@ function appendMessage(msg) {
   if (msg.id_chat) renderedMessageIds.add(Number(msg.id_chat));
   const body = $('chatBody');
   $('chatKosong')?.remove();
-  const mine = msg.id_pengirim === currentUser.id_user;
+  const mine = Number(msg.id_pengirim) === Number(currentUser.id_user);
 
   const row = document.createElement('div');
   row.className = `msg-row ${mine ? 'out' : 'in'}`;
@@ -224,8 +224,8 @@ async function kirimPesan() {
   if ((!pesan && !pendingImage) || !currentLaporanId || !currentLawanId) return;
 
   $('btnKirim').disabled = true;
+  let gambar = null;
   try {
-    let gambar = null;
     if (pendingImage) {
       const fd = new FormData();
       fd.append('gambar', pendingImage);
@@ -241,6 +241,10 @@ async function kirimPesan() {
     await refreshRiwayatChat();
     await loadDaftarPercakapan();
   } catch (err) {
+    if (gambar) {
+      try { await apiFetch('/chat/gambar', { method: 'DELETE', body: JSON.stringify({ nama_file: gambar }) }); } catch (_) {}
+      batalGambar();
+    }
     toast(err.message, 'error');
   } finally {
     $('btnKirim').disabled = false;
