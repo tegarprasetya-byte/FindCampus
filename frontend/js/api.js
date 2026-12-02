@@ -3,6 +3,8 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+const API_ORIGIN = (window.FINDCAMPUS_API_URL || '').replace(/\\/$/, '');
+
 async function apiFetch(endpoint, options = {}) {
   const token = localStorage.getItem('token');
   const headers = { ...options.headers };
@@ -12,7 +14,7 @@ async function apiFetch(endpoint, options = {}) {
   }
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`/api${endpoint}`, { ...options, headers });
+  const response = await fetch(`${API_ORIGIN}/api${endpoint}`, { ...options, headers });
 
   let data = {};
   try { data = await response.json(); } catch (e) { /* respons bukan JSON */ }
