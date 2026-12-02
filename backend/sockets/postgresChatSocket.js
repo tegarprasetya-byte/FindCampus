@@ -84,7 +84,10 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
           return reply({ success: false, message: messages[result.error] || 'Gagal mengirim pesan.' });
         }
         const row = result.data;
-        io.to(`user_${me}`).to(`user_${row.id_penerima}`).emit('receive_message', row);
+        const realtimeRow = row.gambar && storage?.publicUrl
+          ? { ...row, gambar: storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar }) }
+          : row;
+        io.to(`user_${me}`).to(`user_${row.id_penerima}`).emit('receive_message', realtimeRow);
         io.to(`user_${row.id_penerima}`).emit('notif_baru');
         return reply({ success: true });
       } catch (error) {
