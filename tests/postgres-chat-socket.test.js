@@ -43,3 +43,20 @@ test('allows an interested user to start typing to the report owner',async()=>{
  await socket.handlers.typing({id_laporan:4,id_penerima:7});
  assert.ok(io.emitted.some(item=>item.event==='typing'&&item.room==='user_7'));
 });
+
+test('rejects cookie-authenticated Socket.IO clients without a trusted Origin',async()=>{
+ const io=fakeIO(),pool={query:async()=>({rows:[]}),connect:async()=>({})};
+ init(io,pool,{verifyToken:()=>({id_user:7}),allowedOrigins:['https://findcampus.pages.dev']});
+ let error;
+ await io.middleware({handshake:{auth:{},headers:{cookie:'token=valid'}}},value=>{error=value;});
+ assert.ok(error);
+});
+
+test('accepts cookie-authenticated Socket.IO clients from a trusted Origin',async()=>{
+ const io=fakeIO(),pool={query:async()=>({rows:[{id_user:7,nama:'Tegar',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]}),connect:async()=>({})};
+ init(io,pool,{verifyToken:()=>({id_user:7}),allowedOrigins:['https://findcampus.pages.dev']});
+ let error;
+ const socket={handshake:{auth:{},headers:{cookie:'token=valid',origin:'https://findcampus.pages.dev'}}};
+ await io.middleware(socket,value=>{error=value;});
+ assert.equal(error,undefined);
+});
