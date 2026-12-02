@@ -14,10 +14,10 @@ Configure these in **Workers & Pages → findcampus-api-staging → Settings →
 
 | Name | Type | Purpose |
 |---|---|---|
-| `RESEND_API_KEY` | Secret | API key for transactional email delivery |
-| `EMAIL_FROM` | Variable (text) | Verified sender, e.g. `FindCampus <no-reply@your-verified-domain.example>` |
+| `BREVO_API_KEY` | Secret | Brevo API key for transactional email delivery |
+| `EMAIL_FROM` | Variable (text) | Verified sender in Brevo, e.g. `FindCampus <no-reply@your-verified-domain.example>` |
 
-The sender domain must be verified with Resend before real email delivery. Do not use an unverified or guessed sender address. Do not commit the API key or paste it into GitHub source.
+The sender address must be added and verified in Brevo before real email delivery. The Worker calls Brevo's transactional email endpoint (`POST https://api.brevo.com/v3/smtp/email`) and sends the API key in the `api-key` header. Do not use an unverified or guessed sender address. Do not commit the API key or paste it into GitHub source.
 
 The Worker intentionally returns HTTP 503 for registration/resend when email delivery is not configured. Password-recovery requests retain a generic response to avoid revealing whether an email address belongs to an account.
 
@@ -32,4 +32,4 @@ The Worker intentionally returns HTTP 503 for registration/resend when email del
 - Registration email verification does not approve the identity card; the account remains pending Admin review.
 - Password recovery uses the same one-time OTP state but is restricted to active, email-verified, non-admin accounts.
 
-Never expose `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, or `RESEND_API_KEY` to frontend code.
+Never expose `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, or `BREVO_API_KEY` to frontend code.
