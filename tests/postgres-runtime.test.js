@@ -1,5 +1,5 @@
 const test=require('node:test');const assert=require('node:assert/strict');const {createPostgresRuntime,mountPostgresRuntime}=require('../backend/config/postgresRuntime');
-test('requires a PostgreSQL pool',async()=>{await assert.rejects(createPostgresRuntime({}),/Pool PostgreSQL/);});
+test('requires a PostgreSQL connection string when no pool is injected',async()=>{await assert.rejects(createPostgresRuntime({}),/SUPABASE_DB_URL/);});
 test('mounts all PostgreSQL API modules under existing API prefixes',()=>{
  const mounted=[];const app={use(path,router){mounted.push(path);}};
  const routes={authRoutes:{},masterRoutes:{},laporanRoutes:{},klaimRoutes:{},notificationRoutes:{},chatRoutes:{},adminRoutes:{},profileRoutes:{}};
