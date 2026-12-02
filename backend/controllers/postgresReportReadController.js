@@ -93,7 +93,7 @@ function createPostgresReportReadController(pool, { storage } = {}) {
       if (!reportId) return res.status(400).json({ success: false, message: 'id_laporan wajib diisi.' });
       try {
         const baseResult = await pool.query(
-          'SELECT id_laporan, id_user, id_kategori, id_lokasi, jenis_laporan, nama_barang, deskripsi, waktu FROM public.laporan WHERE id_laporan = $1',
+          'SELECT id_laporan, id_user, id_kategori, id_lokasi, jenis_laporan, nama_barang, deskripsi, waktu, status FROM public.laporan WHERE id_laporan = $1',
           [reportId]
         );
         const base = baseResult.rows[0];
