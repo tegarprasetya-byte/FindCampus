@@ -18,6 +18,8 @@ Branch kerja: `migration/supabase-postgres`
 - RLS aktif pada seluruh sembilan tabel aplikasi.
 - Bucket Storage publik dan privat sudah dibuat; bucket privat dipakai untuk kartu identitas dan bukti klaim.
 - Repositori, controller, middleware, Socket.IO, cron, dan server PostgreSQL terpisah telah disiapkan.
+- Audit startup menemukan Socket.IO belum otomatis dihubungkan pada jalur startup normal; sudah diperbaiki dengan mekanisme `attachSocket` yang dipanggil server setelah instance Socket.IO dibuat. Tes memastikan handler realtime terpasang satu kali.
+- GitHub Actions #187 berhasil setelah perbaikan integrasi Socket.IO: https://github.com/tegarprasetya-byte/FindCampus/actions/runs/46884266883
 - Frontend memiliki konfigurasi origin API untuk backend Render; konfigurasi tetap kosong sampai URL Render tersedia.
 - Skrip migrasi media memiliki mode dry-run sebagai default, mode `--apply`, penanganan rollback, dan tidak menghapus referensi media yang file sumbernya tidak ditemukan.
 - Skrip `scripts/check-postgres-readiness.js` memeriksa konfigurasi environment tanpa menampilkan nilainya, tabel, RLS, bucket, serta visibilitas bucket melalui query read-only.
@@ -31,7 +33,7 @@ Branch kerja: `migration/supabase-postgres`
 4. **URL frontend ke Render belum diisi.** Isi `frontend/js/config.js` hanya setelah URL layanan tersedia.
 5. **Environment production belum dikonfigurasi.** Backend memerlukan `SUPABASE_DB_URL` atau `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET` minimal 32 karakter, `FRONTEND_URLS`, `SMTP_USER`, `SMTP_PASS`, dan `NODE_ENV=production`. Jangan masukkan nilai rahasia ke repository atau frontend.
 6. **End-to-end test terhadap deployment Render belum dilakukan.** Unit tests yang lulus bukan bukti bahwa seluruh fitur sudah berjalan pada deployment.
-7. **Perlu audit keamanan final** terhadap akses Storage privat, CORS, autentikasi, izin database, dan semua endpoint sebelum produksi.
+7. **Perlu audit keamanan final** terhadap akses Storage privat, CORS, autentikasi, izin database, dan semua endpoint sebelum produksi. Perbaikan Socket.IO di atas tetap memerlukan pengujian realtime end-to-end setelah API tersedia.
 
 ## Urutan pekerjaan berikutnya
 
