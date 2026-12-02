@@ -1,11 +1,12 @@
 const { withTransaction } = require('../config/pgTransaction');
+const { hitungSkor, SKOR_MINIMAL } = require('../utils/matcherCore');
 
 const DAILY_LIMIT = 10;
 const PUBLIC_STATUSES = ['dipublikasikan', 'proses_klaim'];
 
 async function createReport(pool, input) {
   return withTransaction(pool, async (client) => {
-    const owner = await client.query('SELECT id_user FROM public.users WHERE id_user = $1 FOR UPDATE', [input.userId]);
+    const owner = await client.query('SELECT id_user, nama FROM public.users WHERE id_user = $1 FOR UPDATE', [input.userId]);
     if (!owner.rowCount) return { error: 'user_not_found' };
     const count = await client.query(
       "SELECT COUNT(*)::int AS total FROM public.laporan WHERE id_user = $1 AND tanggal_laporan >= NOW() - INTERVAL '24 hours'",
@@ -27,6 +28,44 @@ async function createReport(pool, input) {
       await client.query(
         "INSERT INTO public.verifikasi (id_laporan,id_admin,status_verifikasi,catatan) VALUES ($1,NULL,'disetujui','Tayang otomatis (laporan hilang)')",
         [reportId]
+      );
+
+      const oppositeType = 'Ditemukan';
+      const candidates = await client.query(
+        `SELECT id_laporan,id_user,id_kategori,id_lokasi,jenis_laporan,nama_barang,deskripsi,waktu
+         FROM public.laporan
+         WHERE status = ANY($1::text[]) AND jenis_laporan = $2
+           AND id_user <> $3 AND id_laporan <> $4
+         ORDER BY id_laporan DESC LIMIT 200`,
+        [PUBLIC_STATUSES, oppositeType, input.userId, reportId]
+      );
+      const matches = candidates.rows
+        .map(candidate => ({ ...candidate, skor: hitungSkor({ ...input, id_kategori: input.categoryId, id_lokasi: input.locationId, jenis_laporan: 'Hilang', waktu: input.occurredAt }, candidate) }))
+        .filter(candidate => candidate.id_kategori === input.categoryId || candidate.skor >= SKOR_MINIMAL)
+        .sort((a,b) => b.skor-a.skor || b.id_laporan-a.id_laporan)
+        .slice(0,3);
+      for (const match of matches) {
+        const percent = Math.min(100, Math.round((match.skor / 120) * 100));
+        await client.query(
+          'INSERT INTO public.notifikasi (id_user,judul,pesan,id_laporan) VALUES ($1,$2,$3,$4)',
+          [input.userId,'Kemungkinan barang cocok',`Laporan Anda "${input.name}" mungkin cocok dengan laporan "${match.nama_barang}" (kemiripan ${percent}%). Silakan periksa.`,match.id_laporan]
+        );
+        await client.query(
+          'INSERT INTO public.notifikasi (id_user,judul,pesan,id_laporan) VALUES ($1,$2,$3,$4)',
+          [match.id_user,'Kemungkinan barang cocok',`Laporan Anda "${match.nama_barang}" mungkin cocok dengan laporan baru "${input.name}" (kemiripan ${percent}%). Silakan periksa.`,reportId]
+        );
+      }
+    }
+
+    const admins = await client.query("SELECT id_user FROM public.users WHERE role = 'admin' AND status_akun = 'aktif'");
+    const title = isLost ? 'Laporan hilang baru tayang' : 'Laporan baru menunggu verifikasi';
+    const message = isLost
+      ? `${owner.rows[0].nama} membuat laporan hilang "${input.name}" (tayang otomatis, bisa diturunkan bila perlu).`
+      : `${owner.rows[0].nama} membuat laporan "${input.name}".`;
+    for (const admin of admins.rows) {
+      await client.query(
+        'INSERT INTO public.notifikasi (id_user,judul,pesan,id_laporan) VALUES ($1,$2,$3,$4)',
+        [admin.id_user,title,message,reportId]
       );
     }
     return { reportId, status };
