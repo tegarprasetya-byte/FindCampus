@@ -174,7 +174,7 @@ export default {async fetch(request,env){
  const url=new URL(request.url),origin=request.headers.get('Origin'),corsHeaders=cors(origin,env);
  if(corsHeaders===null)return json({success:false,message:'Origin tidak diizinkan.'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...corsHeaders,'access-control-max-age':'86400'}});
- const send=(data,status=200)=>json(data,status,corsHeaders||{});
+ const send=(data,status=200,extra={})=>json(data,status,{...(corsHeaders||{}),...extra});
  const method=request.method,path=url.pathname;
  if(path==='/healthz'&&method==='GET')return send({success:true,service:'findcampus-api',runtime:'cloudflare-workers',stage:'staging'});
  if((path==='/api/healthz'||path==='/api/supabase-check')&&method==='GET'){const result=await health(env);return send(result,result.status);}
