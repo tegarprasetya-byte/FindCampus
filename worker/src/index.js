@@ -343,6 +343,81 @@ export default {async fetch(request,env){
    await insertNotifications(env,[{id_user:report.id_user,judul:approved?'Laporan disetujui':'Laporan ditolak',pesan:approved?'Laporan "'+report.nama_barang+'" sudah dipublikasikan.':'Laporan "'+report.nama_barang+'" ditolak. Alasan: '+reason,id_laporan:id}]);
    return send({success:true,message:approved?'Laporan #'+id+' disetujui dan dipublikasikan.':'Laporan #'+id+' ditolak.'});
   }
+  if(path==='/api/admin/users'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const data=await rows(env,'users?select=id_user,nama,email,role,no_hp,status_akun,status_verifikasi,kartu_identitas,created_at,email_terverifikasi,menunggu_sejak&order=id_user.desc');
+   return send({success:true,data:data.map(x=>{const pending=x.status_verifikasi==='menunggu'&&x.role!=='admin'&&x.email_terverifikasi;const minutes=pending?Math.floor((Date.now()-new Date(x.menunggu_sejak||x.created_at).getTime())/60000):null;const {email_terverifikasi,...rest}=x;return pending?{...rest,menunggu_menit:minutes,terlambat:minutes>=30}:rest;})});
+  }
+  const userStatusMatch=path.match(/^\/api\/admin\/users\/status\/(\d+)$/);
+  if(userStatusMatch&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(userStatusMatch[1]),body=await request.json().catch(()=>({}));if(!['aktif','nonaktif'].includes(body.status_akun))return send({success:false,message:'Status akun harus aktif atau nonaktif.'},400);if(id===Number(actor.id_user))return send({success:false,message:'Anda tidak bisa mengubah status akun Anda sendiri.'},400);
+   const result=await db(env,'users?id_user=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({status_akun:body.status_akun})});const changed=await result.json();if(!changed.length)return send({success:false,message:'Pengguna tidak ditemukan.'},404);
+   return send({success:true,message:'Status pengguna diubah menjadi '+body.status_akun+'.'});
+  }
+  const verifyUserMatch=path.match(/^\/api\/admin\/users\/verifikasi\/(\d+)$/);
+  if(verifyUserMatch&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(verifyUserMatch[1]),body=await request.json().catch(()=>({}));if(!['terverifikasi','ditolak'].includes(body.status_verifikasi))return send({success:false,message:'Status verifikasi tidak valid.'},400);
+   const result=await db(env,"users?id_user=eq."+id+"&role=neq.admin",{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({status_verifikasi:body.status_verifikasi})});const changed=await result.json();if(!changed.length)return send({success:false,message:'Pengguna tidak ditemukan.'},404);
+   await insertNotifications(env,[{id_user:id,judul:body.status_verifikasi==='terverifikasi'?'Identitas terverifikasi':'Verifikasi identitas ditolak',pesan:body.status_verifikasi==='terverifikasi'?'Kartu identitas Anda telah diverifikasi oleh Admin.':'Kartu identitas Anda ditolak. Hubungi Admin untuk informasi lebih lanjut.'}]);
+   return send({success:true,message:'Pengguna '+body.status_verifikasi+'.'});
+  }
+  const userCardMatch=path.match(/^\/api\/admin\/users\/(\d+)\/kartu$/);
+  if(userCardMatch&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(userCardMatch[1]),userRow=(await rows(env,'users?select=kartu_identitas&id_user=eq.'+id+'&limit=1'))[0];if(!userRow?.kartu_identitas)return send({success:false,message:'Kartu identitas tidak ditemukan.'},404);
+   return new Response(null,{status:302,headers:{...corsHeaders,'location':await signedUrl(env,'findcampus-private-evidence',userRow.kartu_identitas,180),'cache-control':'no-store'}});
+  }
+  if(path==='/api/admin/lokasi'&&method==='POST'||path==='/api/admin/kategori'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const body=await request.json().catch(()=>({})),isLocation=path.endsWith('/lokasi'),table=isLocation?'lokasi':'kategori',column=isLocation?'nama_lokasi':'nama_kategori',name=String(body[column]||'').trim();
+   if(!name||name.length>80)return send({success:false,message:'Nama '+(isLocation?'lokasi':'kategori')+' wajib diisi dan maksimal 80 karakter.'},400);
+   try{const data=await rows(env,table,{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({[column]:name})});return send({success:true,message:(isLocation?'Lokasi':'Kategori')+' berhasil ditambahkan.',data:data[0]},201);}catch(e){if(e.status===409)return send({success:false,message:'Nama sudah ada.'},400);throw e;}
+  }
+  const masterDelete=path.match(/^\/api\/admin\/(lokasi|kategori)\/(\d+)$/);
+  if(masterDelete&&method==='DELETE'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const table=masterDelete[1],id=Number(masterDelete[2]),pk=table==='lokasi'?'id_lokasi':'id_kategori';
+   try{const result=await db(env,table+'?'+pk+'=eq.'+id,{method:'DELETE',headers:{prefer:'return=representation'}});const data=await result.json();if(!data.length)return send({success:false,message:'Data tidak ditemukan.'},404);return send({success:true,message:(table==='lokasi'?'Lokasi':'Kategori')+' berhasil dihapus.'});}catch(e){if(e.status===409)return send({success:false,message:'Data tidak bisa dihapus karena masih digunakan laporan.'},400);throw e;}
+  }
+  if(path==='/api/admin/abuse'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({})),reason=String(body.alasan||'').trim(),reportId=body.id_laporan?Number(body.id_laporan):null;
+   if(!reason)return send({success:false,message:'Alasan pelaporan wajib diisi.'},400);
+   let target=null;if(reportId){target=(await rows(env,'laporan?select=id_user&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!target)return send({success:false,message:'Laporan tidak ditemukan.'},404);}
+   await db(env,'laporan_abuse',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({id_pelapor:actor.id_user,id_laporan:reportId,id_terlapor:target?.id_user||null,alasan:reason,status:'baru'})});
+   return send({success:true,message:'Laporan penyalahgunaan berhasil dikirim ke Admin.'},201);
+  }
+  if(path==='/api/admin/abuse'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const abuse=await rows(env,'laporan_abuse?select=*&order=created_at.desc'),data=await Promise.all(abuse.map(async a=>{const [reporter,target,report]=await Promise.all([rows(env,'users?select=nama&id_user=eq.'+a.id_pelapor+'&limit=1'),a.id_terlapor?rows(env,'users?select=nama&id_user=eq.'+a.id_terlapor+'&limit=1'):Promise.resolve([]),a.id_laporan?rows(env,'laporan?select=nama_barang,status&id_laporan=eq.'+a.id_laporan+'&limit=1'):Promise.resolve([])]);return {...a,nama_pelapor:reporter[0]?.nama||null,nama_terlapor:target[0]?.nama||null,nama_barang:report[0]?.nama_barang||null,status_laporan:report[0]?.status||null};}));
+   return send({success:true,data});
+  }
+  const abuseStatus=path.match(/^\/api\/admin\/abuse\/status\/(\d+)$/);
+  if(abuseStatus&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const body=await request.json().catch(()=>({}));if(!['ditinjau','selesai'].includes(body.status))return send({success:false,message:'Status harus ditinjau atau selesai.'},400);
+   const result=await db(env,'laporan_abuse?id_abuse=eq.'+abuseStatus[1],{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({status:body.status})});if(!(await result.json()).length)return send({success:false,message:'Laporan abuse tidak ditemukan.'},404);return send({success:true,message:'Status laporan diubah menjadi '+body.status+'.'});
+  }
+  const adminTakedown=path.match(/^\/api\/admin\/laporan\/(\d+)\/takedown$/);
+  if(adminTakedown&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(adminTakedown[1]),body=await request.json().catch(()=>({})),reason=String(body.alasan||'').trim();if(!reason)return send({success:false,message:'Alasan takedown wajib diisi.'},400);
+   const report=(await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);if(!['dipublikasikan','proses_klaim'].includes(report.status))return send({success:false,message:'Takedown hanya bisa dilakukan pada laporan aktif.'},400);
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'ditolak',alasan_tolak:reason})});
+   const claims=await rows(env,"klaim?select=id_klaim,id_user&id_laporan=eq."+id+"&status_klaim=eq.menunggu");
+   for(const claim of claims)await db(env,'klaim?id_klaim=eq.'+claim.id_klaim,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_klaim:'ditolak',alasan_penolakan:'Laporan diturunkan oleh Admin.',id_admin:actor.id_user,verified_at:new Date().toISOString()})});
+   await insertNotifications(env,[{id_user:report.id_user,judul:'Laporan diturunkan Admin',pesan:'Laporan "'+report.nama_barang+'" diturunkan oleh Admin. Alasan: '+reason,id_laporan:id},...claims.map(c=>({id_user:c.id_user,judul:'Klaim dibatalkan',pesan:'Laporan diturunkan oleh Admin sehingga klaim Anda dibatalkan.',id_laporan:id}))]);
+   return send({success:true,message:'Laporan #'+id+' berhasil diturunkan (takedown).'});
+  }
+  const publicProfileMatch=path.match(/^\/api\/profil\/(\d+)$/);
+  if(publicProfileMatch&&method==='GET'){
+   const id=Number(publicProfileMatch[1]),profile=(await rows(env,"users?select=id_user,nama,role,foto_profil,latar_profil,status_verifikasi,status_akun,created_at&id_user=eq."+id+"&status_akun=eq.aktif&limit=1"))[0];
+   if(!profile||profile.role!=='admin'&&profile.status_verifikasi!=='terverifikasi')return send({success:false,message:'Profil tidak ditemukan.'},404);
+   const [stats,reports]=await Promise.all([getStatistics(env,id),rows(env,"laporan?select=id_laporan,nama_barang,jenis_laporan,status,foto,tanggal_laporan&id_user=eq."+id+"&status=in.(dipublikasikan,proses_klaim)&order=id_laporan.desc&limit=5")]);
+   const {status_akun,...safe}=profile;return send({success:true,data:{...safe,tipe:safe.role,foto_profil:publicPhoto(safe.foto_profil),latar_profil:safe.latar_profil?.startsWith('file:')?'file:'+publicPhoto(safe.latar_profil.slice(5)):safe.latar_profil,statistik:stats,laporan_aktif:reports.map(reportShape)}});
+  }
   if(path.startsWith('/api/notifikasi')){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    if(path==='/api/notifikasi/'&&method==='GET'){
