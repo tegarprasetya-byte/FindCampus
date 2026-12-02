@@ -55,3 +55,13 @@ test('maps handoff confirmation to the PostgreSQL repository',async()=>{
  await controller.konfirmasiSerahTerima({user:{id_user:4,nama:'Tegar'},params:{id:'5'}},res);
  assert.equal(res.code,200);assert.equal(res.body.selesai,false);
 });
+test('cleans uploaded report photos when form validation fails', async () => {
+  const deleted=[];
+  const storage={deleteObject:async item=>deleted.push(item)};
+  const controller=createPostgresReportWriteController({connect:async()=>{throw new Error('database must not be reached');}},{storage});
+  const res=response();
+  await controller.createLaporan({user:{id_user:4},body:{jenis:'hilang'},files:[{storageKey:'reports/4/photo.jpg'}]},res);
+  assert.equal(res.code,400);
+  assert.deepEqual(deleted,[{bucket:'findcampus-public-media',key:'reports/4/photo.jpg'}]);
+});
+
