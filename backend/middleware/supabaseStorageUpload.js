@@ -60,7 +60,7 @@ function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*10
     const buffer=Buffer.isBuffer(file.buffer)?file.buffer:await fs.readFile(file.path);
     if(buffer.length>maxBytes)throw Object.assign(new Error('Ukuran file melebihi batas 5 MB.'),{status:413});
     const extension=path.extname(file.originalname||file.filename||'').toLowerCase();
-    if(!/^\\.(jpe?g|png|webp|gif|pdf)$/.test(extension)||!allowedMimeTypes.includes(file.mimetype))throw Object.assign(new Error('Format file tidak didukung.'),{status:400});
+    if(!/^\.(jpe?g|png|webp|gif|pdf)$/.test(extension)||!allowedMimeTypes.includes(file.mimetype))throw Object.assign(new Error('Format file tidak didukung.'),{status:400});
     const userId=Number(req.user?.id_user)||0;
     const key=prefix+'/'+(userId||'anonymous')+'/'+crypto.randomUUID()+extension;
     await storage.uploadBuffer({bucket,key,buffer,contentType:file.mimetype||'application/octet-stream',upsert:false});
