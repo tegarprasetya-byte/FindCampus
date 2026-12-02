@@ -58,7 +58,7 @@ test('deletes only the authenticated user chat image',async()=>{
  const res=response();
  await controller.hapusGambar({user:{id_user:7},body:{nama_file:'chat/7/photo.png'}},res);
  assert.equal(res.code,200);
- assert.deepEqual(deleted,[{bucket:'findcampus-public-media',key:'chat/7/photo.png'}]);
+ assert.deepEqual(deleted,[{bucket:'findcampus-private-chat',key:'chat/7/photo.png'}]);
 });
 test('rejects deleting another user chat image',async()=>{
  const deleted=[];
