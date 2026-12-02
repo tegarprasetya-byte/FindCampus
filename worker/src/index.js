@@ -121,11 +121,13 @@ async function uploadFormFiles(request,env,field,bucket,prefix,userId,maxFiles=3
  const form=await request.formData(),files=form.getAll(field).filter(x=>x instanceof File&&x.size>0);
  if(files.length>maxFiles)throw Object.assign(new Error('Maksimal '+maxFiles+' file.'),{status:400});
  const keys=[];
- for(const file of files){
-  if(!validImage(file,allowPdf))throw Object.assign(new Error('Format file tidak didukung atau ukuran melebihi 5MB.'),{status:400});
-  const key=fileKey(prefix,userId,file);await storageUpload(env,bucket,key,file);keys.push(key);
- }
- return {form,keys};
+ try{
+  for(const file of files){
+   if(!validImage(file,allowPdf))throw Object.assign(new Error('Format file tidak didukung atau ukuran melebihi 5MB.'),{status:400});
+   const key=fileKey(prefix,userId,file);await storageUpload(env,bucket,key);keys.push(key);
+  }
+  return {form,keys};
+ }catch(error){await storageDelete(env,bucket,keys).catch(()=>{});throw error;}
 }
 async function insertNotifications(env,items){
  if(!items.length)return;
