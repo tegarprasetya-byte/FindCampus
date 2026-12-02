@@ -6,16 +6,27 @@ async function verifyClaim(pool, { claimId, adminId, decision, rejectionReason }
   if (decision === 'ditolak' && !String(rejectionReason || '').trim()) return { error: 'REJECTION_REASON_REQUIRED' };
 
   return withTransaction(pool, async (client) => {
-    const locked = await client.query(`
-      SELECT k.id_klaim, k.id_laporan, k.id_user, k.status_klaim,
-             l.nama_barang, l.id_user AS id_pelapor, l.status AS status_laporan
-      FROM public.klaim k
-      JOIN public.laporan l ON l.id_laporan = k.id_laporan
-      WHERE k.id_klaim = $1
-      FOR UPDATE OF k, l
+    // Always lock the report first, then its claim. Claim creation and every
+    // verification for this report use the same lock order, preventing a
+    // cross-claim deadlock when two admins review different claims at once.
+    const reportResult = await client.query(`
+      SELECT id_laporan, nama_barang, id_user AS id_pelapor, status AS status_laporan
+      FROM public.laporan
+      WHERE id_laporan = (SELECT id_laporan FROM public.klaim WHERE id_klaim = $1)
+      FOR UPDATE
     `, [claimId]);
-    const claim = locked.rows[0];
-    if (!claim) return { error: 'NOT_FOUND' };
+    const report = reportResult.rows[0];
+    if (!report) return { error: 'NOT_FOUND' };
+
+    const claimResult = await client.query(`
+      SELECT id_klaim, id_laporan, id_user, status_klaim
+      FROM public.klaim
+      WHERE id_klaim = $1 AND id_laporan = $2
+      FOR UPDATE
+    `, [claimId, report.id_laporan]);
+    const claimRow = claimResult.rows[0];
+    if (!claimRow) return { error: 'NOT_FOUND' };
+    const claim = { ...claimRow, ...report };
     if (claim.status_klaim !== 'menunggu') return { error: 'ALREADY_REVIEWED' };
     if (!['dipublikasikan', 'proses_klaim'].includes(claim.status_laporan)) return { error: 'REPORT_NOT_ACTIVE' };
 
