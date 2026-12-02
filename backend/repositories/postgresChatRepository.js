@@ -9,6 +9,11 @@ async function getConversationMessages(pool, { reportId, userId, otherUserId }) 
     WHERE c.id_laporan = $1
       AND ((c.id_pengirim = $2 AND c.id_penerima = $3)
         OR (c.id_pengirim = $3 AND c.id_penerima = $2))
+      AND EXISTS (
+        SELECT 1 FROM public.laporan l
+        WHERE l.id_laporan = c.id_laporan
+          AND (l.id_user = $2 OR l.id_user = $3)
+      )
     ORDER BY c.id_chat ASC
   `, [reportId, userId, otherUserId]);
   return result.rows;
@@ -19,6 +24,11 @@ async function markIncomingRead(pool, { reportId, userId, otherUserId }) {
     UPDATE public.chat SET status_baca = TRUE
     WHERE id_laporan = $1 AND id_pengirim = $2
       AND id_penerima = $3 AND status_baca = FALSE
+      AND EXISTS (
+        SELECT 1 FROM public.laporan l
+        WHERE l.id_laporan = chat.id_laporan
+          AND (l.id_user = $2 OR l.id_user = $3)
+      )
   `, [reportId, otherUserId, userId]);
   return result.rowCount;
 }
