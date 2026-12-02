@@ -124,7 +124,7 @@ async function uploadFormFiles(request,env,field,bucket,prefix,userId,maxFiles=3
  try{
   for(const file of files){
    if(!validImage(file,allowPdf))throw Object.assign(new Error('Format file tidak didukung atau ukuran melebihi 5MB.'),{status:400});
-   const key=fileKey(prefix,userId,file);await storageUpload(env,bucket,key);keys.push(key);
+   const key=fileKey(prefix,userId,file);await storageUpload(env,bucket,key,file);keys.push(key);
   }
   return {form,keys};
  }catch(error){await storageDelete(env,bucket,keys).catch(()=>{});throw error;}
