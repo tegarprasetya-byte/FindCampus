@@ -11,7 +11,7 @@ function parseCookie(header = '') {
 
 module.exports = function initPostgresChatSocket(io, pool, options = {}) {
   const storage = options.storage;
-  const verify = options.verifyToken || (() => {
+  const verify = options.verifyToken || ((token) => {
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new Error('JWT_SECRET belum dikonfigurasi.');
     return jwt.verify(token, secret);
