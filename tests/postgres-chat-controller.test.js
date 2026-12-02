@@ -38,10 +38,16 @@ test('returns conversation list for authenticated user',async()=>{
  assert.deepEqual(args,[7]);
 });
 
-test('preserves existing upload response contract',()=>{
+test('rejects local chat image paths until Storage integration is ready',()=>{
  const controller=createPostgresChatController({query:async()=>({rows:[]})});
  const res=response();
  controller.uploadGambar({file:{filename:'chat.png'}},res);
+ assert.equal(res.code,503);
+});
+test('returns Storage object key for uploaded chat image',()=>{
+ const controller=createPostgresChatController({query:async()=>({rows:[]})});
+ const res=response();
+ controller.uploadGambar({file:{storageKey:'chat/7/abc.png'}},res);
  assert.equal(res.code,201);
- assert.deepEqual(res.body,{success:true,data:{nama_file:'chat.png'}});
+ assert.deepEqual(res.body,{success:true,data:{nama_file:'chat/7/abc.png'}});
 });
