@@ -562,7 +562,7 @@ export default {async fetch(request,env){
   }
   if(path.startsWith('/api/notifikasi')){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
-   if(path==='/api/notifikasi/'&&method==='GET'){
+   if((path==='/api/notifikasi'||path==='/api/notifikasi/')&&method==='GET'){
     const data=await rows(env,'notifikasi?select=*&id_user=eq.'+user.id_user+'&order=created_at.desc&limit=30');
     const unread=data.filter(x=>!x.status_baca).length;return send({success:true,data,belum_dibaca:unread});
    }
