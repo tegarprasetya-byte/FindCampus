@@ -1,0 +1,21 @@
+name = "findcampus-api-staging"
+main = "src/index.js"
+compatibility_date = "2026-12-02"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+[observability]
+enabled = true
+
+[env.staging]
+name = "findcampus-api-staging"
+workers_dev = true
+
+# Configure this binding only after creating a Hyperdrive config for
+# the existing Supabase PostgreSQL project. Never commit credentials.
+# [[env.staging.hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "REPLACE_WITH_HYPERDRIVE_CONFIG_ID"
+
+# Required secrets are configured with: wrangler secret put JWT_SECRET
+# and wrangler secret put SUPABASE_SERVICE_ROLE_KEY
