@@ -10,7 +10,9 @@ module.exports = (io) => {
     try {
       const token = socket.handshake.auth?.token || parseCookie(socket.handshake.headers.cookie).token;
       if (!token) return next(new Error('Tidak terautentikasi'));
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'super_secret_key_findcampus_unila_2026');
+      const secret = process.env.JWT_SECRET;
+      if (!secret || secret.length < 32) throw new Error('JWT_SECRET belum dikonfigurasi.');
+      const decoded = jwt.verify(token, secret);
       const [rows] = await db.query('SELECT id_user, nama, role, status_akun, status_verifikasi FROM user WHERE id_user = ?', [decoded.id_user]);
       if (rows.length === 0 || rows[0].status_akun === 'nonaktif') return next(new Error('Akun tidak aktif'));
       if (rows[0].role !== 'admin' && rows[0].status_verifikasi !== 'terverifikasi') return next(new Error('Akun belum diverifikasi'));
