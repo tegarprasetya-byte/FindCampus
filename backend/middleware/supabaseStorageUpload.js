@@ -76,4 +76,8 @@ function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*10
   }
  };
 }
-async function ensureFindCampusBuckets(storage){\n await storage.ensureBucket({id:'findcampus-public-media',public:true,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});\n await storage.ensureBucket({id:'findcampus-private-evidence',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif','application/pdf']});\n}\nmodule.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets};
+async function ensureFindCampusBuckets(storage){
+ await storage.ensureBucket({id:'findcampus-public-media',public:true,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});
+ await storage.ensureBucket({id:'findcampus-private-evidence',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif','application/pdf']});
+}
+module.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets};
