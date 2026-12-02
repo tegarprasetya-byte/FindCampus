@@ -1,5 +1,5 @@
 const REQUIRED_TABLES=['users','kategori','lokasi','laporan','verifikasi','klaim','notifikasi','chat','laporan_abuse'];
-const REQUIRED_BUCKETS=['findcampus-public-media','findcampus-private-evidence'];
+const REQUIRED_BUCKETS=['findcampus-public-media','findcampus-private-evidence','findcampus-private-chat'];
 function inspectEnvironment(env=process.env){
  const databaseUrl=env.SUPABASE_DB_URL||env.DATABASE_URL;
  const checks=[
