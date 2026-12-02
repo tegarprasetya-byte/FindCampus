@@ -86,3 +86,29 @@ test('runtime shutdown stops cron jobs, closes Socket.IO and releases the pool',
  await closePostgresRuntime(instance,runtime);
  assert.deepEqual(calls,['archiver','reminders','socket','pool']);
 });
+
+test('rejects untrusted Origin on state-changing requests before route handling',async()=>{
+ const router=()=>express.Router();
+ const runtime={pool:{query:async()=>({rows:[{ok:1}]})},attachSocket(){},routes:{authRoutes:router(),masterRoutes:router(),laporanRoutes:router(),klaimRoutes:router(),notificationRoutes:router(),chatRoutes:router(),adminRoutes:router(),profileRoutes:router()}};
+ const instance=createPostgresServer({runtime,allowedOrigins:['https://findcampus.pages.dev']});
+ await new Promise((resolve,reject)=>{instance.server.once('error',reject);instance.server.listen(0,'127.0.0.1',resolve);});
+ try{
+  const response=await fetch('http://127.0.0.1:'+instance.server.address().port+'/api/auth/login',{method:'POST',headers:{Origin:'https://evil.example','Content-Type':'application/json'},body:'{}'});
+  assert.equal(response.status,403);
+  assert.equal((await response.json()).message,'Asal permintaan tidak diizinkan.');
+ }finally{await new Promise(resolve=>instance.server.close(resolve));}
+});
+
+test('sets baseline API security headers and hides Express fingerprint',async()=>{
+ const router=()=>express.Router();
+ const runtime={pool:{query:async()=>({rows:[{ok:1}]})},attachSocket(){},routes:{authRoutes:router(),masterRoutes:router(),laporanRoutes:router(),klaimRoutes:router(),notificationRoutes:router(),chatRoutes:router(),adminRoutes:router(),profileRoutes:router()}};
+ const instance=createPostgresServer({runtime,allowedOrigins:[]});
+ await new Promise((resolve,reject)=>{instance.server.once('error',reject);instance.server.listen(0,'127.0.0.1',resolve);});
+ try{
+  const response=await fetch('http://127.0.0.1:'+instance.server.address().port+'/healthz');
+  assert.equal(response.headers.get('x-powered-by'),null);
+  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+  assert.equal(response.headers.get('x-frame-options'),'DENY');
+  assert.equal(response.headers.get('referrer-policy'),'no-referrer');
+ }finally{await new Promise(resolve=>instance.server.close(resolve));}
+});
