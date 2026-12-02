@@ -198,3 +198,113 @@ test('profile image upload streams the selected file into Supabase Storage', asy
     assert.equal(uploaded, true);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+async function adminBearerToken(workerEnv, originalFetch) {
+  const hash = await bcrypt.hash('atomic-admin-password', 4);
+  globalThis.fetch = async (url) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/users?select=id_user,nama,email,password,role')) {
+      return new Response(JSON.stringify([{
+        id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', password: hash,
+        role: 'admin', status_akun: 'aktif', email_terverifikasi: true, status_verifikasi: 'terverifikasi'
+      }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+      return new Response(JSON.stringify([{
+        id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id',
+        role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi'
+      }]), { status: 200 });
+    }
+    throw new Error('Unexpected auth request: ' + target);
+  };
+  const login = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'atomic-admin@unila.ac.id', password: 'atomic-admin-password', sebagai: 'admin' })
+  }), workerEnv);
+  assert.equal(login.status, 200);
+  return (await login.json()).token;
+}
+
+test('admin report verification delegates all database writes to one atomic RPC', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  let rpcPayload = null;
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/rpc/findcampus_atomic_transition')) {
+        rpcPayload = JSON.parse(init.body);
+        return new Response(JSON.stringify({ success: true, id_laporan: 55, status: 'dipublikasikan' }), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/admin/laporan/55/verifikasi', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tindakan: 'setujui' })
+    }), workerEnv);
+    assert.equal(response.status, 200);
+    assert.equal(rpcPayload.p_action, 'report_verify');
+    assert.equal(rpcPayload.p_payload.id_laporan, 55);
+    assert.equal(rpcPayload.p_payload.id_admin, 901);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('admin claim review uses one atomic RPC instead of sequential table updates', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  let rpcPayload = null;
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/rpc/findcampus_atomic_transition')) {
+        rpcPayload = JSON.parse(init.body);
+        return new Response(JSON.stringify({ success: true, keputusan: 'diterima', id_klaim: 77 }), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/klaim/verifikasi-klaim/77', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keputusan: 'diterima' })
+    }), workerEnv);
+    assert.equal(response.status, 200);
+    assert.equal(rpcPayload.p_action, 'claim_review');
+    assert.equal(rpcPayload.p_payload.id_klaim, 77);
+    assert.equal(rpcPayload.p_payload.id_admin, 901);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('handoff confirmation is delegated to the atomic transaction function', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  let rpcPayload = null;
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url, init = {}) => {
+      const target = String(url);
+      if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi&id_user=eq.901')) {
+        return new Response(JSON.stringify([{ id_user: 901, nama: 'Admin Uji', email: 'atomic-admin@unila.ac.id', role: 'admin', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), { status: 200 });
+      }
+      if (target.endsWith('/rest/v1/rpc/findcampus_atomic_transition')) {
+        rpcPayload = JSON.parse(init.body);
+        return new Response(JSON.stringify({ success: true, selesai: false, id_laporan: 88 }), { status: 200 });
+      }
+      throw new Error('Unexpected request: ' + target);
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/laporan/konfirmasi-serah-terima/88', {
+      method: 'PUT', headers: { Authorization: 'Bearer ' + token }
+    }), workerEnv);
+    assert.equal(response.status, 200);
+    assert.equal(rpcPayload.p_action, 'handoff_confirm');
+    assert.equal(rpcPayload.p_payload.id_laporan, 88);
+    assert.equal(rpcPayload.p_payload.id_user, 901);
+  } finally { globalThis.fetch = originalFetch; }
+});
