@@ -50,3 +50,39 @@ All nine tables have RLS enabled. The existing Node backend uses its own JWT aut
 6. Run end-to-end tests against a staging configuration before switching production traffic.
 
 The original MySQL database is not modified by this audit.
+
+## Authentication and profile controller audit
+
+### `backend/controllers/authController.js`
+
+The controller is not PostgreSQL-ready yet. It contains these MySQL dependencies:
+
+- Every query targets `user`; PostgreSQL uses `users`.
+- Parameter markers use `?`; PostgreSQL uses numbered parameters such as `$1`.
+- OTP expiry uses `NOW() + INTERVAL ... MINUTE`.
+- OTP resend cooldown uses `TIMESTAMPDIFF(SECOND, otp_dikirim, NOW())`.
+- Boolean columns are compared/assigned as numeric values in several places (`email_terverifikasi = 1` and insert value `0`).
+- Password reset relies on mysql2's `affectedRows`; PostgreSQL uses `rowCount`.
+- New-user creation reads mysql2's `insertId`; PostgreSQL requires `INSERT ... RETURNING id_user`.
+- Legacy plaintext-password upgrade must target `users` and be checked for race conditions.
+
+Security behavior that must be preserved:
+- OTP values are stored as hashes and compared using constant-time comparison.
+- OTP is single-use for password reset.
+- OTP attempt limits and resend cooldown must remain enforced.
+- Login must retain account status and admin-role checks.
+- JWT secret must remain mandatory; do not reintroduce a hardcoded fallback.
+
+### `backend/controllers/profilController.js`
+
+This controller also remains MySQL-specific:
+
+- All queries use `user` instead of `users`.
+- Queries use `?` parameters.
+- Dashboard statistics use MySQL boolean-expression aggregation (`SUM(condition)`); PostgreSQL conversion should use `COUNT(*) FILTER (WHERE ...)` or `SUM(CASE WHEN ... THEN 1 ELSE 0 END)`.
+- The controller assumes mysql2's nested result destructuring, but ordinary PostgreSQL `pg` results expose `rows` and `rowCount`.
+- File deletion currently assumes uploaded files live on the local filesystem. That behavior must be replaced alongside storage migration, not silently retained on ephemeral hosting.
+
+### Decision
+
+Do not switch the shared database module to PostgreSQL yet. Other controllers, sockets, and scheduled jobs still use MySQL syntax and mysql2 result semantics. A global switch at this point would break unrelated features. Convert and test the application in isolated stages, then switch the shared runtime only after all database call sites are ready.
