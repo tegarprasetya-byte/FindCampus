@@ -14,7 +14,8 @@ test('initializes PostgreSQL runtime, checks database, ensures buckets and build
  const cron={schedule(expression,handler){return{expression,handler};}};
  const runtime=await createPostgresRuntime({pool,storage,sendOtp:async()=>{},cron,ensureBuckets:true});
  assert.deepEqual(calls,['SELECT 1']);
- assert.equal(buckets.length,2);
+ assert.equal(buckets.length,3);
+ assert.ok(buckets.some(bucket=>bucket.id==='findcampus-private-chat'&&bucket.public===false));
  assert.ok(runtime.routes.authRoutes);
  assert.equal(runtime.cronJobs.archiver.expression,'0 0 * * *');
  assert.equal(runtime.cronJobs.reminders.expression,'*/10 * * * *');
