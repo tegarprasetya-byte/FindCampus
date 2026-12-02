@@ -1,7 +1,11 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-const JWT_SECRET = () => process.env.JWT_SECRET || 'super_secret_key_findcampus_unila_2026';
+const JWT_SECRET = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) throw new Error('JWT_SECRET belum dikonfigurasi.');
+  return secret;
+};
 
 module.exports = async (req, res, next) => {
   let token = req.cookies?.token;
