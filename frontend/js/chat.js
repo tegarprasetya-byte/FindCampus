@@ -142,7 +142,7 @@ async function switchChat(id_laporan, id_lawan, nama_lawan, info) {
   apiFetch(`/laporan/detail/${id_laporan}`).then((r) => {
     const d = r.data;
     $('itemName').textContent = d.nama_barang;
-    $('itemThumb').innerHTML = d.foto_utama ? `<img src="/uploads/${encodeURIComponent(d.foto_utama)}" alt="">` : '';
+    $('itemThumb').innerHTML = d.foto_utama ? `<img src="${/^https?:\/\//i.test(d.foto_utama) ? d.foto_utama : `/uploads/${encodeURIComponent(d.foto_utama)}`}" alt="">` : '';
     $('itemCard').classList.add('show');
     $('itemCard').onclick = () => (location.href = `detail.html?id=${id_laporan}`);
   }).catch(() => $('itemCard').classList.remove('show'));
@@ -193,7 +193,7 @@ function appendMessage(msg) {
   bubble.className = 'bubble';
   if (msg.gambar) {
     const img = document.createElement('img');
-    img.src = `/uploads/${encodeURIComponent(msg.gambar)}`;
+    img.src = /^https?:\/\//i.test(msg.gambar) ? msg.gambar : `/uploads/${encodeURIComponent(msg.gambar)}`;
     img.alt = 'Gambar';
     img.onclick = () => window.open(img.src, '_blank');
     img.onload = () => (body.scrollTop = body.scrollHeight);
