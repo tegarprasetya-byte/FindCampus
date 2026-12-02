@@ -4,3 +4,13 @@ function fakePool(){const calls=[];const client={async query(sql,params){calls.p
 test('finds extracted project root without opening environment files',async()=>{const root=await fixture();const wrapper=path.join(root,'wrapper');await fs.mkdir(wrapper);await fs.rename(path.join(root,'uploads'),path.join(wrapper,'uploads'));await fs.rename(path.join(root,'private'),path.join(wrapper,'private'));assert.equal(await findSourceRoot(root),wrapper);});
 test('dry run plans public media migration without uploading or updating records',async()=>{const root=await fixture(),pool=fakePool();let uploads=0;const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:false,fetchImpl:async()=>{uploads++;}});assert.equal(result.reports,1);assert.equal(result.profiles,1);assert.equal(uploads,0);assert.ok(pool.calls.some(x=>x.sql==='ROLLBACK'));assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE')));});
 test('apply uploads files and updates database keys',async()=>{const root=await fixture(),pool=fakePool(),requests=[];const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async(url,options)=>{requests.push({url,options});return{ok:true,status:200,text:async()=>''};}});assert.equal(result.reports,1);assert.equal(result.profiles,1);assert.equal(requests.length,2);assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.laporan SET foto')));assert.ok(pool.calls.some(x=>x.sql.includes('UPDATE public.users SET foto_profil')));assert.ok(pool.calls.some(x=>x.sql==='COMMIT'));});
+
+test('does not partially rewrite a report when one photo is missing',async()=>{
+ const root=await fixture(),pool=fakePool();
+ const original=pool.connect;
+ pool.connect=async()=>{const client=await original();const query=client.query.bind(client);client.query=async(sql,params)=>sql.startsWith('SELECT id_laporan')?{rows:[{id_laporan:2,foto:'report.jpg,missing.jpg'}]}:query(sql,params);return client;};
+ const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async()=>({ok:true,status:200,text:async()=>''})});
+ assert.equal(result.reports,0);
+ assert.ok(result.missing.some(x=>x.file==='missing.jpg'));
+ assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE public.laporan SET foto')));
+});
