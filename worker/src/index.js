@@ -509,7 +509,7 @@ export default {async fetch(request,env){
     if(path==='/api/admin/users'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
    const data=await rows(env,'users?select=id_user,nama,email,role,no_hp,status_akun,status_verifikasi,kartu_identitas,created_at,email_terverifikasi,menunggu_sejak&order=id_user.desc');
-   return send({success:true,data:data.map(x=>{const pending=x.status_verifikasi==='menunggu'&&x.role!=='admin'&&x.email_terverifikasi;const minutes=pending?Math.floor((Date.now()-new Date(x.menunggu_sejak||x.created_at).getTime())/60000):null;const {email_terverifikasi,...rest}=x;return pending?{...rest,menunggu_menit:minutes,terlambat:minutes>=30}:rest;})});
+   return send({success:true,data:data.map(x=>{const pending=x.status_verifikasi==='menunggu'&&x.role!=='admin'&&x.email_terverifikasi;const minutes=pending?Math.floor((Date.now()-new Date(x.menunggu_sejak||x.created_at).getTime())/60000):null;return {...x,tipe:x.role,punya_kartu:Boolean(x.kartu_identitas),...(pending?{menunggu_menit:minutes,terlambat:minutes>=30}:{})};})});
   }
   const userStatusMatch=path.match(/^\/api\/admin\/users\/status\/(\d+)$/);
   if(userStatusMatch&&method==='PUT'){
@@ -522,6 +522,11 @@ export default {async fetch(request,env){
   if(verifyUserMatch&&method==='PUT'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
    const id=Number(verifyUserMatch[1]),body=await request.json().catch(()=>({}));if(!['terverifikasi','ditolak'].includes(body.status_verifikasi))return send({success:false,message:'Status verifikasi tidak valid.'},400);
+   const target=(await rows(env,'users?select=id_user,email_terverifikasi,status_akun,kartu_identitas,role&id_user=eq.'+id+'&role=neq.admin&limit=1'))[0];
+   if(!target)return send({success:false,message:'Pengguna tidak ditemukan.'},404);
+   if(!target.email_terverifikasi)return send({success:false,message:'Email pengguna belum diverifikasi melalui OTP.'},409);
+   if(target.status_akun!=='aktif')return send({success:false,message:'Akun pengguna tidak aktif.'},409);
+   if(body.status_verifikasi==='terverifikasi'&&!target.kartu_identitas)return send({success:false,message:'Kartu identitas pengguna belum tersedia.'},409);
    const result=await db(env,"users?id_user=eq."+id+"&role=neq.admin",{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({status_verifikasi:body.status_verifikasi})});const changed=await result.json();if(!changed.length)return send({success:false,message:'Pengguna tidak ditemukan.'},404);
    await insertNotifications(env,[{id_user:id,judul:body.status_verifikasi==='terverifikasi'?'Identitas terverifikasi':'Verifikasi identitas ditolak',pesan:body.status_verifikasi==='terverifikasi'?'Kartu identitas Anda telah diverifikasi oleh Admin.':'Kartu identitas Anda ditolak. Hubungi Admin untuk informasi lebih lanjut.'}]);
    return send({success:true,message:'Pengguna '+body.status_verifikasi+'.'});
