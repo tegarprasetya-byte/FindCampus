@@ -48,11 +48,14 @@ Browser clients do not receive the service-role key and do not upload directly t
 - The original MySQL database is not modified or deleted.
 - The active MySQL `backend/server.js` is unchanged.
 - The PostgreSQL runtime is a separate entrypoint and is not yet the production service.
-- Existing database rows contain legacy filenames; their original binary files still need to be inventoried and migrated to Storage before existing image links can be considered complete.
-- Run end-to-end tests for auth/OTP, report CRUD, claims, private evidence access, chat/socket, admin, and cron before switching Render traffic.
+- Existing media migration to Supabase Storage is intentionally deferred at the user's direction. Do not run `scripts/migrate-media-to-supabase.js --apply` as part of this deployment.
+- Deferring media migration does not move the old image files to the new backend. Existing image URLs may not work after frontend/backend cutover unless the legacy upload directory remains available from its original host and the frontend is configured to use that host. Treat preservation of legacy media URLs as a separate compatibility requirement; do not silently remove image references or files.
+- Run end-to-end tests for auth/OTP, report CRUD, claims, private evidence access, chat/socket, admin, cron, and legacy-media URL behavior before switching Render traffic.
 - Do not merge into `main` until the user explicitly approves after the full verification.
 
-## Existing media migration
+## Existing media migration (deferred)
+
+The user chose not to migrate existing media files into Supabase Storage at this stage. Keep the original files and database references untouched. The following inventory and utility notes are retained only for a possible future migration; they are not a current deployment task.
 
 The supplied archives were checked against the live PostgreSQL filename references without opening any environment files. The `findcampus - Copy (2).zip` archive contains all 20 report photos, the referenced profile photo, the referenced private identity card for user ID 9, the private claim-evidence image, and the one referenced chat image. The identity-card filename referenced by user ID 3 (`1794309151984-174257347.jpg`) was not found in any of the four supplied ZIP archives. Two additional identity-card images in the archive are not referenced by current database rows and should not be imported automatically.
 
@@ -86,7 +89,7 @@ npm test
 node scripts/check-postgres-readiness.js
 ```
 
-The readiness script reads only process environment variables (it never loads dotenv or opens any `.env` file), checks required production settings without printing their values, then performs read-only catalog queries for all nine application tables, RLS status, both Storage buckets and their expected public/private visibility. It does not write to PostgreSQL or upload/delete Storage objects. A passing result is a configuration/schema check only; it does not replace functional or security testing and does not authorize switching production traffic.
+The readiness script reads only process environment variables (it never loads dotenv or opens any `.env` file), checks required production settings without printing their values, then performs read-only catalog queries for all nine application tables, RLS status, all three Storage buckets (including the private chat bucket), and their expected public/private visibility. It does not write to PostgreSQL or upload/delete Storage objects. A passing result is a configuration/schema check only; it does not replace functional or security testing and does not authorize switching production traffic.
 
 ## Database API access boundary
 
