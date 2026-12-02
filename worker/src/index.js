@@ -1,37 +1,253 @@
-const SUPABASE_URL="https://uqrvgjfdkaatqsuajqoo.supabase.co";
-const DEFAULT_ORIGINS=["https://findcampus.pages.dev"];
-const TABLES=["users","kategori","lokasi","laporan","verifikasi","klaim","notifikasi","chat","laporan_abuse"];
-const baseHeaders={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","x-frame-options":"DENY","referrer-policy":"no-referrer"};
-const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...baseHeaders,...extra}});
-function cors(origin,env){const configured=(env.FRONTEND_URLS||"").split(",").map(x=>x.trim()).filter(Boolean);const allowed=configured.length?configured:DEFAULT_ORIGINS;if(!origin)return {};if(allowed.length&&!allowed.includes(origin))return null;return {"access-control-allow-origin":origin,"access-control-allow-credentials":"true","vary":"Origin"};}
-async function db(env,path,init={}){const key=env.SUPABASE_SERVICE_ROLE_KEY;if(!key)throw new Error("DB_NOT_CONFIGURED");const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{...init,headers:{"apikey":key,"accept":"application/json",...(init.headers||{})}});if(!r.ok){const e=new Error("DB_REQUEST_FAILED");e.status=r.status;throw e;}return r;}
-async function read(env,path){return (await db(env,path)).json();}
-async function health(env){const tables=await Promise.all(TABLES.map(async table=>{try{const r=await db(env,table+"?select=*&limit=0");return {table,ok:true,status:r.status};}catch(e){return {table,ok:false,status:e.status||0};}}));const failed=tables.some(x=>!x.ok);return {success:!failed,service:"findcampus-api",ok:!failed,status:failed?502:200,database:failed?"schema-check-failed":"connected",provider:"supabase-rest",checkedTables:tables.length,tables};}
-function limit(value,fallback=12,max=50){const n=Number.parseInt(value||fallback,10);return Number.isFinite(n)?Math.min(Math.max(n,1),max):fallback;}
-export default {async fetch(request,env){
- const url=new URL(request.url),origin=request.headers.get("Origin"),corsHeaders=cors(origin,env);
- if(corsHeaders===null)return json({success:false,message:"Origin tidak diizinkan."},403);
- if(request.method==="OPTIONS")return new Response(null,{status:204,headers:{...corsHeaders,"access-control-allow-headers":"Content-Type, Authorization","access-control-allow-methods":"GET, POST, PUT, PATCH, DELETE, OPTIONS"}});
- if(origin&&!corsHeaders&& !["GET","HEAD"].includes(request.method))return json({success:false,message:"Origin tidak diizinkan."},403);
- const send=(data,status=200)=>json(data,status,corsHeaders||{});
- if(url.pathname==="/healthz"&&request.method==="GET")return send({success:true,service:"findcampus-api",runtime:"cloudflare-workers",stage:"staging"});
- if((url.pathname==="/api/healthz"||url.pathname==="/api/supabase-check")&&request.method==="GET"){const result=await health(env);return send(result,result.status);}
+import bcrypt from './bcrypt.js';
+
+const SUPABASE_URL = 'https://uqrvgjfdkaatqsuajqoo.supabase.co';
+const DEFAULT_ORIGINS = ['https://findcampus.pages.dev'];
+const TABLES = ['users','kategori','lokasi','laporan','verifikasi','klaim','notifikasi','chat','laporan_abuse'];
+const HEADERS = {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};
+const json = (data,status=200,extra={}) => new Response(JSON.stringify(data),{status,headers:{...HEADERS,...extra}});
+const fail = (status,message,extra={}) => ({status,body:{success:false,message,...extra}});
+const splitPhotos = value => value ? String(value).split(',').filter(Boolean) : [];
+const publicPhoto = key => key ? SUPABASE_URL + '/storage/v1/object/public/findcampus-public-media/' + key.split('/').map(encodeURIComponent).join('/') : null;
+const reportShape = row => {const photos=splitPhotos(row.foto).map(publicPhoto);const {foto,...rest}=row;return {...rest,jenis:String(row.jenis_laporan||row.jenis||'').toLowerCase()==='hilang'?'hilang':'temuan',foto_utama:photos[0]||null,fotos:photos.map((nama_file,index)=>({id_foto:index+1,nama_file}))};};
+
+function cors(origin,env){
+ const configured=(env.FRONTEND_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const allowed=configured.length?configured:DEFAULT_ORIGINS;
+ if(!origin)return {};
+ if(!allowed.includes(origin))return null;
+ return {'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':'Content-Type, Authorization','access-control-allow-methods':'GET, POST, PUT, PATCH, DELETE, OPTIONS','vary':'Origin'};
+}
+async function db(env,path,init={}){
+ const key=env.SUPABASE_SERVICE_ROLE_KEY;
+ if(!key)throw new Error('DB_NOT_CONFIGURED');
+ const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...init,headers:{apikey:key,accept:'application/json',...(init.headers||{})}});
+ if(!response.ok){const error=new Error('DB_REQUEST_FAILED');error.status=response.status;error.body=await response.text().catch(()=> '');throw error;}
+ return response;
+}
+async function rows(env,path,init){return (await db(env,path,init)).json();}
+async function storageUpload(env,bucket,key,file){
+ const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,'content-type':file.type||'application/octet-stream','x-upsert':'false'},body:file.stream()});
+ if(!response.ok)throw new Error('STORAGE_UPLOAD_FAILED');
+ return key;
+}
+async function storageDelete(env,bucket,keys){
+ if(!keys.length)return;
+ const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket,{method:'DELETE',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:JSON.stringify({prefixes:keys})});
+ if(!response.ok)throw new Error('STORAGE_DELETE_FAILED');
+}
+async function signedUrl(env,bucket,key,expiresIn=180){
+ const response=await fetch(SUPABASE_URL+'/storage/v1/object/sign/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:JSON.stringify({expiresIn})});
+ if(!response.ok)throw new Error('STORAGE_SIGN_FAILED');
+ const body=await response.json();
+ return body.signedURL?.startsWith('http')?body.signedURL:SUPABASE_URL+'/storage/v1'+body.signedURL;
+}
+function b64url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');}
+function fromB64url(value){const normalized=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);const binary=atob(normalized);return Uint8Array.from(binary,c=>c.charCodeAt(0));}
+async function signJwt(payload,secret){
+ const now=Math.floor(Date.now()/1000),header=b64url(new TextEncoder().encode(JSON.stringify({alg:'HS256',typ:'JWT'})));
+ const body=b64url(new TextEncoder().encode(JSON.stringify({...payload,iat:now,exp:now+86400})));
+ const data=header+'.'+body,key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(data));
+ return data+'.'+b64url(new Uint8Array(signature));
+}
+async function verifyJwt(token,secret){
  try{
-  if(url.pathname==="/api/master/kategori"&&request.method==="GET")return send({success:true,data:await read(env,"kategori?select=id_kategori,nama_kategori&order=id_kategori.asc")});
-  if(url.pathname==="/api/master/lokasi"&&request.method==="GET")return send({success:true,data:await read(env,"lokasi?select=id_lokasi,nama_lokasi&order=nama_lokasi.asc")});
-  if(url.pathname==="/api/laporan"&&request.method==="GET"){
-   const p=new URLSearchParams({select:"id_laporan,id_user,nama_barang,jenis_laporan,deskripsi,waktu,foto,status,tanggal_laporan,id_kategori,id_lokasi,detail_lokasi",status:"in.(dipublikasikan,proses_klaim)",order:"id_laporan.desc",limit:String(limit(url.searchParams.get("limit"),12,50)),offset:String((limit(url.searchParams.get("page"),1,100000)-1)*limit(url.searchParams.get("limit"),12,50))});
-   const keyword=(url.searchParams.get("keyword")||"").trim().replace(/[(),]/g," ");if(keyword)p.set("or","(nama_barang.ilike.*"+keyword+"*,deskripsi.ilike.*"+keyword+"*)");
-   const jenis=(url.searchParams.get("jenis")||"").toLowerCase();if(jenis==="hilang")p.set("jenis_laporan","eq.Hilang");if(jenis==="temuan")p.set("jenis_laporan","eq.Ditemukan");
-   const kategori=url.searchParams.get("id_kategori"),lokasi=url.searchParams.get("id_lokasi");if(kategori&&/^\d+$/.test(kategori))p.set("id_kategori","eq."+kategori);if(lokasi&&/^\d+$/.test(lokasi))p.set("id_lokasi","eq."+lokasi);
-   const rows=await read(env,"laporan?"+p.toString());return send({success:true,data:rows.map(row=>({...row,jenis:String(row.jenis_laporan||"").toLowerCase()==="hilang"?"hilang":"temuan"}))});
+  const parts=String(token||'').split('.');if(parts.length!==3)return null;
+  const header=JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+  const payload=JSON.parse(new TextDecoder().decode(fromB64url(parts[1])));
+  if(header.alg!=='HS256'||!payload.exp||payload.exp<=Math.floor(Date.now()/1000)||!Number.isSafeInteger(Number(payload.id_user))||Number(payload.id_user)<1)return null;
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  const valid=await crypto.subtle.verify('HMAC',key,fromB64url(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]));
+  return valid?payload:null;
+ }catch{return null;}
+}
+async function currentUser(request,env){
+ if(!env.JWT_SECRET||env.JWT_SECRET.length<32)return null;
+ const auth=request.headers.get('authorization')||'';
+ const bearer=auth.match(/^Bearer\s+(.+)$/i)?.[1];
+ const cookie=request.headers.get('cookie')||'';
+ const cookieToken=cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('token='))?.slice(6);
+ return verifyJwt(bearer||cookieToken,env.JWT_SECRET);
+}
+async function requireUser(request,env){return currentUser(request,env);}
+async function health(env){
+ const tables=await Promise.all(TABLES.map(async table=>{try{const r=await db(env,table+'?select=*&limit=0');return {table,ok:true,status:r.status};}catch(e){return {table,ok:false,status:e.status||0};}}));
+ const failed=tables.some(x=>!x.ok);
+ return {success:!failed,service:'findcampus-api',ok:!failed,status:failed?502:200,database:failed?'schema-check-failed':'connected',provider:'supabase-rest',checkedTables:tables.length,tables};
+}
+function safeLimit(value,fallback=12,max=50){const n=Number.parseInt(value||fallback,10);return Number.isFinite(n)?Math.min(Math.max(n,1),max):fallback;}
+async function countRows(env,path){
+ const r=await db(env,path,{method:'HEAD',headers:{prefer:'count=exact',range:'0-0'}});
+ const m=(r.headers.get('content-range')||'').match(/\/(\d+)$/);return m?Number(m[1]):0;
+}
+function validImage(file,allowPdf=false){
+ const allowed=allowPdf?['image/jpeg','image/png','image/webp','image/gif','application/pdf']:['image/jpeg','image/png','image/webp','image/gif'];
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ const extensions=allowPdf?['jpg','jpeg','png','webp','gif','pdf']:['jpg','jpeg','png','webp','gif'];
+ return allowed.includes(file.type)&&extensions.includes(ext)&&file.size<=5*1024*1024;
+}
+function fileKey(prefix,userId,file){
+ const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'');
+ return prefix+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
+}
+async function uploadFormFiles(request,env,field,bucket,prefix,userId,maxFiles=3,allowPdf=false){
+ const form=await request.formData(),files=form.getAll(field).filter(x=>x instanceof File&&x.size>0);
+ if(files.length>maxFiles)throw Object.assign(new Error('Maksimal '+maxFiles+' file.'),{status:400});
+ const keys=[];
+ for(const file of files){
+  if(!validImage(file,allowPdf))throw Object.assign(new Error('Format file tidak didukung atau ukuran melebihi 5MB.'),{status:400});
+  const key=fileKey(prefix,userId,file);await storageUpload(env,bucket,key,file);keys.push(key);
+ }
+ return {form,keys};
+}
+async function insertNotifications(env,items){
+ if(!items.length)return;
+ await db(env,'notifikasi',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(items)});
+}
+async function reportDetail(env,id,user){
+ const data=await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1');
+ const row=data[0];if(!row)return null;
+ const isOwner=Number(row.id_user)===Number(user?.id_user),isAdmin=user?.tipe==='admin';
+ if(!['dipublikasikan','proses_klaim'].includes(row.status)&&!isOwner&&!isAdmin)return null;
+ const item=reportShape(row);item.is_owner=isOwner;item.klaim_saya=null;item.jumlah_klaim=await countRows(env,'klaim?select=id_klaim&id_laporan=eq.'+id);
+ item.konfirmasi_penemu=Boolean(row.konfirmasi_penemu);item.konfirmasi_pemilik=Boolean(row.konfirmasi_pemilik);item.peran_serah_terima=null;
+ if(!isOwner&&!isAdmin)delete item.alasan_tolak;
+ return item;
+}
+async function getStatistics(env,userId){
+ const paths=userId?[
+  'laporan?select=id_laporan&id_user=eq.'+userId,
+  'laporan?select=id_laporan&id_user=eq.'+userId+'&status=in.(dipublikasikan,proses_klaim)',
+  'laporan?select=id_laporan&id_user=eq.'+userId+'&status=eq.dikembalikan',
+  'klaim?select=id_klaim&id_user=eq.'+userId,
+  'notifikasi?select=id_notifikasi&id_user=eq.'+userId+'&status_baca=eq.false'
+ ]:[
+  'laporan?select=id_laporan&status=in.(dipublikasikan,proses_klaim)',
+  'laporan?select=id_laporan&status=eq.dikembalikan',
+  'users?select=id_user&role=neq.admin&status_akun=eq.aktif',
+  'laporan?select=id_laporan&jenis_laporan=eq.Hilang&status=in.(dipublikasikan,proses_klaim)',
+  'laporan?select=id_laporan&jenis_laporan=eq.Ditemukan&status=in.(dipublikasikan,proses_klaim)'
+ ];
+ const values=await Promise.all(paths.map(path=>countRows(env,path)));
+ return userId?{total_laporan:values[0],laporan_aktif:values[1],laporan_selesai:values[2],total_klaim:values[3],notifikasi_belum_dibaca:values[4]}:{aktif:values[0],dikembalikan:values[1],pengguna:values[2],hilang:values[3],temuan:values[4]};
+}
+
+export default {async fetch(request,env){
+ const url=new URL(request.url),origin=request.headers.get('Origin'),corsHeaders=cors(origin,env);
+ if(corsHeaders===null)return json({success:false,message:'Origin tidak diizinkan.'},403);
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...corsHeaders,'access-control-max-age':'86400'}});
+ const send=(data,status=200)=>json(data,status,corsHeaders||{});
+ const method=request.method,path=url.pathname;
+ if(path==='/healthz'&&method==='GET')return send({success:true,service:'findcampus-api',runtime:'cloudflare-workers',stage:'staging'});
+ if((path==='/api/healthz'||path==='/api/supabase-check')&&method==='GET'){const result=await health(env);return send(result,result.status);}
+ try{
+  if(path==='/api/auth/login'&&method==='POST'){
+   const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),password=String(body.password||'');
+   if(!email||!password)return send({success:false,message:'Email dan password wajib diisi.'},400);
+   const users=await rows(env,'users?select=id_user,nama,email,password,role,no_hp,foto_profil,status_verifikasi,status_akun,email_terverifikasi&email=eq.'+encodeURIComponent(email)+'&limit=1');
+   const user=users[0];if(!user)return send({success:false,message:'Email atau password salah.'},401);
+   let valid=false;
+   if(String(user.password||'').startsWith('$2'))valid=await bcrypt.compare(password,user.password);
+   else if(user.password===password){valid=true;const hash=await bcrypt.hash(password,10);await db(env,'users?id_user=eq.'+user.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({password:hash})});}
+   if(!valid)return send({success:false,message:'Email atau password salah.'},401);
+   if(body.sebagai==='admin'&&user.role!=='admin')return send({success:false,message:'Akun ini bukan akun Admin. Gunakan menu Masuk biasa.'},403);
+   if(user.status_akun==='nonaktif')return send({success:false,message:'Akun Anda dinonaktifkan oleh Admin.'},403);
+   if(user.role!=='admin'){
+    if(!user.email_terverifikasi)return send({success:false,message:'Email Anda belum diverifikasi. Masukkan kode OTP yang dikirim ke email kampus Anda.',code:'EMAIL_BELUM_VERIFIKASI',email:user.email},403);
+    if(user.status_verifikasi==='ditolak')return send({success:false,message:'Verifikasi kartu identitas Anda ditolak oleh Admin. Silakan hubungi Admin kampus.',code:'DITOLAK'},403);
+    if(user.status_verifikasi!=='terverifikasi')return send({success:false,message:'Akun Anda masih menunggu verifikasi Admin.',code:'MENUNGGU_VERIFIKASI'},403);
+   }
+   const payload={id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role,status_verifikasi:user.status_verifikasi};
+   const token=await signJwt({id_user:user.id_user,nama:user.nama,email:user.email,tipe:user.role},env.JWT_SECRET);
+   return send({success:true,message:'Login berhasil.',token,user:payload},200,{'set-cookie':'token='+token+'; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=86400'});
   }
-  if(url.pathname==="/api/statistik"&&request.method==="GET"){
-   const paths=["laporan?select=id_laporan&status=in.(dipublikasikan,proses_klaim)","laporan?select=id_laporan&status=eq.dikembalikan","users?select=id_user&role=neq.admin&status_akun=eq.aktif","laporan?select=id_laporan&jenis_laporan=eq.Hilang&status=in.(dipublikasikan,proses_klaim)","laporan?select=id_laporan&jenis_laporan=eq.Ditemukan&status=in.(dipublikasikan,proses_klaim)"];
-   const responses=await Promise.all(paths.map(path=>db(env,path,{method:"HEAD",headers:{prefer:"count=exact",range:"0-0"}})));
-   const count=r=>{const m=(r.headers.get("content-range")||"").match(/\/(\d+)$/);return m?Number(m[1]):0;};
-   return send({success:true,data:{aktif:count(responses[0]),dikembalikan:count(responses[1]),pengguna:count(responses[2]),hilang:count(responses[3]),temuan:count(responses[4])}});
+  if(path==='/api/auth/me'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const data=(await rows(env,'users?select=id_user,nama,email,role,no_hp,foto_profil,status_verifikasi,status_akun&id_user=eq.'+user.id_user+'&limit=1'))[0];
+   if(!data)return send({success:false,message:'User tidak ditemukan.'},404);
+   return send({success:true,data:{...data,tipe:data.role,foto_profil:publicPhoto(data.foto_profil)}});
   }
-  return send({success:false,message:"Endpoint API belum tersedia di Workers."},404);
- }catch(e){return send({success:false,message:e.status===401||e.status===403?"Akses database ditolak.":"Gagal memproses permintaan backend."},e.status===401||e.status===403?502:500);}
+  if(path==='/api/auth/logout'&&method==='POST')return send({success:true,message:'Berhasil logout.'},200,{'set-cookie':'token=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0'});
+
+  if(path==='/api/master/kategori'&&method==='GET')return send({success:true,data:await rows(env,'kategori?select=*&order=id_kategori.asc')});
+  if(path==='/api/master/lokasi'&&method==='GET')return send({success:true,data:await rows(env,'lokasi?select=*&order=nama_lokasi.asc')});
+  if(path==='/api/master/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
+
+  if(path==='/api/laporan/publik'&&method==='GET'){
+   const p=new URLSearchParams({select:'*',status:'in.(dipublikasikan,proses_klaim)',order:'id_laporan.desc',limit:String(safeLimit(url.searchParams.get('limit'),12,50)),offset:String((safeLimit(url.searchParams.get('page'),1,100000)-1)*safeLimit(url.searchParams.get('limit'),12,50))});
+   const keyword=(url.searchParams.get('keyword')||'').trim().replace(/[(),]/g,' ');
+   if(keyword)p.set('or','(nama_barang.ilike.*'+keyword+'*,deskripsi.ilike.*'+keyword+'*)');
+   const jenis=(url.searchParams.get('jenis')||'').toLowerCase();if(jenis==='hilang')p.set('jenis_laporan','eq.Hilang');if(jenis==='temuan')p.set('jenis_laporan','eq.Ditemukan');
+   const kategori=url.searchParams.get('id_kategori'),lokasi=url.searchParams.get('id_lokasi');
+   if(kategori&&/^\d+$/.test(kategori))p.set('id_kategori','eq.'+kategori);
+   if(lokasi&&/^\d+$/.test(lokasi))p.set('id_lokasi','eq.'+lokasi);
+   const data=await rows(env,'laporan?'+p.toString());
+   return send({success:true,data:data.map(reportShape)});
+  }
+  if(path==='/api/laporan/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
+  if(path==='/api/laporan/detail/' .trim()&&method==='GET')return send({success:false,message:'ID laporan tidak valid.'},400);
+  const detailMatch=path.match(/^\/api\/laporan\/detail\/(\d+)$/);
+  if(detailMatch&&method==='GET'){
+   const user=await currentUser(request,env),item=await reportDetail(env,Number(detailMatch[1]),user);
+   if(!item)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   if(user)item.klaim_saya=(await rows(env,'klaim?select=status_klaim&id_laporan=eq.'+detailMatch[1]+'&id_user=eq.'+user.id_user+'&order=id_klaim.desc&limit=1'))[0]?.status_klaim||null;
+   return send({success:true,data:item});
+  }
+  if(path==='/api/laporan/riwayat-saya'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+'&order=id_laporan.desc');
+   return send({success:true,data:data.map(reportShape)});
+  }
+  if(path==='/api/laporan/create'&&method==='POST'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const {form,keys}=await uploadFormFiles(request,env,'files','findcampus-public-media','reports',user.id_user,3,false);
+   const kind=String(form.get('jenis')||'').toLowerCase(),name=String(form.get('nama_barang')||'').trim(),category=Number(form.get('id_kategori')),location=Number(form.get('id_lokasi')),occurred=new Date(String(form.get('waktu_kejadian')||'')),description=String(form.get('deskripsi')||'').trim();
+   if(!['hilang','temuan'].includes(kind)||name.length<1||!Number.isInteger(category)||category<1||!Number.isInteger(location)||location<1||!description||Number.isNaN(occurred.getTime())){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});return send({success:false,message:'Semua kolom form wajib diisi.'},400);}
+   const recent=await countRows(env,'laporan?select=id_laporan&id_user=eq.'+user.id_user+'&tanggal_laporan=gte.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString()));
+   if(recent>=10){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});return send({success:false,message:'Batas 10 laporan per 24 jam tercapai. Silakan coba lagi nanti.'},429);}
+   const lost=kind==='hilang',status=lost?'dipublikasikan':'menunggu_verifikasi';
+   try{
+    const inserted=await rows(env,'laporan',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({id_user:user.id_user,id_kategori:category,id_lokasi:location,jenis_laporan:lost?'Hilang':'Ditemukan',nama_barang:name,detail_lokasi:String(form.get('detail_lokasi')||'').trim()||null,deskripsi:description,foto:keys.join(',')||null,waktu:occurred.toISOString(),status,tanggal_publikasi:lost?new Date().toISOString():null})});
+    const reportId=inserted[0].id_laporan;
+    if(lost)await db(env,'verifikasi',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({id_laporan:reportId,status_verifikasi:'disetujui',catatan:'Tayang otomatis (laporan hilang)'})});
+    const admins=await rows(env,"users?select=id_user&role=eq.admin&status_akun=eq.aktif");
+    await insertNotifications(env,admins.map(a=>({id_user:a.id_user,judul:lost?'Laporan hilang baru tayang':'Laporan baru menunggu verifikasi',pesan:(user.nama||'Pengguna')+' membuat laporan "'+name+'".',id_laporan:reportId})));
+    return send({success:true,message:lost?'Laporan berhasil dibuat dan langsung dipublikasikan.':'Laporan berhasil dibuat dan sedang menunggu verifikasi dari Admin.',data:{id_laporan:reportId,nama_barang:name,status}},201);
+   }catch(e){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});throw e;}
+  }
+  if(path.startsWith('/api/notifikasi')){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   if(path==='/api/notifikasi/'&&method==='GET'){
+    const data=await rows(env,'notifikasi?select=*&id_user=eq.'+user.id_user+'&order=created_at.desc&limit=30');
+    const unread=data.filter(x=>!x.status_baca).length;return send({success:true,data,belum_dibaca:unread});
+   }
+   if(path==='/api/notifikasi/read-all'&&method==='PUT'){await db(env,'notifikasi?id_user=eq.'+user.id_user+'&status_baca=eq.false',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});return send({success:true,message:'Semua notifikasi ditandai sudah dibaca.'});}
+   const readMatch=path.match(/^\/api\/notifikasi\/read\/(\d+)$/);
+   if(readMatch&&method==='PUT'){await db(env,'notifikasi?id_notifikasi=eq.'+readMatch[1]+'&id_user=eq.'+user.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});return send({success:true,message:'Notifikasi ditandai sudah dibaca.'});}
+  }
+  if(path==='/api/profil/saya'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const profile=(await rows(env,'users?select=id_user,nama,email,role,no_hp,foto_profil,latar_profil,status_verifikasi,status_akun,created_at&id_user=eq.'+user.id_user+'&limit=1'))[0];
+   if(!profile)return send({success:false,message:'User tidak ditemukan.'},404);
+   const [stats,activity,history]=await Promise.all([
+    getStatistics(env,user.id_user),
+    rows(env,'laporan?select=id_laporan,nama_barang,jenis_laporan,status,foto,tanggal_laporan&id_user=eq.'+user.id_user+'&status=in.(siap_diambil,proses_klaim)&order=id_laporan.desc&limit=5'),
+    rows(env,'laporan?select=id_laporan,nama_barang,jenis_laporan,status,foto,tanggal_laporan&id_user=eq.'+user.id_user+'&order=id_laporan.desc&limit=5')
+   ]);
+   const shaped=x=>({...reportShape(x),foto_utama:reportShape(x).foto_utama});
+   return send({success:true,data:{...profile,tipe:profile.role,foto_profil:publicPhoto(profile.foto_profil),latar_profil:profile.latar_profil?.startsWith('file:')?'file:'+publicPhoto(profile.latar_profil.slice(5)):profile.latar_profil,statistik:stats,aktivitas:activity.map(shaped),riwayat:history.map(shaped)}});
+  }
+  if(path==='/api/profil/saya'&&method==='PUT'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({})),raw=String(body.no_hp??'').trim(),clean=raw.replace(/[\s\-().]/g,'');
+   if(raw&&!/^(\+62|62|0)8\d{8,11}$/.test(clean))return send({success:false,message:'Nomor HP tidak valid. Contoh: 0812-3456-7890.'},400);
+   const no_hp=raw?'0'+clean.replace(/^(\+62|62|0)/,''):null;
+   await db(env,'users?id_user=eq.'+user.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({no_hp})});
+   return send({success:true,message:'Nomor HP berhasil disimpan.',data:{no_hp}});
+  }
+  return send({success:false,message:'Endpoint API belum tersedia di Workers.'},404);
+ }catch(error){
+  const status=error.status&&error.status>=400&&error.status<600?error.status:(error.status===401||error.status===403?502:500);
+  return send({success:false,message:status===400?error.message:status===401||status===403?'Akses database ditolak.':'Gagal memproses permintaan backend.'},status);
+ }
 }};
