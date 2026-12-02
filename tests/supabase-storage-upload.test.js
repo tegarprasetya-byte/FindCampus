@@ -5,3 +5,14 @@ test('generates short-lived signed URLs for private objects',async()=>{const sto
 test('rejects unsafe object keys before network access',async()=>{let called=false;const storage=createSupabaseStorageClient({supabaseUrl:'https://example.supabase.co',serviceRoleKey:'x',fetchImpl:async()=>{called=true;return{ok:true,status:200,text:async()=>'{}'};}});await assert.rejects(storage.uploadBuffer({bucket:'b',key:'../secret.png',buffer:Buffer.from('x')}),/Object key/);assert.equal(called,false);});
 test('storage middleware rejects MIME spoofing using file signature',async()=>{const storage={async uploadBuffer(){throw new Error('must not upload');},async deleteObject(){}};const middleware=createStorageUploadMiddleware({storage,bucket:'findcampus-public-media',prefix:'chat'});const req={user:{id_user:7},file:{buffer:Buffer.from('not an image'),originalname:'photo.png',mimetype:'image/png'}};const res={status(code){this.code=code;return this;},json(body){this.body=body;return this;}};await middleware(req,res,()=>assert.fail('must reject'));assert.equal(res.code,400);});
 test('storage middleware attaches object key and removes uploaded local file',async()=>{let next=false;const storage={async uploadBuffer(){},async deleteObject(){}};const middleware=createStorageUploadMiddleware({storage,bucket:'findcampus-public-media',prefix:'chat'});const req={user:{id_user:7},file:{buffer:Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a,0x00]),originalname:'photo.png',mimetype:'image/png'}};const res={status(code){this.code=code;return this;},json(body){this.body=body;return this;}};await middleware(req,res,()=>{next=true;});assert.equal(next,true);assert.match(req.file.storageKey,/^chat\/7\//);});
+
+test('does not rewrite legacy MySQL media paths into nonexistent Supabase objects',()=>{
+ const storage=createSupabaseStorageClient({supabaseUrl:'https://example.supabase.co',serviceRoleKey:'service-secret',fetchImpl:async()=>{throw new Error('no request expected');}});
+ assert.equal(storage.publicUrl({bucket:'findcampus-public-media',key:'uploads/report-old.jpg'}),'uploads/report-old.jpg');
+ assert.equal(storage.publicUrl({bucket:'findcampus-public-media',key:'1794309151984-174257347.jpg'}),'1794309151984-174257347.jpg');
+});
+test('builds public URLs for newly uploaded FindCampus media keys',()=>{
+ const storage=createSupabaseStorageClient({supabaseUrl:'https://example.supabase.co',serviceRoleKey:'service-secret',fetchImpl:async()=>{throw new Error('no request expected');}});
+ const key='reports/7/123e4567-e89b-42d3-a456-426614174000.jpg';
+ assert.equal(storage.publicUrl({bucket:'findcampus-public-media',key}),'https://example.supabase.co/storage/v1/object/public/findcampus-public-media/'+key);
+});
