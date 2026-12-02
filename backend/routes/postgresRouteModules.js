@@ -35,7 +35,7 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  const authController=createPostgresAuthController({pool,sendOtp,getJwtSecret});
  const master=createPostgresMasterController(pool);
  const reportRead=createPostgresReportReadController(pool,{storage});
- const reportWrite=createPostgresReportWriteController(pool);
+ const reportWrite=createPostgresReportWriteController(pool,{storage});
  const claims=createPostgresClaimController(pool,{storage});
  const notifications=createPostgresNotificationController(pool);
  const chat=createPostgresChatController(pool,{storage});
