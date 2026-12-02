@@ -2,7 +2,7 @@ const { createClaim, listAdminClaims } = require('../repositories/postgresClaimR
 const { verifyClaim } = require('../repositories/postgresClaimVerificationRepository');
 const BATAS_MENIT_KLAIM = 30;
 
-function createPostgresClaimController(pool) {
+function createPostgresClaimController(pool, { storage } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('PostgreSQL pool wajib diberikan.');
   }
@@ -16,10 +16,11 @@ function createPostgresClaimController(pool) {
       if (!Number.isInteger(reportId) || reportId < 1 || !evidence) {
         return res.status(400).json({ success: false, message: 'ID Laporan dan bukti kepemilikan wajib diisi.' });
       }
+      if ((req.files || []).some(file => !file.storageKey)) return res.status(503).json({ success: false, message: 'Penyimpanan bukti klaim belum siap. File belum disimpan ke Storage.' });
       try {
         const result = await createClaim(pool, {
           reportId, userId, evidence,
-          evidenceFiles: (req.files || []).map(file => file.storageKey || file.filename).filter(Boolean)
+          evidenceFiles: (req.files || []).map(file => file.storageKey).filter(Boolean)
         });
         const errors = {
           NOT_FOUND: [404, 'Laporan tidak ditemukan.'],
@@ -36,6 +37,25 @@ function createPostgresClaimController(pool) {
       } catch (_) {
         return res.status(500).json({ success: false, message: 'Gagal mengajukan klaim.' });
       }
+    },
+
+    async getBukti(req,res) {
+      const file=String(req.params?.file||'');
+      const userId=Number(req.user?.id_user);
+      const isAdmin=req.user?.tipe==='admin'||req.user?.role==='admin';
+      if(!userId)return res.status(401).json({success:false,message:'Tidak terautentikasi.'});
+      if(!storage||typeof storage.createSignedUrl!=='function')return res.status(503).json({success:false,message:'Supabase Storage belum dikonfigurasi.'});
+      if(!file||file.startsWith('/')||file.includes('\\')||file.split('/').some(part=>!part||part==='.'||part==='..'))return res.status(400).json({success:false,message:'File bukti tidak valid.'});
+      try{
+        const result=await pool.query(
+          'SELECT id_user FROM public.klaim WHERE $1 = ANY(string_to_array(COALESCE(foto_bukti,\\'\\'),\\',\\')) LIMIT 1',
+          [file]
+        );
+        if(!result.rows[0])return res.status(404).json({success:false,message:'File tidak ditemukan.'});
+        if(!isAdmin&&Number(result.rows[0].id_user)!==userId)return res.status(403).json({success:false,message:'Anda tidak berhak melihat file ini.'});
+        const url=await storage.createSignedUrl({bucket:'findcampus-private-evidence',key:file,expiresIn:180});
+        return res.redirect(302,url);
+      }catch(_){return res.status(500).json({success:false,message:'Gagal membuka file bukti.'});}
     },
 
     async getDaftarKlaimAdmin(req, res) {
