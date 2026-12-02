@@ -224,7 +224,7 @@ async function loadDaftarKlaim() {
         <td>#${k.id_laporan} - <strong>${escapeHtml(k.nama_barang)}</strong><br><small style="color:var(--text-muted)">Pelapor: ${escapeHtml(k.nama_pelapor)}</small>${infoTunggu(k)}</td>
         <td>${escapeHtml(k.nama_pengaju)}<br><small style="color:var(--text-muted)">${escapeHtml(k.email_pengaju)}</small></td>
         <td style="max-width:320px; white-space:pre-wrap;">${escapeHtml(k.bukti_kepemilikan)}
-          ${k.foto_bukti.map((f, i) => `<br><a class="link-btn" target="_blank" href="/api/klaim/bukti/${encodeURIComponent(f)}">Lihat bukti ${i + 1}</a>`).join('')}
+          ${k.foto_bukti.map((f, i) => `<br><a class="link-btn" target="_blank" href="${API_ORIGIN}/api/klaim/bukti/${String(f).split('/').map(encodeURIComponent).join('/')}">Lihat bukti ${i + 1}</a>`).join('')}
         </td>
         <td><span class="badge ${badgeCls[k.status_klaim]}">${k.status_klaim}</span>
           ${k.alasan_penolakan ? `<br><small style="color:#B91C1C">${escapeHtml(k.alasan_penolakan)}</small>` : ''}</td>
@@ -274,7 +274,7 @@ async function loadDaftarUsers() {
         <td>${ROLE_LABEL[u.tipe]}</td>
         <td>${isAdmin ? '-' : `
           <span class="badge ${VERIF_BADGE[u.status_verifikasi]}">${u.status_verifikasi}</span>${u.status_verifikasi === 'menunggu' ? infoTunggu(u) : ''}
-          ${u.punya_kartu ? `<br><a class="link-btn" target="_blank" href="/api/admin/users/${u.id_user}/kartu">Lihat kartu</a>` : ''}`}
+          ${u.punya_kartu ? `<br><a class="link-btn" target="_blank" href="${API_ORIGIN}/api/admin/users/${u.id_user}/kartu">Lihat kartu</a>` : ''}`}
         </td>
         <td><span class="badge ${u.status_akun === 'aktif' ? 'badge-temuan' : 'badge-ditolak'}">${u.status_akun}</span></td>
         <td>${isAdmin ? '-' : kebab([
@@ -462,7 +462,8 @@ async function unduhRekapCsv() {
   const btn = document.getElementById('btnExport');
   setLoading(btn, true);
   try {
-    const res = await fetch(`/api/admin/export-laporan${q.toString() ? `?${q}` : ''}`, {
+    const res = await fetch(`${API_ORIGIN}/api/admin/export-laporan${q.toString() ? `?${q}` : ''}`, {
+      credentials: 'include',
       headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
     });
     if (!res.ok) {
