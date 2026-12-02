@@ -34,3 +34,13 @@ test('validates claim decision and reason', async () => {
   assert.equal(res.code, 400);
   assert.equal(called, false);
 });
+test('cleans uploaded private evidence when claim payload validation fails', async () => {
+  const deleted=[];
+  const storage={deleteObject:async item=>deleted.push(item)};
+  const controller=createPostgresClaimController({query:async()=>({rows:[]}),connect:async()=>({})},{storage});
+  const res=response();
+  await controller.createKlaim({user:{id_user:7},body:{id_laporan:'x',deskripsi_bukti:''},files:[{storageKey:'claim-evidence/7/proof.jpg'}]},res);
+  assert.equal(res.code,400);
+  assert.deepEqual(deleted,[{bucket:'findcampus-private-evidence',key:'claim-evidence/7/proof.jpg'}]);
+});
+
