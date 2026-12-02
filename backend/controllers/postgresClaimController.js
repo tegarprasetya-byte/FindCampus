@@ -1,6 +1,6 @@
 const { createClaim, listAdminClaims } = require('../repositories/postgresClaimRepository');
 const { verifyClaim } = require('../repositories/postgresClaimVerificationRepository');
-const BATAS_MENIT_KLAIM = 30;
+const BATAS_MENIT_KLAIM = 24 * 60;
 
 function createPostgresClaimController(pool, { storage } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
