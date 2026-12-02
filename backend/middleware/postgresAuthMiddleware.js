@@ -4,10 +4,11 @@ function createPostgresAuthMiddleware({ pool, jwt, getJwtSecret = () => process.
   if (!jwt || typeof jwt.verify !== 'function') throw new TypeError('Modul JWT wajib disediakan.');
 
   return async function postgresAuthMiddleware(req, res, next) {
-    let token = req.cookies?.token;
-    if (!token && req.headers?.authorization?.startsWith('Bearer ')) {
-      token = req.headers.authorization.slice(7);
-    }
+    // Prefer the explicit bearer token sent by the configured frontend.
+    // A stale cross-site cookie must not override a freshly refreshed token.
+    let token = req.headers?.authorization?.startsWith('Bearer ')
+      ? req.headers.authorization.slice(7)
+      : req.cookies?.token;
     if (!token) {
       return res.status(401).json({ success: false, message: 'Akses ditolak. Silakan login terlebih dahulu.' });
     }
