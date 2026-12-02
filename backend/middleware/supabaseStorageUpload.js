@@ -1,0 +1,79 @@
+const fs=require('fs/promises');
+const path=require('path');
+const crypto=require('crypto');
+
+function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||process.env.SUPABASE_URL_PUBLIC,serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY,fetchImpl=globalThis.fetch}={}){
+ const base=String(supabaseUrl||'').replace(/\/$/,'');
+ if(!base||!serviceRoleKey)throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib dikonfigurasi pada environment backend.');
+ if(typeof fetchImpl!=='function')throw new TypeError('Fetch API tidak tersedia.');
+ const headers={'apikey':serviceRoleKey,'Authorization':'Bearer '+serviceRoleKey};
+ async function request(url,options={}){
+  const response=await fetchImpl(base+url,{...options,headers:{...headers,...options.headers}});
+  const text=await response.text();
+  let body={};try{body=text?JSON.parse(text):{};}catch(_){body={message:text};}
+  if(!response.ok){const error=new Error(body.message||body.error||('Supabase Storage request failed: '+response.status));error.status=response.status;error.body=body;throw error;}
+  return body;
+ }
+ return {
+  async ensureBucket({id,public:publicBucket,fileSizeLimit=5242880,allowedMimeTypes}){
+   const payload={id,name:id,public:!!publicBucket,file_size_limit:fileSizeLimit,allowed_mime_types:allowedMimeTypes};
+   try{return await request('/storage/v1/bucket/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});}
+   catch(error){
+    if(error.status!==404&&error.status!==400&&error.status!==409)throw error;
+    if(error.status===404)return request('/storage/v1/bucket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(error.status===409)return request('/storage/v1/bucket/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    throw error;
+   }
+  },
+  async uploadBuffer({bucket,key,buffer,contentType,upsert=true}){
+   if(!bucket||!key||!Buffer.isBuffer(buffer)||!buffer.length)throw new TypeError('Bucket, object key, dan file buffer wajib diisi.');
+   if(key.startsWith('/')||key.includes('\\')||key.split('/').some(part=>!part||part==='.'||part==='..'))throw new TypeError('Object key tidak valid.');
+   const objectPath=key.split('/').map(encodeURIComponent).join('/');
+   return request('/storage/v1/object/'+encodeURIComponent(bucket)+'/'+objectPath,{method:'POST',headers:{'Content-Type':contentType||'application/octet-stream','x-upsert':upsert?'true':'false'},body:buffer});
+  },
+  async deleteObject({bucket,key}){
+   return request('/storage/v1/object/'+encodeURIComponent(bucket),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[key]})});
+  },
+  async createSignedUrl({bucket,key,expiresIn=300}){
+   const objectPath=key.split('/').map(encodeURIComponent).join('/');
+   const result=await request('/storage/v1/object/sign/'+encodeURIComponent(bucket)+'/'+objectPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn})});
+   const signed=result.signedURL||result.signedUrl;
+   if(!signed)throw new Error('Supabase Storage tidak mengembalikan signed URL.');
+   return signed.startsWith('http')?signed:(base+'/storage/v1'+(signed.startsWith('/')?signed:'/'+signed));
+  },
+  publicUrl({bucket,key}){
+   const objectPath=key.split('/').map(encodeURIComponent).join('/');
+   return base+'/storage/v1/object/public/'+encodeURIComponent(bucket)+'/'+objectPath;
+  }
+ };
+}
+
+function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*1024}={}){
+ if(!storage||typeof storage.uploadBuffer!=='function')throw new TypeError('Storage client wajib diberikan.');
+ if(!bucket||!prefix)throw new TypeError('Bucket dan prefix wajib diberikan.');
+ return async function uploadToSupabase(req,res,next){
+  const files=req.file?[req.file]:(Array.isArray(req.files)?req.files:[]);
+  if(!files.length)return next();
+  const uploaded=[];
+  try{
+   for(const file of files){
+    const buffer=Buffer.isBuffer(file.buffer)?file.buffer:await fs.readFile(file.path);
+    if(buffer.length>maxBytes)throw Object.assign(new Error('Ukuran file melebihi batas 5 MB.'),{status:413});
+    const extension=path.extname(file.originalname||file.filename||'').toLowerCase();
+    if(!/^\.(jpe?g|png|webp|gif|pdf)$/.test(extension))throw Object.assign(new Error('Format file tidak didukung.'),{status:400});
+    const userId=Number(req.user?.id_user)||0;
+    const key=prefix+'/'+(userId||'anonymous')+'/'+crypto.randomUUID()+extension;
+    await storage.uploadBuffer({bucket,key,buffer,contentType:file.mimetype||'application/octet-stream',upsert:false});
+    file.storageKey=key;
+    uploaded.push({file,key});
+   }
+   for(const {file} of uploaded)if(file.path)await fs.unlink(file.path).catch(()=>{});
+   return next();
+  }catch(error){
+   await Promise.all(uploaded.map(({key})=>storage.deleteObject({bucket,key}).catch(()=>{})));
+   await Promise.all(files.map(file=>file.path?fs.unlink(file.path).catch(()=>{}):Promise.resolve()));
+   return res.status(error.status||502).json({success:false,message:error.message||'Gagal menyimpan file ke Supabase Storage.'});
+  }
+ };
+}
+module.exports={createSupabaseStorageClient,createStorageUploadMiddleware};
