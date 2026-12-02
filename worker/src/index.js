@@ -215,6 +215,134 @@ export default {async fetch(request,env){
     return send({success:true,message:lost?'Laporan berhasil dibuat dan langsung dipublikasikan.':'Laporan berhasil dibuat dan sedang menunggu verifikasi dari Admin.',data:{id_laporan:reportId,nama_barang:name,status}},201);
    }catch(e){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});throw e;}
   }
+  const reportUpdate=path.match(/^\/api\/laporan\/update\/(\d+)$/);
+  if(reportUpdate&&method==='PUT'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(reportUpdate[1]),current=(await rows(env,'laporan?select=id_user,status&id_laporan=eq.'+id+'&limit=1'))[0];
+   if(!current)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   if(Number(current.id_user)!==Number(user.id_user))return send({success:false,message:'Anda bukan pemilik laporan ini.'},403);
+   if(!['menunggu_verifikasi','ditolak'].includes(current.status))return send({success:false,message:'Laporan yang sudah dipublikasikan tidak dapat diubah.'},400);
+   const body=await request.json().catch(()=>({})),patch={status:'menunggu_verifikasi',alasan_tolak:null};
+   if(body.nama_barang!==undefined)patch.nama_barang=String(body.nama_barang).trim();
+   if(body.id_kategori!==undefined)patch.id_kategori=Number(body.id_kategori);
+   if(body.id_lokasi!==undefined)patch.id_lokasi=Number(body.id_lokasi);
+   if(body.detail_lokasi!==undefined)patch.detail_lokasi=String(body.detail_lokasi).trim()||null;
+   if(body.deskripsi!==undefined)patch.deskripsi=String(body.deskripsi).trim();
+   if(body.waktu_kejadian!==undefined){const date=new Date(body.waktu_kejadian);if(Number.isNaN(date.getTime()))return send({success:false,message:'Format waktu kejadian tidak valid.'},400);patch.waktu=date.toISOString();}
+   if(Object.keys(patch).length===2)return send({success:false,message:'Tidak ada data yang diubah.'},400);
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(patch)});
+   return send({success:true,message:'Laporan berhasil diperbarui.'});
+  }
+  const reportCancel=path.match(/^\/api\/laporan\/cancel\/(\d+)$/);
+  if(reportCancel&&method==='DELETE'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(reportCancel[1]),current=(await rows(env,'laporan?select=id_user,status&id_laporan=eq.'+id+'&limit=1'))[0];
+   if(!current)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   if(Number(current.id_user)!==Number(user.id_user))return send({success:false,message:'Anda bukan pemilik laporan ini.'},403);
+   if(!['menunggu_verifikasi','ditolak'].includes(current.status))return send({success:false,message:'Laporan yang sudah dipublikasikan tidak dapat dibatalkan.'},400);
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'DELETE',headers:{prefer:'return=minimal'}});
+   return send({success:true,message:'Laporan berhasil dibatalkan.'});
+  }
+  const reportFound=path.match(/^\/api\/laporan\/ditemukan\/(\d+)$/);
+  if(reportFound&&method==='PUT'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(reportFound[1]),row=(await rows(env,'laporan?select=id_user,nama_barang,jenis_laporan,status&id_laporan=eq.'+id+'&limit=1'))[0];
+   if(!row)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   if(Number(row.id_user)!==Number(user.id_user))return send({success:false,message:'Anda bukan pemilik laporan ini.'},403);
+   if(row.jenis_laporan!=='Hilang')return send({success:false,message:'Hanya laporan barang hilang yang dapat ditandai ditemukan.'},400);
+   if(row.status!=='dipublikasikan')return send({success:false,message:'Laporan ini tidak sedang aktif.'},400);
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'dikembalikan'})});
+   const admins=await rows(env,'users?select=id_user&role=eq.admin&status_akun=eq.aktif');
+   await insertNotifications(env,admins.map(a=>({id_user:a.id_user,judul:'Barang hilang ditemukan',pesan:'Pemilik menandai "'+row.nama_barang+'" sudah ditemukan.',id_laporan:id})));
+   return send({success:true,message:'Laporan ditandai sudah ditemukan.'});
+  }
+  if(path==='/api/klaim/create'&&method==='POST'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const {form,keys}=await uploadFormFiles(request,env,'files','findcampus-private-evidence','claim-evidence',user.id_user,3,true);
+   const reportId=Number(form.get('id_laporan')),evidence=String(form.get('deskripsi_bukti')||'').trim();
+   if(!Number.isInteger(reportId)||reportId<1||!evidence){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'ID Laporan dan bukti kepemilikan wajib diisi.'},400);}
+   const report=(await rows(env,'laporan?select=id_user,nama_barang,jenis_laporan,status&id_laporan=eq.'+reportId+'&limit=1'))[0];
+   if(!report){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Laporan tidak ditemukan.'},404);}
+   if(report.jenis_laporan!=='Ditemukan'){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Klaim hanya bisa diajukan pada laporan barang temuan.'},400);}
+   if(!['dipublikasikan','proses_klaim'].includes(report.status)){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Laporan ini tidak sedang menerima klaim.'},400);}
+   if(Number(report.id_user)===Number(user.id_user)){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Anda tidak dapat mengklaim laporan milik sendiri.'},400);}
+   const duplicate=await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+user.id_user+"&status_klaim=eq.menunggu&limit=1");
+   if(duplicate.length){await storageDelete(env,'findcampus-private-evidence',keys).catch(()=>{});return send({success:false,message:'Anda sudah mengajukan klaim untuk barang ini dan masih menunggu verifikasi.'},400);}
+   const claim=await rows(env,'klaim',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({id_laporan:reportId,id_user:user.id_user,bukti_kepemilikan:evidence,foto_bukti:keys.join(',')||null,status_klaim:'menunggu'})});
+   await db(env,'laporan?id_laporan=eq.'+reportId,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'proses_klaim'})});
+   const admins=await rows(env,'users?select=id_user&role=eq.admin&status_akun=eq.aktif');
+   await insertNotifications(env,[{id_user:report.id_user,judul:'Ada klaim untuk barang Anda',pesan:'Seseorang mengajukan klaim atas "'+report.nama_barang+'". Admin akan memverifikasinya.',id_laporan:reportId},...admins.map(a=>({id_user:a.id_user,judul:'Klaim baru menunggu verifikasi',pesan:(user.nama||'Pengguna')+' mengklaim "'+report.nama_barang+'".',id_laporan:reportId}))]);
+   return send({success:true,message:'Pengajuan klaim berhasil dikirim. Menunggu verifikasi Admin.'},201);
+  }
+  if(path==='/api/klaim/admin/list'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const claims=await rows(env,'klaim?select=*&order=id_klaim.desc');
+   const data=await Promise.all(claims.map(async claim=>{
+    const [report,claimant]=await Promise.all([
+     rows(env,'laporan?select=nama_barang,id_user&id_laporan=eq.'+claim.id_laporan+'&limit=1'),
+     rows(env,'users?select=nama,email&id_user=eq.'+claim.id_user+'&limit=1')
+    ]);
+    const [owner]=await rows(env,'users?select=nama&id_user=eq.'+(report[0]?.id_user||0)+'&limit=1');
+    return {...claim,nama_barang:report[0]?.nama_barang||null,nama_pelapor:owner?.nama||null,nama_pengaju:claimant[0]?.nama||null,email_pengaju:claimant[0]?.email||null,foto_bukti:splitPhotos(claim.foto_bukti)};
+   }));
+   return send({success:true,data});
+  }
+  const verifyClaimMatch=path.match(/^\/api\/klaim\/verifikasi-klaim\/(\d+)$/);
+  if(verifyClaimMatch&&method==='PUT'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(verifyClaimMatch[1]),body=await request.json().catch(()=>({})),decision=body.keputusan,reason=String(body.alasan_tolak||'').trim();
+   if(!['diterima','ditolak'].includes(decision))return send({success:false,message:'Keputusan harus diterima atau ditolak.'},400);
+   if(decision==='ditolak'&&!reason)return send({success:false,message:'Alasan penolakan wajib diisi.'},400);
+   const claim=(await rows(env,'klaim?select=*&id_klaim=eq.'+id+'&limit=1'))[0];
+   if(!claim)return send({success:false,message:'Klaim tidak ditemukan.'},404);
+   if(claim.status_klaim!=='menunggu')return send({success:false,message:'Klaim ini sudah diverifikasi sebelumnya.'},400);
+   const report=(await rows(env,'laporan?select=*&id_laporan=eq.'+claim.id_laporan+'&limit=1'))[0];
+   if(!report||!['dipublikasikan','proses_klaim'].includes(report.status))return send({success:false,message:'Laporan tidak lagi menerima klaim.'},400);
+   await db(env,'klaim?id_klaim=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_klaim:decision,alasan_penolakan:decision==='ditolak'?reason:null,id_admin:user.id_user,verified_at:new Date().toISOString()})});
+   if(decision==='diterima'){
+    await db(env,'laporan?id_laporan=eq.'+report.id_laporan,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'siap_diambil',konfirmasi_penemu:false,konfirmasi_pemilik:false})});
+    const others=await rows(env,"klaim?select=id_klaim,id_user&id_laporan=eq."+report.id_laporan+"&status_klaim=eq.menunggu&id_klaim=neq."+id);
+    for(const other of others)await db(env,'klaim?id_klaim=eq.'+other.id_klaim,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_klaim:'ditolak',alasan_penolakan:'Barang sudah diserahkan kepada pemilik yang terverifikasi.',id_admin:user.id_user,verified_at:new Date().toISOString()})});
+    await insertNotifications(env,[{id_user:claim.id_user,judul:'Klaim diterima',pesan:'Klaim Anda atas "'+report.nama_barang+'" diterima. Hubungi pelapor untuk mengambil barang.',id_laporan:report.id_laporan},{id_user:report.id_user,judul:'Barang siap diambil',pesan:'Klaim atas "'+report.nama_barang+'" telah diverifikasi. Serahkan barang kepada pemiliknya.',id_laporan:report.id_laporan},...others.map(o=>({id_user:o.id_user,judul:'Klaim ditolak',pesan:'Barang sudah diserahkan kepada pemilik yang terverifikasi.',id_laporan:report.id_laporan}))]);
+   }else{
+    const remaining=await rows(env,"klaim?select=id_klaim&id_laporan=eq."+report.id_laporan+"&status_klaim=eq.menunggu");
+    if(!remaining.length)await db(env,'laporan?id_laporan=eq.'+report.id_laporan+'&status=eq.proses_klaim',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'dipublikasikan'})});
+    await insertNotifications(env,[{id_user:claim.id_user,judul:'Klaim ditolak',pesan:'Klaim Anda atas "'+report.nama_barang+'" ditolak. Alasan: '+reason,id_laporan:report.id_laporan}]);
+   }
+   return send({success:true,message:'Klaim berhasil '+decision+'.'});
+  }
+  if(path==='/api/admin/dashboard'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const [users,reports,claims,lateUsers,lateReports,lateClaims]=await Promise.all([
+    countRows(env,"users?select=id_user&role=neq.admin&status_verifikasi=eq.menunggu"),
+    countRows(env,"laporan?select=id_laporan&status=eq.menunggu_verifikasi"),
+    countRows(env,"klaim?select=id_klaim&status_klaim=eq.menunggu"),
+    countRows(env,"users?select=id_user&role=neq.admin&status_verifikasi=eq.menunggu&email_terverifikasi=eq.true&status_akun=eq.aktif&menunggu_sejak=lte."+encodeURIComponent(new Date(Date.now()-1800000).toISOString())),
+    countRows(env,"laporan?select=id_laporan&status=eq.menunggu_verifikasi&tanggal_laporan=lte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString())),
+    countRows(env,"klaim?select=id_klaim&status_klaim=eq.menunggu&tanggal_klaim=lte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString()))
+   ]);
+   return send({success:true,data:{total_user_menunggu:users,total_laporan_menunggu:reports,total_klaim_menunggu:claims,terlambat:{akun:lateUsers,laporan:lateReports,klaim:lateClaims},batas_menit:{akun:30,laporan:1440,klaim:1440}}});
+  }
+  if(path==='/api/admin/laporan/menunggu'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const reports=await rows(env,"laporan?select=*&status=eq.menunggu_verifikasi&order=id_laporan.asc");
+   const data=await Promise.all(reports.map(async row=>{const [owner,location]=await Promise.all([rows(env,'users?select=nama,status_verifikasi&id_user=eq.'+row.id_user+'&limit=1'),rows(env,'lokasi?select=nama_lokasi&id_lokasi=eq.'+row.id_lokasi+'&limit=1')]);return {...reportShape(row),nama_pelapor:owner[0]?.nama||null,status_verifikasi_pelapor:owner[0]?.status_verifikasi||null,nama_lokasi:location[0]?.nama_lokasi||null,menunggu_menit:Math.floor((Date.now()-new Date(row.tanggal_laporan).getTime())/60000),terlambat:Date.now()-new Date(row.tanggal_laporan).getTime()>=86400000};}));
+   return send({success:true,data});
+  }
+  const adminVerifyReport=path.match(/^\/api\/admin\/laporan\/(\d+)\/verifikasi$/);
+  if(adminVerifyReport&&method==='PUT'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const id=Number(adminVerifyReport[1]),body=await request.json().catch(()=>({})),decision=body.tindakan,reason=String(body.alasan_tolak||'').trim();
+   if(!['setujui','tolak'].includes(decision))return send({success:false,message:'Tindakan harus setujui atau tolak.'},400);if(decision==='tolak'&&!reason)return send({success:false,message:'Alasan penolakan wajib diisi.'},400);
+   const report=(await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);if(report.status!=='menunggu_verifikasi')return send({success:false,message:'Laporan ini sudah diverifikasi sebelumnya.'},400);
+   const approved=decision==='setujui',status=approved?'dipublikasikan':'ditolak';
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status,tanggal_publikasi:approved?new Date().toISOString():null,alasan_tolak:approved?null:reason})});
+   await db(env,'verifikasi',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({id_laporan:id,id_admin:user.id_user,status_verifikasi:approved?'disetujui':'ditolak',catatan:approved?'Laporan telah diverifikasi dan disetujui oleh Admin.':reason})});
+   await insertNotifications(env,[{id_user:report.id_user,judul:approved?'Laporan disetujui':'Laporan ditolak',pesan:approved?'Laporan "'+report.nama_barang+'" sudah dipublikasikan.':'Laporan "'+report.nama_barang+'" ditolak. Alasan: '+reason,id_laporan:id}]);
+   return send({success:true,message:approved?'Laporan #'+id+' disetujui dan dipublikasikan.':'Laporan #'+id+' ditolak.'});
+  }
   if(path.startsWith('/api/notifikasi')){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    if(path==='/api/notifikasi/'&&method==='GET'){
