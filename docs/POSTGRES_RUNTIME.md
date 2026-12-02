@@ -71,3 +71,15 @@ When the dry-run report is correct and the three backend environment variables a
 ## Deployment gate status (2026-12-02)
 
 The Render workspace currently has no PostgreSQL API service. An attempt to create `findcampus-api` in the Singapore region on the selected migration branch was rejected by Render with HTTP 402 because payment information is required. No Render service was created and no deployment was started. Once billing is enabled for the Render workspace, create the service with auto-deploy disabled, then configure the secret variables above. Do not deploy the service until the media migration and end-to-end verification are complete.
+
+## Read-only pre-deployment check
+
+Before configuring or starting the Render service, run:
+
+```bash
+npm ci
+npm test
+node scripts/check-postgres-readiness.js
+```
+
+The readiness script reads only process environment variables (it never loads dotenv or opens any `.env` file), checks required production settings without printing their values, then performs read-only catalog queries for all nine application tables, RLS status, both Storage buckets and their expected public/private visibility. It does not write to PostgreSQL or upload/delete Storage objects. A passing result is a configuration/schema check only; it does not replace functional or security testing and does not authorize switching production traffic.
