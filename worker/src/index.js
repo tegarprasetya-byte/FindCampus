@@ -211,6 +211,7 @@ export default {async fetch(request,env){
   if(path==='/api/master/kategori'&&method==='GET')return send({success:true,data:await rows(env,'kategori?select=*&order=id_kategori.asc')});
   if(path==='/api/master/lokasi'&&method==='GET')return send({success:true,data:await rows(env,'lokasi?select=*&order=nama_lokasi.asc')});
   if(path==='/api/master/statistik'&&method==='GET'){const [total,returned]=await Promise.all([countRows(env,'laporan?select=id_laporan&status=in.(dipublikasikan,proses_klaim,siap_diambil,dikembalikan,diarsipkan)'),countRows(env,'laporan?select=id_laporan&status=eq.dikembalikan')]);return send({success:true,data:{total_laporan:total,dikembalikan:returned}});}
+  if(path==='/api/laporan/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
 
   if(path==='/api/laporan/publik'&&method==='GET'){
    const p=new URLSearchParams({select:'*',status:'in.(dipublikasikan,proses_klaim)',order:'id_laporan.desc',limit:String(safeLimit(url.searchParams.get('limit'),12,50)),offset:String((safeLimit(url.searchParams.get('page'),1,100000)-1)*safeLimit(url.searchParams.get('limit'),12,50))});
