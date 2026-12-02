@@ -57,6 +57,19 @@ async function getActiveHandoffs(pool, idUser) {
   return result.rows;
 }
 
+async function getPublicActiveReports(pool, idUser, limit = 5) {
+  const safeLimit = Math.min(20, Math.max(1, Number.parseInt(limit, 10) || 5));
+  const result = await pool.query(
+    `SELECT id_laporan, nama_barang, jenis_laporan AS jenis, status, foto, tanggal_laporan
+       FROM public.laporan
+      WHERE id_user = $1 AND status IN ('dipublikasikan', 'proses_klaim')
+      ORDER BY id_laporan DESC
+      LIMIT $2`,
+    [idUser, safeLimit]
+  );
+  return result.rows;
+}
+
 async function getRecentReports(pool, idUser, limit = 5) {
   const safeLimit = Math.min(20, Math.max(1, Number.parseInt(limit, 10) || 5));
   const result = await pool.query(
