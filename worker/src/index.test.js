@@ -149,3 +149,52 @@ test('login blocks accounts awaiting identity verification', async () => {
     assert.equal(body.code, 'MENUNGGU_VERIFIKASI');
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test('profile image upload streams the selected file into Supabase Storage', async () => {
+  const originalFetch = globalThis.fetch;
+  const hash = await bcrypt.hash('upload-test-password', 4);
+  let uploaded = false;
+  globalThis.fetch = async (url, init = {}) => {
+    const target = String(url);
+    if (target.includes('/rest/v1/users?select=id_user,nama,email,password')) {
+      return new Response(JSON.stringify([{
+        id_user: 31, nama: 'Uploader', email: 'upload@unila.ac.id', password: hash,
+        role: 'mahasiswa', status_akun: 'aktif', email_terverifikasi: true,
+        status_verifikasi: 'terverifikasi'
+      }]), { status: 200 });
+    }
+    if (target.includes('/rest/v1/users?select=id_user,nama,email,role,status_akun,status_verifikasi')) {
+      return new Response(JSON.stringify([{
+        id_user: 31, nama: 'Uploader', email: 'upload@unila.ac.id',
+        role: 'mahasiswa', status_akun: 'aktif', status_verifikasi: 'terverifikasi'
+      }]), { status: 200 });
+    }
+    if (target.includes('/storage/v1/object/findcampus-public-media/profiles/')) {
+      assert.equal(init.method, 'POST');
+      assert.equal(new Headers(init.headers).get('content-type'), 'image/png');
+      const bytes = await new Response(init.body).arrayBuffer();
+      assert.deepEqual([...new Uint8Array(bytes)], [137, 80, 78, 71]);
+      uploaded = true;
+      return new Response(JSON.stringify({ Key: 'stored' }), { status: 200 });
+    }
+    if (target.includes('/rest/v1/users?select=foto_profil')) return new Response(JSON.stringify([{ foto_profil: null }]), { status: 200 });
+    if (target.includes('/rest/v1/users?id_user=eq.31')) return new Response(null, { status: 204 });
+    throw new Error('Unexpected upload test request: ' + target);
+  };
+  try {
+    const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+    const login = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'upload@unila.ac.id', password: 'upload-test-password' })
+    }), workerEnv);
+    const { token } = await login.json();
+    const form = new FormData();
+    form.append('file', new File([new Uint8Array([137, 80, 78, 71])], 'profile.png', { type: 'image/png' }));
+    const response = await worker.fetch(new Request('https://worker.test/api/profil/foto', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: form
+    }), workerEnv);
+    assert.equal(response.status, 200);
+    assert.equal(uploaded, true);
+  } finally { globalThis.fetch = originalFetch; }
+});
