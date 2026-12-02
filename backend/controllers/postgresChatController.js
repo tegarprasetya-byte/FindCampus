@@ -1,0 +1,54 @@
+const {
+  getConversationMessages,
+  markIncomingRead,
+  listConversations
+} = require('../repositories/postgresChatRepository');
+
+function createPostgresChatController(pool) {
+  if (!pool || typeof pool.query !== 'function') {
+    throw new TypeError('PostgreSQL pool wajib diberikan.');
+  }
+
+  return {
+    async getRiwayatChat(req, res) {
+      const reportId = Number.parseInt(req.params.id_laporan, 10);
+      const otherUserId = Number.parseInt(req.query.dengan, 10);
+      const userId = Number(req.user?.id_user);
+      if (!reportId || !otherUserId || !userId) {
+        return res.status(400).json({ success: false, message: 'Laporan dan lawan bicara wajib ditentukan.' });
+      }
+      if (otherUserId === userId) {
+        return res.status(400).json({ success: false, message: 'Lawan bicara tidak valid.' });
+      }
+      try {
+        const data = await getConversationMessages(pool, {
+          reportId, userId, otherUserId
+        });
+        await markIncomingRead(pool, {
+          reportId, userId, otherUserId
+        });
+        return res.status(200).json({ success: true, data });
+      } catch (error) {
+        return res.status(500).json({ success: false, message: 'Gagal mengambil riwayat pesan.' });
+      }
+    },
+
+    async getDaftarPercakapan(req, res) {
+      const userId = Number(req.user?.id_user);
+      if (!userId) return res.status(401).json({ success: false, message: 'Tidak terautentikasi.' });
+      try {
+        const data = await listConversations(pool, userId);
+        return res.status(200).json({ success: true, data });
+      } catch (error) {
+        return res.status(500).json({ success: false, message: 'Gagal mengambil daftar percakapan.' });
+      }
+    },
+
+    uploadGambar(req, res) {
+      if (!req.file) return res.status(400).json({ success: false, message: 'Pilih gambar terlebih dahulu.' });
+      return res.status(201).json({ success: true, data: { nama_file: req.file.filename } });
+    }
+  };
+}
+
+module.exports = { createPostgresChatController };
