@@ -21,7 +21,7 @@ test('own profile query is parameterized and returns private fields only for own
   const row = await profile.getOwnProfile(pool, 3);
   assert.equal(row.email, 'owner@unila.ac.id');
   assert.deepEqual(pool.calls[0].params, [3]);
-  assert.match(pool.calls[0].sql, /FROM public\.users WHERE id_user = \$1/);
+  assert.match(pool.calls[0].sql, /FROM public\.users\s+WHERE id_user = \$1/);
 });
 
 test('statistics use PostgreSQL FILTER and normalize counts to numbers', async () => {
