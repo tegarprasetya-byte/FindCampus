@@ -105,8 +105,8 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
           return reply({ success: false, message: messages[result.error] || 'Gagal mengirim pesan.' });
         }
         const row = result.data;
-        const realtimeRow = row.gambar && storage?.publicUrl
-          ? { ...row, gambar: storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar }) }
+        const realtimeRow = row.gambar && storage?.createSignedUrl
+          ? { ...row, gambar: await storage.createSignedUrl({ bucket: 'findcampus-private-chat', key: row.gambar, expiresIn: 180 }) }
           : row;
         io.to(`user_${me}`).to(`user_${row.id_penerima}`).emit('receive_message', realtimeRow);
         io.to(`user_${row.id_penerima}`).emit('notif_baru');

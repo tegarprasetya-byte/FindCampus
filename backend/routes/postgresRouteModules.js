@@ -45,9 +45,9 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
   createMemoryUpload({many,field}),
   createStorageUploadMiddleware({storage,bucket:'findcampus-public-media',prefix})
  ];
- const privateUpload=(prefix,field,many=false,allowPdf=false)=>[
+ const privateUpload=(prefix,field,many=false,allowPdf=false,bucket='findcampus-private-evidence')=>[
   createMemoryUpload({many,field,allowPdf}),
-  createStorageUploadMiddleware({storage,bucket:'findcampus-private-evidence',prefix,allowedMimeTypes:allowPdf?['image/jpeg','image/png','image/webp','image/gif','application/pdf']:['image/jpeg','image/png','image/webp','image/gif']})
+  createStorageUploadMiddleware({storage,bucket,prefix,allowedMimeTypes:allowPdf?['image/jpeg','image/png','image/webp','image/gif','application/pdf']:['image/jpeg','image/png','image/webp','image/gif']})
  ];
 
  const authRoutes=express.Router();
@@ -94,7 +94,7 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  const chatRoutes=express.Router();
  chatRoutes.get('/riwayat/:id_laporan',auth,chat.getRiwayatChat);
  chatRoutes.get('/percakapan',auth,chat.getDaftarPercakapan);
- chatRoutes.post('/gambar',auth,...publicUpload('chat','gambar'),chat.uploadGambar);
+ chatRoutes.post('/gambar',auth,...privateUpload('chat','gambar',false,false,'findcampus-private-chat'),chat.uploadGambar);
  chatRoutes.delete('/gambar',auth,chat.hapusGambar);
 
  const profileRoutes=express.Router();

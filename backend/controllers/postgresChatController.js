@@ -27,7 +27,7 @@ function createPostgresChatController(pool, { storage } = {}) {
         await markIncomingRead(pool, {
           reportId, userId, otherUserId
         });
-        const messages = data.map(row => row.gambar && storage?.publicUrl ? { ...row, gambar: storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar }) } : row);
+        const messages = await Promise.all(data.map(async row => row.gambar && storage?.createSignedUrl ? { ...row, gambar: await storage.createSignedUrl({ bucket: 'findcampus-private-chat', key: row.gambar, expiresIn: 180 }) } : row));
         return res.status(200).json({ success: true, data: messages });
       } catch (error) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil riwayat pesan.' });
@@ -44,7 +44,7 @@ function createPostgresChatController(pool, { storage } = {}) {
           return {
             ...row,
             foto_barang: firstPhoto && storage?.publicUrl ? storage.publicUrl({ bucket: 'findcampus-public-media', key: firstPhoto }) : firstPhoto,
-            gambar_terakhir: row.gambar_terakhir && storage?.publicUrl ? storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar_terakhir }) : row.gambar_terakhir
+            gambar_terakhir: row.gambar_terakhir && storage?.createSignedUrl ? await storage.createSignedUrl({ bucket: 'findcampus-private-chat', key: row.gambar_terakhir, expiresIn: 180 }) : row.gambar_terakhir
           };
         });
         return res.status(200).json({ success: true, data: conversations });
@@ -67,7 +67,7 @@ function createPostgresChatController(pool, { storage } = {}) {
       }
       if(!storage||typeof storage.deleteObject!=='function')return res.status(503).json({success:false,message:'Supabase Storage belum dikonfigurasi.'});
       try{
-        await storage.deleteObject({bucket:'findcampus-public-media',key});
+        await storage.deleteObject({bucket:'findcampus-private-chat',key});
         return res.status(200).json({success:true,message:'Gambar sementara dihapus.'});
       }catch(_){return res.status(500).json({success:false,message:'Gagal menghapus gambar sementara.'});}
     }
