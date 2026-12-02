@@ -60,3 +60,29 @@ test('production startup rejects insecure frontend origins and JSON mail mode',(
   MAIL_MODE:'json'
  }),/FRONTEND_URLS/);
 });
+
+test('production startup rejects non-PostgreSQL database URLs',()=>{
+ const {validateProductionEnvironment}=require('../backend/server.postgres');
+ assert.throws(()=>validateProductionEnvironment({
+  NODE_ENV:'production',
+  SUPABASE_DB_URL:'https://not-a-postgres-database.example',
+  SUPABASE_URL:'https://project.supabase.co',
+  SUPABASE_SERVICE_ROLE_KEY:'server-only-secret',
+  JWT_SECRET:'x'.repeat(40),
+  SMTP_USER:'mailer@example.com',
+  SMTP_PASS:'mailer-secret',
+  FRONTEND_URLS:'https://findcampus.pages.dev'
+ }),/connection string PostgreSQL/);
+});
+
+test('runtime shutdown stops cron jobs, closes Socket.IO and releases the pool',async()=>{
+ const {closePostgresRuntime}=require('../backend/server.postgres');
+ const calls=[];
+ const runtime={
+  cronJobs:{archiver:{stop(){calls.push('archiver');}},reminders:{stop(){calls.push('reminders');}}},
+  pool:{async end(){calls.push('pool');}}
+ };
+ const instance={io:{close(callback){calls.push('socket');callback();}}};
+ await closePostgresRuntime(instance,runtime);
+ assert.deepEqual(calls,['archiver','reminders','socket','pool']);
+});
