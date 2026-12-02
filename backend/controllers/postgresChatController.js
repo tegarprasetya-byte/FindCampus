@@ -4,7 +4,7 @@ const {
   listConversations
 } = require('../repositories/postgresChatRepository');
 
-function createPostgresChatController(pool) {
+function createPostgresChatController(pool, { storage } = {}) {
   if (!pool || typeof pool.query !== 'function') {
     throw new TypeError('PostgreSQL pool wajib diberikan.');
   }
@@ -27,7 +27,8 @@ function createPostgresChatController(pool) {
         await markIncomingRead(pool, {
           reportId, userId, otherUserId
         });
-        return res.status(200).json({ success: true, data });
+        const messages = data.map(row => row.gambar && storage?.publicUrl ? { ...row, gambar: storage.publicUrl({ bucket: 'findcampus-public-media', key: row.gambar }) } : row);
+        return res.status(200).json({ success: true, data: messages });
       } catch (error) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil riwayat pesan.' });
       }
