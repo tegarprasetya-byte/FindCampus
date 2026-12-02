@@ -12,12 +12,14 @@ function createPostgresClaimController(pool, { storage } = {}) {
       const reportId = Number.parseInt(req.body?.id_laporan, 10);
       const evidence = String(req.body?.deskripsi_bukti || '').trim();
       const userId = Number(req.user?.id_user);
-      if (!userId) return res.status(401).json({ success: false, message: 'Tidak terautentikasi.' });
+      const files = req.files || [];
+      const cleanupEvidence = async () => { if (storage?.deleteObject) await Promise.all(files.map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-private-evidence', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
+      if (!userId) { await cleanupEvidence(); return res.status(401).json({ success: false, message: 'Tidak terautentikasi.' }); }
       if (!Number.isInteger(reportId) || reportId < 1 || !evidence) {
+        await cleanupEvidence();
         return res.status(400).json({ success: false, message: 'ID Laporan dan bukti kepemilikan wajib diisi.' });
       }
-      if ((req.files || []).some(file => !file.storageKey)) return res.status(503).json({ success: false, message: 'Penyimpanan bukti klaim belum siap. File belum disimpan ke Storage.' });
-      const cleanupEvidence = async () => { if (storage?.deleteObject) await Promise.all((req.files || []).map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-private-evidence', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
+      if (files.some(file => !file.storageKey)) { await cleanupEvidence(); return res.status(503).json({ success: false, message: 'Penyimpanan bukti klaim belum siap. File belum disimpan ke Storage.' }); }
       try {
         const result = await createClaim(pool, {
           reportId, userId, evidence,
