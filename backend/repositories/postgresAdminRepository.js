@@ -3,12 +3,16 @@ const {hitungSkor,SKOR_MINIMAL}=require('../utils/matcherCore');
 const ACTIVE=['dipublikasikan','proses_klaim'];
 
 async function getDashboard(pool){
- const [view,users,late]=await Promise.all([
+ const [view,users,lateUsers,lateReports,lateClaims]=await Promise.all([
   pool.query('SELECT * FROM public.v_dashboard LIMIT 1'),
   pool.query("SELECT COUNT(*)::integer AS total FROM public.users WHERE role <> 'admin' AND status_verifikasi = 'menunggu'"),
-  pool.query("SELECT COUNT(*)::integer AS total FROM public.users WHERE role <> 'admin' AND status_verifikasi = 'menunggu' AND email_terverifikasi = TRUE AND COALESCE(menunggu_sejak,created_at) < CURRENT_TIMESTAMP - INTERVAL '30 minutes'")
+  pool.query("SELECT COUNT(*)::integer AS total FROM public.users WHERE role <> 'admin' AND status_verifikasi = 'menunggu' AND email_terverifikasi = TRUE AND status_akun='aktif' AND COALESCE(menunggu_sejak,created_at) <= CURRENT_TIMESTAMP - INTERVAL '30 minutes'"),
+  pool.query("SELECT COUNT(*)::integer AS total FROM public.laporan WHERE status='menunggu_verifikasi' AND tanggal_laporan <= CURRENT_TIMESTAMP - INTERVAL '24 hours'"),
+  pool.query("SELECT COUNT(*)::integer AS total FROM public.klaim WHERE status_klaim='menunggu' AND tanggal_klaim <= CURRENT_TIMESTAMP - INTERVAL '24 hours'")
  ]);
- return {...(view.rows[0]||{}),total_user_menunggu:Number(users.rows[0]?.total||0),terlambat:{akun:Number(late.rows[0]?.total||0)},batas_menit:{akun:30,laporan:30,klaim:30}};
+ return {...(view.rows[0]||{}),total_user_menunggu:Number(users.rows[0]?.total||0),
+  terlambat:{akun:Number(lateUsers.rows[0]?.total||0),laporan:Number(lateReports.rows[0]?.total||0),klaim:Number(lateClaims.rows[0]?.total||0)},
+  batas_menit:{akun:30,laporan:1440,klaim:1440}};
 }
 async function listPendingReports(pool,lateAfter=30){
  const r=await pool.query(`SELECT l.id_laporan,l.nama_barang,l.jenis_laporan AS jenis,l.waktu AS waktu_kejadian,l.deskripsi,
@@ -66,7 +70,7 @@ async function listUsers(pool,lateAfter=30){
  FLOOR(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP-COALESCE(menunggu_sejak,created_at)))/60)::integer AS menunggu_menit
  FROM public.users ORDER BY (status_verifikasi='menunggu' AND role<>'admin' AND email_terverifikasi=TRUE) DESC,
  CASE WHEN status_verifikasi='menunggu' AND role<>'admin' AND email_terverifikasi=TRUE THEN COALESCE(menunggu_sejak,created_at) END ASC,id_user DESC`);
- return r.rows.map(row=>{const{menunggu_menit,...rest}=row;const pending=row.status_verifikasi==='menunggu'&&row.tipe!=='admin'&&row.email_terverifikasi;return pending?{...rest,menunggu_menit,terlambat:Number(menunggu_menit)>=lateAfter}:rest;});
+ return r.rows.map(row=>{const{menunggu_menit,email_terverifikasi,...rest}=row;const pending=row.status_verifikasi==='menunggu'&&row.tipe!=='admin'&&row.email_terverifikasi;return pending?{...rest,menunggu_menit,terlambat:Number(menunggu_menit)>=lateAfter}:rest;});
 }
 async function updateUserStatus(pool,{userId,status,actorId}){
  if(!['aktif','nonaktif'].includes(status))return{error:'INVALID_STATUS'};
