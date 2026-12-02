@@ -234,7 +234,6 @@ export default {async fetch(request,env){
    const matches=candidates.map(row=>({...row,skor:similarityScore(base,row)})).filter(row=>Number(row.id_kategori)===Number(base.id_kategori)||row.skor>=55).sort((a,b)=>b.skor-a.skor||b.id_laporan-a.id_laporan).slice(0,4);
    return send({success:true,data:await Promise.all(matches.map(async row=>({...await enrichReport(env,row),skor:row.skor})))});
   }
-  if(path==='/api/laporan/statistik'&&method==='GET')return send({success:true,data:await getStatistics(env)});
   const detailMatch=path.match(/^\/api\/laporan\/detail\/(\d+)$/);
   if(detailMatch&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
