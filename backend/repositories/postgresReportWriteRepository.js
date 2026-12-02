@@ -40,7 +40,7 @@ async function createReport(pool, input) {
         [PUBLIC_STATUSES, oppositeType, input.userId, reportId]
       );
       const matches = candidates.rows
-        .map(candidate => ({ ...candidate, skor: hitungSkor({ ...input, id_kategori: input.categoryId, id_lokasi: input.locationId, jenis_laporan: 'Hilang', waktu: input.occurredAt }, candidate) }))
+        .map(candidate => ({ ...candidate, skor: hitungSkor({ id_kategori: input.categoryId, id_lokasi: input.locationId, nama_barang: input.name, deskripsi: input.description, waktu: input.occurredAt }, candidate) }))
         .filter(candidate => candidate.id_kategori === input.categoryId || candidate.skor >= SKOR_MINIMAL)
         .sort((a,b) => b.skor-a.skor || b.id_laporan-a.id_laporan)
         .slice(0,3);
