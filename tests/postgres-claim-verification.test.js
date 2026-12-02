@@ -17,7 +17,8 @@ test('rejects invalid decisions and missing rejection reason before transaction'
 
 test('accepts one claim, rejects other pending claims, and writes notifications atomically', async()=>{
   const pool=poolFor(async(sql)=>{
-    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.laporan') && sql.includes('FOR UPDATE')) return {rows:[{id_laporan:9,nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu'}]};
     if(sql.includes('SELECT id_klaim, id_user')) return {rows:[{id_klaim:6,id_user:21}]};
     if(sql.includes("SELECT id_user FROM public.users")) return {rows:[{id_user:1}]};
     return {rows:[]};
@@ -39,7 +40,8 @@ test('rejects stale claim and rolls back no business changes', async()=>{
 
 test('rejecting last pending claim republishes report and notifies claimant', async()=>{
   const pool=poolFor(async(sql)=> {
-    if(sql.includes('SELECT k.id_klaim')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu',nama_barang:'Dompet',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.laporan') && sql.includes('FOR UPDATE')) return {rows:[{id_laporan:9,nama_barang:'Dompet',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu'}]};
     if(sql.includes('COUNT(*)::integer')) return {rows:[{jumlah:0}]};
     if(sql.includes("SELECT id_user FROM public.users")) return {rows:[]};
     return {rows:[]};
@@ -49,4 +51,20 @@ test('rejecting last pending claim republishes report and notifies claimant', as
   assert.ok(pool.calls.some(c=>c.sql.includes("status = 'dipublikasikan'")));
   assert.ok(pool.calls.some(c=>c.sql.includes('INSERT INTO public.notifikasi')));
   assert.ok(pool.calls.some(c=>c.sql==='COMMIT'));
+});
+
+test('locks the report before the claim to serialize concurrent reviews safely', async()=>{
+  const pool=poolFor(async(sql)=>{
+    if(sql.includes('FROM public.laporan') && sql.includes('FOR UPDATE')) return {rows:[{id_laporan:9,nama_barang:'Tas',id_pelapor:10,status_laporan:'proses_klaim'}]};
+    if(sql.includes('FROM public.klaim') && sql.includes('FOR UPDATE')) return {rows:[{id_klaim:5,id_laporan:9,id_user:20,status_klaim:'menunggu'}]};
+    if(sql.includes("SELECT id_user FROM public.users")) return {rows:[]};
+    if(sql.includes('SELECT id_klaim, id_user')) return {rows:[]};
+    return {rows:[]};
+  });
+  const result=await verifyClaim(pool,{claimId:5,adminId:1,decision:'diterima'});
+  assert.equal(result.success,true);
+  const reportLock=pool.calls.findIndex(c=>c.sql.includes('FROM public.laporan')&&c.sql.includes('FOR UPDATE'));
+  const claimLock=pool.calls.findIndex(c=>c.sql.includes('FROM public.klaim')&&c.sql.includes('FOR UPDATE'));
+  assert.ok(reportLock>=0);
+  assert.ok(claimLock>reportLock);
 });
