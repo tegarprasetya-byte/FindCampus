@@ -6,10 +6,9 @@ function isManagedPublicMediaKey(key){
  if(typeof key!=='string')return false;
  const parts=key.split('/');
  if(parts.length!==3||!['reports','profiles','profiles-backgrounds'].includes(parts[0]))return false;
- if(!/^(?:\\d+|anonymous)$/.test(parts[1]))return false;
- return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.(?:jpe?g|png|webp|gif)$/i.test(parts[2]);
+ if(!/^(?:\d+|anonymous)$/.test(parts[1]))return false;
+ return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpe?g|png|webp|gif)$/i.test(parts[2]);
 }
-
 function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||process.env.SUPABASE_URL_PUBLIC,serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY,fetchImpl=globalThis.fetch}={}){
  const base=String(supabaseUrl||'').replace(/\/$/,'');
  if(!base||!serviceRoleKey)throw new Error('SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY wajib dikonfigurasi pada environment backend.');
