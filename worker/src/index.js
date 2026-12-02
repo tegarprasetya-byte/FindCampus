@@ -265,6 +265,7 @@ export default {async fetch(request,env){
    return send({success:true,need_otp:true,email:result.email,cooldown:result.cooldown,message:'Kode OTP 6 digit telah dikirim ke '+result.email+'.'},201);
   }
   if(path==='/api/auth/verifikasi-otp'&&method==='POST'){
+   const retry=rateLimit(request,'auth-otp-verify',20,15*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan verifikasi. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim();
    if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Email atau kode OTP tidak valid.'},400);
    const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,otp_hash,otp_expires,otp_percobaan,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
@@ -278,6 +279,7 @@ export default {async fetch(request,env){
    return send({success:true,menunggu_verifikasi:true,message:'Email berhasil diverifikasi. Akun Anda menunggu verifikasi Admin.'});
   }
   if(path==='/api/auth/kirim-ulang-otp'&&method==='POST'){
+   const retry=rateLimit(request,'auth-otp-resend',8,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'};
    if(!validCampusEmail(email))return send(generic);
@@ -289,6 +291,7 @@ export default {async fetch(request,env){
    return send(generic);
   }
   if(path==='/api/auth/lupa-password'&&method==='POST'){
+   const retry=rateLimit(request,'auth-password-reset',5,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    if(!email)return send({success:false,message:'Email wajib diisi.'},400);
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'};
@@ -300,6 +303,7 @@ export default {async fetch(request,env){
    return send(generic);
   }
   if(path==='/api/auth/reset-password'&&method==='POST'){
+   const retry=rateLimit(request,'auth-password-reset-verify',10,15*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan reset password. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase(),code=String(body.kode||'').trim(),password=String(body.password_baru||'');
    if(!validCampusEmail(email)||!/^\\d{6}$/.test(code))return send({success:false,message:'Kode tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.'},400);
    if(password.length<6||password.length>72)return send({success:false,message:'Password baru harus terdiri dari 6 sampai 72 karakter.'},400);
