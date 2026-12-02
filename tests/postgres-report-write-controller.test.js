@@ -47,3 +47,11 @@ test('requires authentication before cancellation', async () => {
   assert.equal(res.code,401);
   assert.equal(called,false);
 });
+
+test('maps handoff confirmation to the PostgreSQL repository',async()=>{
+ const client={async query(sql){if(sql.includes('SELECT id_user, nama_barang'))return{rows:[{id_user:4,nama_barang:'Dompet',status:'siap_diambil',konfirmasi_penemu:false,konfirmasi_pemilik:false}]};if(sql.includes('SELECT id_user FROM public.klaim'))return{rows:[{id_user:8}]};return{rows:[],rowCount:1};},release(){}};
+ const pool={connect:async()=>client};
+ const controller=createPostgresReportWriteController(pool);const res=response();
+ await controller.konfirmasiSerahTerima({user:{id_user:4,nama:'Tegar'},params:{id:'5'}},res);
+ assert.equal(res.code,200);assert.equal(res.body.selesai,false);
+});
