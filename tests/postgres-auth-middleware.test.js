@@ -19,7 +19,7 @@ test('accepts verified active student and attaches current database role', async
   await h.run();
   assert.equal(h.wasNextCalled(), true);
   assert.deepEqual(h.req.user, { id_user: 9, nama: 'A', email: 'a@b.c', tipe: 'mahasiswa' });
-  assert.match(h.calls[0].sql, /FROM public\.users WHERE id_user = \$1/);
+  assert.match(h.calls[0].sql, /FROM public\.users WHERE id_user=\$1/);
   assert.deepEqual(h.calls[0].params, [9]);
 });
 
