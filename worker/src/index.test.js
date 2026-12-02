@@ -354,7 +354,7 @@ test('notifications endpoint accepts the exact path used by the frontend', async
 const authEnv = {
   ...env,
   JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
-  RESEND_API_KEY: 're_test_key',
+  BREVO_API_KEY: 'test_brevo_key',
   EMAIL_FROM: 'FindCampus Test <test@verified.example>'
 };
 async function testOtpHash(email,code){
@@ -377,8 +377,8 @@ test('registration validates, uploads private identity card, creates pending use
     if(target.endsWith('/rest/v1/rpc/findcampus_issue_auth_otp')){
       issued=JSON.parse(init.body);return new Response(JSON.stringify({issued:true,cooldown:60}),{status:200});
     }
-    if(target==='https://api.resend.com/emails'){
-      emailPayload=JSON.parse(init.body);return new Response(JSON.stringify({id:'email_test'}),{status:200});
+    if(target==='https://api.brevo.com/v3/smtp/email'){
+      emailPayload=JSON.parse(init.body);return new Response(JSON.stringify({messageId:'email_test'}),{status:200});
     }
     throw new Error('Unexpected request: '+target);
   };
@@ -390,7 +390,7 @@ test('registration validates, uploads private identity card, creates pending use
     assert.equal(response.status,201);assert.equal(body.need_otp,true);assert.equal(body.email,'uji@students.unila.ac.id');
     assert.equal(uploaded,true);assert.equal(created.email_terverifikasi,false);assert.equal(created.status_verifikasi,'menunggu');
     assert.equal(issued.p_user_id,100);assert.match(issued.p_otp_hash,/^[a-f0-9]{64}$/);
-    assert.equal(emailPayload.to[0],'uji@students.unila.ac.id');assert.match(emailPayload.text,/\d{6}/);
+    assert.equal(emailPayload.to[0].email,'uji@students.unila.ac.id');assert.match(emailPayload.textContent,/\d{6}/);
   }finally{globalThis.fetch=originalFetch;}
 });
 
@@ -416,7 +416,7 @@ test('resend OTP respects database cooldown and does not send a duplicate email'
     const target=String(url);
     if(target.includes('/rest/v1/users?select=')&&target.includes('email=eq.'))return new Response(JSON.stringify([{id_user:102,nama:'Pending',email,role:'mahasiswa',email_terverifikasi:false,status_akun:'aktif'}]),{status:200});
     if(target.endsWith('/rest/v1/rpc/findcampus_issue_auth_otp'))return new Response(JSON.stringify({issued:false,cooldown:37}),{status:200});
-    if(target==='https://api.resend.com/emails'){sends++;return new Response('{}',{status:200});}
+    if(target==='https://api.brevo.com/v3/smtp/email'){sends++;return new Response('{}',{status:200});}
     throw new Error('Unexpected request: '+target);
   };
   try{
@@ -505,7 +505,7 @@ test('registration to OTP to admin approval to login completes with mocked email
   const workerEnv = {
     ...env,
     JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long',
-    RESEND_API_KEY: 're_test_key',
+    BREVO_API_KEY: 'test_brevo_key',
     EMAIL_FROM: 'FindCampus Test <no-reply@example.test>'
   };
   const email = 'e2e-pendaftaran@students.unila.ac.id';
@@ -523,11 +523,11 @@ test('registration to OTP to admin approval to login completes with mocked email
         assert.equal(init.method, 'POST');
         return new Response('{}', { status: 200 });
       }
-      if (target === 'https://api.resend.com/emails') {
+      if (target === 'https://api.brevo.com/v3/smtp/email') {
         const payload = JSON.parse(init.body);
-        assert.equal(payload.to[0], email);
-        deliveredCode = payload.text.match(/(\d{6})/)?.[1] || null;
-        return new Response(JSON.stringify({ id: 'email-e2e' }), { status: 200 });
+        assert.equal(payload.to[0].email, email);
+        deliveredCode = payload.textContent.match(/(\d{6})/)?.[1] || null;
+        return new Response(JSON.stringify({ messageId: 'email-e2e' }), { status: 200 });
       }
       if (target.includes('/rest/v1/users?select=id_user,nama,email,role,email_terverifikasi,status_akun,kartu_identitas&email=eq.' + encodeURIComponent(email))) {
         return new Response(JSON.stringify(user ? [user] : []), { status: 200 });
