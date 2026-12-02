@@ -46,7 +46,8 @@ function createPostgresChatController(pool) {
 
     uploadGambar(req, res) {
       if (!req.file) return res.status(400).json({ success: false, message: 'Pilih gambar terlebih dahulu.' });
-      return res.status(201).json({ success: true, data: { nama_file: req.file.filename } });
+      if (!req.file.storageKey) return res.status(503).json({ success: false, message: 'Penyimpanan gambar chat belum siap. Gambar belum disimpan ke Storage.' });
+      return res.status(201).json({ success: true, data: { nama_file: req.file.storageKey } });
     }
   };
 }
