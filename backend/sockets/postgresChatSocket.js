@@ -11,7 +11,7 @@ function parseCookie(header = '') {
 
 module.exports = function initPostgresChatSocket(io, pool, options = {}) {
   const storage = options.storage;
-  const verify = options.verifyToken || ((token) => {
+  const verify = options.verifyToken || (() => {
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new Error('JWT_SECRET belum dikonfigurasi.');
     return jwt.verify(token, secret);
@@ -56,9 +56,22 @@ module.exports = function initPostgresChatSocket(io, pool, options = {}) {
           [reportId]
         );
         const reportOwner = Number(result.rows[0]?.id_user);
-        if (reportOwner && (reportOwner === me || reportOwner === receiverId)) {
-          io.to(`user_${receiverId}`).emit('typing', { id_laporan: reportId, dari: me });
+        if (!reportOwner) return;
+        if (reportOwner !== receiverId && reportOwner !== me) return;
+        // A report owner may only send typing events to users who already have
+        // a conversation on this report; otherwise any account could be pinged.
+        if (reportOwner === me) {
+          const conversation = await pool.query(
+            `SELECT 1 FROM public.chat
+             WHERE id_laporan = $1
+               AND ((id_pengirim = $2 AND id_penerima = $3)
+                 OR (id_pengirim = $3 AND id_penerima = $2))
+             LIMIT 1`,
+            [reportId, me, receiverId]
+          );
+          if (!conversation.rows.length) return;
         }
+        io.to(`user_${receiverId}`).emit('typing', { id_laporan: reportId, dari: me });
       } catch (_) {
         // Typing indicator is best-effort and must not affect message delivery.
       }
