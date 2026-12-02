@@ -132,3 +132,38 @@ Live Supabase checks show:
 - The backend should use a server-side least-privilege PostgreSQL role where feasible. Never put a database password, service-role key, or secret key in frontend variables.
 
 No Supabase permissions or RLS policies were changed during this review. Before production, decide whether to revoke unnecessary `anon`/`authenticated` grants (given that the current architecture uses a separate Node backend) and test the backend's actual database role. Keep the private identity-card and claim-evidence files inaccessible to public users.
+
+## Full backend source scan
+
+A fresh scan of the migration branch confirms the active backend remains MySQL-coupled in these areas:
+
+- `authController.js`, `profilController.js`, `authMiddleware.js`: legacy `user` table name, `?` placeholders, mysql2 result destructuring; auth also uses MySQL interval and timestamp-difference functions, numeric writes to PostgreSQL boolean columns, `insertId`, and `affectedRows`.
+- `laporanController.js`: MySQL transactions, `FOR UPDATE`, interval expressions, `IN (?)` array expansion, `IF()`, and MySQL result metadata.
+- `klaimController.js`: MySQL transactions, `TIMESTAMPDIFF`, `FIND_IN_SET`, and MySQL result metadata.
+- `adminController.js`: MySQL transactions, `TIMESTAMPDIFF`, `YEARWEEK`, interval expressions, `user` joins, `insertId`, and `affectedRows`.
+- `chatController.js` and `sockets/chatSocket.js`: `user` joins, `IF()`, `?` placeholders, and `insertId`.
+- `notifikasiController.js`: mysql2 result destructuring and integer comparisons against boolean `status_baca`.
+- `antrean.js` and `cronArchiver.js`: MySQL interval syntax and affected-row metadata.
+- `matcher.js`: MySQL `IN (?)` array expansion.
+- `notify.js`: MySQL `user` table and mysql2 connection/query contract.
+- `masterController.js` is mostly portable SQL, but still expects mysql2's `[rows]` result contract.
+- `backend/config/db.js` still creates the MySQL pool; the root `package.json` still declares `mysql2` and does not yet declare `pg`.
+
+### Storage migration status
+
+A metadata-only query against `storage.buckets` returned no buckets. No physical uploads were migrated from the MySQL environment; the SQL import only brought across filename values. Before enabling uploads on the new host, create separate storage handling for public report/profile imagery and private identity-card / claim-evidence documents. Private files must not be put in a public bucket or copied into deployment artifacts. No bucket or storage policy was created in this pass.
+
+### Conversion sequence / release gates
+
+1. Add a pinned `pg` dependency and synchronized lockfile; create a separate PostgreSQL pool module without replacing the MySQL pool yet.
+2. Build and test a small PostgreSQL repository/query layer; explicitly handle `rows`, `rowCount`, `RETURNING`, boolean values, placeholders, and checked-out-client transactions.
+3. Convert and test authentication + middleware, preserving OTP cooldown, expiry, one-time reset, attempt limit, bcrypt upgrade, role checks, and JWT semantics.
+4. Convert profile + master data; move file metadata to durable object storage before removing local-disk assumptions.
+5. Convert reports and claims together, preserving row locks and transactional state changes.
+6. Convert chat REST + Socket.IO, then notifications.
+7. Convert admin, matcher, reminder queue, and archive cron.
+8. Add automated tests for each route and workflow; test against a non-production Supabase branch or isolated test database.
+9. Only after all call sites are converted and tests pass, switch the active pool and remove `mysql2` in a separate commit.
+10. Deploy backend to Render and frontend to Cloudflare Pages only after environment variables, CORS, cookie domain behavior, upload storage, health checks, and Socket.IO have been verified.
+
+No application source files or active database connections were switched during this audit. This avoids a partial migration that would break features still expecting mysql2.
