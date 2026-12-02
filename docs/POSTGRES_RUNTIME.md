@@ -23,6 +23,8 @@ Required:
 - `SMTP_USER` and `SMTP_PASS` in production, for OTP delivery
 - `FRONTEND_URLS`: comma-separated exact Cloudflare Pages/custom-domain origins allowed by CORS
 
+The API accepts the explicit `Authorization: Bearer <token>` header before falling back to the HTTP-only cookie. This keeps API requests working when browsers restrict cross-site cookies and prevents an old cookie from overriding a newer bearer token. Production cookies use `SameSite=None; Secure`; credentialed CORS is restricted to the exact origins listed in `FRONTEND_URLS`. Include the production Cloudflare Pages origin and any custom frontend domain, without trailing paths.
+
 Optional:
 - `SMTP_HOST` (defaults to `smtp.gmail.com`)
 - `SMTP_PORT` (defaults to `587`; port 465 enables TLS)
