@@ -105,7 +105,7 @@ test('JWT from login authenticates the protected profile endpoint', async () => 
         status_verifikasi: 'terverifikasi'
       }]), { status: 200 });
     }
-    if (target.includes('status_akun&id_user=eq.23')) {
+    if (target.includes('status_verifikasi&id_user=eq.23')) {
       return new Response(JSON.stringify([{
         id_user: 23, nama: 'Profil Uji', email: 'profil@unila.ac.id',
         role: 'mahasiswa', no_hp: null, foto_profil: null,
