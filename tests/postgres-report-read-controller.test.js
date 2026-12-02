@@ -73,3 +73,18 @@ test('requires report id for similar report suggestions', async () => {
   await controller.getSaranMirip({ query: {} }, response);
   assert.equal(response.code, 400);
 });
+
+test('hides similar-report suggestions for a private report from unrelated users', async () => {
+  let candidateQueryCalled = false;
+  const controller = createPostgresReportReadController(poolWith(async (sql) => {
+    if (sql.includes('SELECT id_laporan, id_user, id_kategori')) {
+      return { rows: [{ id_laporan: 9, id_user: 2, status: 'menunggu_verifikasi', jenis_laporan: 'Hilang' }] };
+    }
+    candidateQueryCalled = true;
+    return { rows: [] };
+  }));
+  const response = res();
+  await controller.getSaranMirip({ query: { id_laporan: '9' }, user: { id_user: 7, tipe: 'mahasiswa' } }, response);
+  assert.equal(response.code, 404);
+  assert.equal(candidateQueryCalled, false);
+});
