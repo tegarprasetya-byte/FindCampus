@@ -7,7 +7,7 @@ function createOtpSender({nodemailerLib=nodemailerDefault,env=process.env,logger
   if(env.MAIL_MODE==='json')transporter=nodemailerLib.createTransport({jsonTransport:true});
   else if(env.SMTP_USER&&env.SMTP_PASS){
    const port=Number(env.SMTP_PORT||587);
-   transporter=nodemailerLib.createTransport({host:env.SMTP_HOST||'smtp.gmail.com',port,secure:port===465,auth:{user:env.SMTP_USER,pass:env.SMTP_PASS}});
+   transporter=nodemailerLib.createTransport({host:env.SMTP_HOST||'smtp.gmail.com',port,secure:port===465,auth:{user:env.SMTP_USER,pass:env.SMTP_PASS},requireTLS:port!==465,tls:{minVersion:'TLSv1.2'}});
   }else transporter=null;
   return transporter;
  }
