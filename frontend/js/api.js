@@ -14,7 +14,7 @@ async function apiFetch(endpoint, options = {}) {
   }
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(`${API_ORIGIN}/api${endpoint}`, { ...options, headers });
+  const response = await fetch(`${API_ORIGIN}/api${endpoint}`, { ...options, headers, credentials: 'include' });
 
   let data = {};
   try { data = await response.json(); } catch (e) { /* respons bukan JSON */ }
