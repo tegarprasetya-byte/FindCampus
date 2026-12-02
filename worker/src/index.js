@@ -353,6 +353,28 @@ export default {async fetch(request,env){
    ]);
    return send({success:true,data:{total_user_menunggu:users,total_laporan_menunggu:reports,total_klaim_menunggu:claims,terlambat:{akun:lateUsers,laporan:lateReports,klaim:lateClaims},batas_menit:{akun:30,laporan:1440,klaim:1440}}});
   }
+  if(path==='/api/admin/grafik'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const start=new Date();start.setDate(start.getDate()-56);
+   const [reports,statusRows]=await Promise.all([rows(env,'laporan?select=tanggal_laporan,jenis_laporan&tanggal_laporan=gte.'+encodeURIComponent(start.toISOString())+'&order=tanggal_laporan.asc&limit=2000'),rows(env,'laporan?select=status&limit=2000')]);
+   const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;},fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+   const first=monday(new Date()),weeks=[];for(let i=7;i>=0;i--){const d=new Date(first);d.setDate(first.getDate()-i*7);weeks.push({awal:fmt(d),hilang:0,temuan:0});}
+   for(const row of reports){const slot=weeks.find(w=>w.awal===fmt(monday(new Date(row.tanggal_laporan))));if(slot)slot[row.jenis_laporan==='Hilang'?'hilang':'temuan']++;}
+   const counts={};for(const row of statusRows)counts[row.status]=(counts[row.status]||0)+1;
+   return send({success:true,data:{minggu:weeks,status:Object.entries(counts).map(([status,total])=>({status,total}))}});
+  }
+  if(path==='/api/admin/export-laporan'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
+   const all=await rows(env,'laporan?select=*&order=tanggal_laporan.asc&limit=5000');
+   const month=url.searchParams.get('bulan'),kind=(url.searchParams.get('jenis')||'').toLowerCase();
+   let data=all;
+   if(month){if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))return send({success:false,message:'Format bulan harus YYYY-MM.'},400);data=data.filter(x=>String(x.tanggal_laporan||'').startsWith(month));}
+   if(kind){const wanted={hilang:'Hilang',temuan:'Ditemukan',ditemukan:'Ditemukan'}[kind];if(!wanted)return send({success:false,message:'Jenis harus Hilang atau Ditemukan.'},400);data=data.filter(x=>x.jenis_laporan===wanted);}
+   const cell=value=>{let text=value===null||value===undefined?'':String(value);if(/^[=+\\-@\\t\\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
+   const lines=[['ID Laporan','Jenis','Nama Barang','Lokasi','Detail Lokasi','Waktu Kejadian','Status','Tanggal Laporan','Pelapor'].map(cell).join(',')];
+   for(const row of data){const [location,owner]=await Promise.all([rows(env,'lokasi?select=nama_lokasi&id_lokasi=eq.'+row.id_lokasi+'&limit=1'),rows(env,'users?select=nama&id_user=eq.'+row.id_user+'&limit=1')]);lines.push([row.id_laporan,row.jenis_laporan,row.nama_barang,location[0]?.nama_lokasi,row.detail_lokasi,row.waktu,row.status,row.tanggal_laporan,owner[0]?.nama].map(cell).join(','));}
+   return new Response('\\uFEFF'+lines.join('\\r\\n')+'\\r\\n',{status:200,headers:{...HEADERS,...corsHeaders,'content-type':'text/csv; charset=utf-8','content-disposition':'attachment; filename="rekap-findcampus.csv"'}});
+  }
   if(path==='/api/admin/laporan/menunggu'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);if(user.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
    const reports=await rows(env,"laporan?select=*&status=eq.menunggu_verifikasi&order=id_laporan.asc");
