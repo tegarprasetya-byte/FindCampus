@@ -12,10 +12,18 @@ async function createPostgresRuntime({pool:providedPool,storage,sendOtp,io,cron,
  const storageClient=storage||createSupabaseStorageClient();
  if(ensureBuckets)await ensureFindCampusBuckets(storageClient);
  const routes=createPostgresRouteModules({pool,storage:storageClient,sendOtp:sendOtp||createOtpSender(),getJwtSecret});
- let socket=null;
- if(io)socket=initPostgresChatSocket(io,pool,{storage:storageClient,verifyToken:token=>require('jsonwebtoken').verify(token,getJwtSecret())});
+ const verifyToken=token=>require('jsonwebtoken').verify(token,getJwtSecret());
+ let socketAttached=false;
+ function attachSocket(socketServer){
+  if(!socketServer)throw new TypeError('Socket.IO server wajib diberikan.');
+  if(socketAttached)return false;
+  initPostgresChatSocket(socketServer,pool,{storage:storageClient,verifyToken});
+  socketAttached=true;
+  return true;
+ }
+ if(io)attachSocket(io);
  const cronJobs=initPostgresCron(pool,cron,logger);
- return {pool,storage:storageClient,routes,socket,cronJobs};
+ return {pool,storage:storageClient,routes,socketAttached,attachSocket,cronJobs};
 }
 function mountPostgresRuntime(app,runtime){
  if(!app||typeof app.use!=='function'||!runtime?.routes)throw new TypeError('Express app dan runtime PostgreSQL wajib diberikan.');
