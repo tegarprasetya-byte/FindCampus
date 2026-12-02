@@ -95,7 +95,7 @@ function createPostgresClaimController(pool, { storage } = {}) {
         const result = await verifyClaim(pool, { claimId, adminId, decision, rejectionReason: reason });
         const errors = {
           NOT_FOUND: [404, 'Klaim tidak ditemukan.'],
-          ALREADY_REVIEWED: [400, 'Klaim ini sudah diverifikasi sebelumnya.']
+          ALREADY_REVIEWED: [400, 'Klaim ini sudah diverifikasi sebelumnya.'],\n          REPORT_NOT_ACTIVE: [400, 'Laporan tidak lagi menerima klaim.']
         };
         if (result.error) {
           const [code, message] = errors[result.error] || [400, 'Klaim tidak dapat diverifikasi.'];
