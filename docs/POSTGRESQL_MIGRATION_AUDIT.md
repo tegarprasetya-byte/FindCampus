@@ -109,3 +109,13 @@ The audit is intentionally not switching `backend/config/db.js` yet. Middleware,
 ## Read-only verification SQL
 
 Run `database/postgres/verify_migration.sql` in the Supabase SQL Editor to inspect imported row counts, foreign-key orphan counts, and selected identity sequence maxima. It is read-only. Expected orphan counts are zero; row counts should match the known import snapshot unless the dataset has intentionally changed since import.
+
+## Live Supabase verification (2026-12-02)
+
+The read-only checks were executed against project `uqrvgjfdkaatqsuajqoo`:
+
+- Row counts match the imported snapshot: users 5, kategori 9, lokasi 14, laporan 17, verifikasi 17, klaim 1, notifikasi 74, chat 8, laporan_abuse 1.
+- All ten checked foreign-key orphan counts returned zero.
+- Checked identity sequences are aligned with the current maximum IDs: users 9/9, laporan 20/20, chat 24/24, klaim 2/2 (sequence last_value / table max ID).
+
+These checks confirm the imported rows and the checked relationships are consistent at the time of inspection. They do not prove that application controllers, authentication flows, file storage, or realtime features are PostgreSQL-ready.
