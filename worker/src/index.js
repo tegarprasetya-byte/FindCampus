@@ -137,14 +137,21 @@ const UNILA_EMAIL_SUFFIXES=['@unila.ac.id','@students.unila.ac.id','@staff.unila
 function validCampusEmail(email){return UNILA_EMAIL_SUFFIXES.some(suffix=>email.endsWith(suffix));}
 function constantTimeEqual(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 async function otpDigest(email,code,secret){const data=new TextEncoder().encode(String(code)+':'+email+':'+secret);const digest=await crypto.subtle.digest('SHA-256',data);return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function parseEmailSender(value){
+ const raw=String(value||'').trim(),match=raw.match(/^(.*?)\\s*<([^<>]+)>$/);
+ const email=(match?match[2]:raw).trim();
+ const name=(match?.[1]||'FindCampus').trim().replace(/^["']|["']$/g,'')||'FindCampus';
+ return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)?{name,email}:null;
+}
 async function sendOtpEmail(env,email,nama,code,purpose){
- if(!env.RESEND_API_KEY||!env.EMAIL_FROM)throw Object.assign(new Error('Pengiriman email OTP belum dikonfigurasi di Cloudflare.'),{status:503});
+ const sender=parseEmailSender(env.EMAIL_FROM);
+ if(!env.BREVO_API_KEY||!sender)throw Object.assign(new Error('Pengiriman email OTP belum dikonfigurasi di Cloudflare.'),{status:503});
  const reset=purpose==='reset';
  const subject=reset?'Kode reset password FindCampus':'Kode verifikasi FindCampus';
  const intro=reset?'Gunakan kode berikut untuk mengatur ulang password akun Anda:':'Gunakan kode berikut untuk memverifikasi email kampus Anda:';
  const safeName=String(nama||'Pengguna').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const html='<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden"><div style="background:#013056;color:#fff;padding:20px 24px;font-size:20px;font-weight:bold">FindCampus</div><div style="padding:24px;color:#1e293b"><p>Halo <b>'+safeName+'</b>,</p><p>'+intro+'</p><div style="font-size:34px;font-weight:bold;letter-spacing:10px;text-align:center;background:#F2F7FD;border-radius:12px;padding:16px;color:#013056">'+code+'</div><p style="font-size:13px;color:#64748b">Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.</p><p style="font-size:13px;color:#64748b">'+(reset?'Jika Anda tidak meminta reset password, abaikan email ini.':'Jika Anda tidak mendaftar, abaikan email ini.')+'</p></div></div>';
- const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{authorization:'Bearer '+env.RESEND_API_KEY,'content-type':'application/json'},body:JSON.stringify({from:env.EMAIL_FROM,to:[email],subject,text:'Halo '+nama+'. '+subject+': '+code+'. Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.',html})});
+ const response=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':env.BREVO_API_KEY,'accept':'application/json','content-type':'application/json'},body:JSON.stringify({sender,to:[{email,name:String(nama||'Pengguna')}],subject,textContent:'Halo '+nama+'. '+subject+': '+code+'. Kode berlaku 10 menit. Jangan berikan kode ini kepada siapa pun.',htmlContent:html})});
  if(!response.ok)throw Object.assign(new Error('Gagal mengirim email OTP melalui penyedia email.'),{status:502});
  return response.json().catch(()=>({}));
 }
@@ -262,7 +269,7 @@ export default {async fetch(request,env){
   if(path==='/api/auth/daftar'&&method==='POST'){
    const retry=rateLimit(request,'register',5,60*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan pendaftaran. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    if(!env.JWT_SECRET||env.JWT_SECRET.length<32)return send({success:false,message:'Layanan autentikasi belum dikonfigurasi.'},503);
-   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pendaftaran sementara belum tersedia karena layanan email OTP belum dikonfigurasi.'},503);
+   if(!env.BREVO_API_KEY||!parseEmailSender(env.EMAIL_FROM))return send({success:false,message:'Pendaftaran sementara belum tersedia karena layanan email OTP belum dikonfigurasi.'},503);
    const result=await registrationForm(request,env);
    return send({success:true,need_otp:true,email:result.email,cooldown:result.cooldown,message:'Kode OTP 6 digit telah dikirim ke '+result.email+'.'},201);
   }
@@ -282,7 +289,7 @@ export default {async fetch(request,env){
   }
   if(path==='/api/auth/kirim-ulang-otp'&&method==='POST'){
    const retry=rateLimit(request,'auth-otp-resend',8,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'});
-   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pengiriman OTP sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
+   if(!env.BREVO_API_KEY||!parseEmailSender(env.EMAIL_FROM))return send({success:false,message:'Pengiriman OTP sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'};
    if(!validCampusEmail(email))return send(generic);
@@ -295,7 +302,7 @@ export default {async fetch(request,env){
   }
   if(path==='/api/auth/lupa-password'&&method==='POST'){
    const retry=rateLimit(request,'auth-password-reset',5,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'});
-   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pemulihan password sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
+   if(!env.BREVO_API_KEY||!parseEmailSender(env.EMAIL_FROM))return send({success:false,message:'Pemulihan password sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    if(!email)return send({success:false,message:'Email wajib diisi.'},400);
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'};
