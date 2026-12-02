@@ -167,6 +167,7 @@ async function registrationForm(request,env){
  if(!(file instanceof File)||!validImage(file,false))throw Object.assign(new Error('Unggah foto kartu identitas JPG, PNG, WEBP, atau GIF maksimal 5MB.'),{status:400});
  const existing=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun,kartu_identitas&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
  if(existing&&(existing.email_terverifikasi||existing.role==='admin'))throw Object.assign(new Error('Email sudah terdaftar. Silakan masuk dengan email dan password Anda.'),{status:409});
+ if(existing&&existing.status_akun!=='aktif')throw Object.assign(new Error('Akun dinonaktifkan. Silakan hubungi Admin kampus.'),{status:403});
  const key=fileKey('identity',existing?.id_user||'pending',file);
  await storageUpload(env,'findcampus-private-evidence',key,file);
  let persisted=false;
@@ -174,7 +175,7 @@ async function registrationForm(request,env){
   const passwordHash=await bcrypt.hash(password,10);
   let user;
   if(existing){
-   await db(env,'users?id_user=eq.'+existing.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({nama,password:passwordHash,role,kartu_identitas:key,status_verifikasi:'menunggu',status_akun:'aktif'})});
+   await db(env,'users?id_user=eq.'+existing.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({nama,password:passwordHash,role,kartu_identitas:key,status_verifikasi:'menunggu'})});
    user={id_user:existing.id_user,nama,email,role};
   }else{
    const created=await rows(env,'users',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({nama,email,password:passwordHash,role,kartu_identitas:key,email_terverifikasi:false,status_verifikasi:'menunggu',status_akun:'aktif'})});
