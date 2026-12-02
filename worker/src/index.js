@@ -117,6 +117,7 @@ function fileKey(prefix,userId,file){
  return prefix+'/'+userId+'/'+crypto.randomUUID()+'.'+ext;
 }
 async function uploadFormFiles(request,env,field,bucket,prefix,userId,maxFiles=3,allowPdf=false){
+ const length=Number(request.headers.get('content-length')||0);if(length>16*1024*1024)throw Object.assign(new Error('Total ukuran upload maksimal 16MB.'),{status:413});
  const form=await request.formData(),files=form.getAll(field).filter(x=>x instanceof File&&x.size>0);
  if(files.length>maxFiles)throw Object.assign(new Error('Maksimal '+maxFiles+' file.'),{status:400});
  const keys=[];
