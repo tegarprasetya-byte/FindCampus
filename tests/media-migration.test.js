@@ -14,3 +14,13 @@ test('does not partially rewrite a report when one photo is missing',async()=>{
  assert.ok(result.missing.some(x=>x.file==='missing.jpg'));
  assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE public.laporan SET foto')));
 });
+
+test('keeps a missing private identity-card reference unchanged',async()=>{
+ const root=await fixture(),pool=fakePool();
+ const original=pool.connect;
+ pool.connect=async()=>{const client=await original();const query=client.query.bind(client);client.query=async(sql,params)=>sql.startsWith('SELECT id_user')?{rows:[{id_user:3,foto_profil:null,latar_profil:null,kartu_identitas:'1794309151984-174257347.jpg'}]}:query(sql,params);return client;};
+ const result=await runMediaMigration({pool,sourceRoot:root,storageUrl:'https://example.supabase.co',serviceKey:'test',apply:true,fetchImpl:async()=>({ok:true,status:200,text:async()=>''})});
+ assert.ok(result.missing.some(x=>x.category==='identityCards'&&x.id===3));
+ assert.ok(!pool.calls.some(x=>x.sql.startsWith('UPDATE public.users SET kartu_identitas')));
+ assert.ok(pool.calls.some(x=>x.sql==='COMMIT'));
+});
