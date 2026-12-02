@@ -17,6 +17,7 @@ function createPostgresClaimController(pool, { storage } = {}) {
         return res.status(400).json({ success: false, message: 'ID Laporan dan bukti kepemilikan wajib diisi.' });
       }
       if ((req.files || []).some(file => !file.storageKey)) return res.status(503).json({ success: false, message: 'Penyimpanan bukti klaim belum siap. File belum disimpan ke Storage.' });
+      const cleanupEvidence = async () => { if (storage?.deleteObject) await Promise.all((req.files || []).map(file => file.storageKey ? storage.deleteObject({ bucket: 'findcampus-private-evidence', key: file.storageKey }).catch(() => {}) : Promise.resolve())); };
       try {
         const result = await createClaim(pool, {
           reportId, userId, evidence,
@@ -30,11 +31,13 @@ function createPostgresClaimController(pool, { storage } = {}) {
           DUPLICATE_PENDING: [400, 'Anda sudah mengajukan klaim untuk barang ini dan masih menunggu verifikasi.']
         };
         if (result.error) {
+          await cleanupEvidence();
           const [code, message] = errors[result.error] || [400, 'Pengajuan klaim tidak dapat diproses.'];
           return res.status(code).json({ success: false, message });
         }
         return res.status(201).json({ success: true, message: 'Pengajuan klaim berhasil dikirim. Menunggu verifikasi Admin.' });
       } catch (_) {
+        await cleanupEvidence();
         return res.status(500).json({ success: false, message: 'Gagal mengajukan klaim.' });
       }
     },
