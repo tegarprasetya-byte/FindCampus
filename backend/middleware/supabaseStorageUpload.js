@@ -35,8 +35,10 @@ function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||proc
    return request('/storage/v1/object/'+encodeURIComponent(bucket),{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({prefixes:[key]})});
   },
   async createSignedUrl({bucket,key,expiresIn=300}){
+   if(typeof key!=='string'||key.startsWith('/')||key.includes('\\')||key.split('/').some(part=>!part||part==='.'||part==='..'))throw new TypeError('Object key tidak valid.');
+   const safeExpiry=Math.max(30,Math.min(600,Number(expiresIn)||300));
    const objectPath=key.split('/').map(encodeURIComponent).join('/');
-   const result=await request('/storage/v1/object/sign/'+encodeURIComponent(bucket)+'/'+objectPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn})});
+   const result=await request('/storage/v1/object/sign/'+encodeURIComponent(bucket)+'/'+objectPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expiresIn:safeExpiry})});
    const signed=result.signedURL||result.signedUrl;
    if(!signed)throw new Error('Supabase Storage tidak mengembalikan signed URL.');
    return signed.startsWith('http')?signed:(base+'/storage/v1'+(signed.startsWith('/')?signed:'/'+signed));
@@ -48,6 +50,15 @@ function createSupabaseStorageClient({supabaseUrl=process.env.SUPABASE_URL||proc
  };
 }
 
+function hasValidFileSignature(buffer,mime){
+ if(!Buffer.isBuffer(buffer)||buffer.length<4)return false;
+ if(mime==='image/jpeg')return buffer[0]===0xff&&buffer[1]===0xd8&&buffer[2]===0xff;
+ if(mime==='image/png')return buffer.subarray(0,8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+ if(mime==='image/gif')return ['GIF87a','GIF89a'].includes(buffer.subarray(0,6).toString('ascii'));
+ if(mime==='image/webp')return buffer.length>=12&&buffer.subarray(0,4).toString('ascii')==='RIFF'&&buffer.subarray(8,12).toString('ascii')==='WEBP';
+ if(mime==='application/pdf')return buffer.subarray(0,5).toString('ascii')==='%PDF-';
+ return false;
+}
 function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*1024,allowedMimeTypes=['image/jpeg','image/png','image/webp','image/gif']}={}){
  if(!storage||typeof storage.uploadBuffer!=='function')throw new TypeError('Storage client wajib diberikan.');
  if(!bucket||!prefix)throw new TypeError('Bucket dan prefix wajib diberikan.');
@@ -60,7 +71,8 @@ function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*10
     const buffer=Buffer.isBuffer(file.buffer)?file.buffer:await fs.readFile(file.path);
     if(buffer.length>maxBytes)throw Object.assign(new Error('Ukuran file melebihi batas 5 MB.'),{status:413});
     const extension=path.extname(file.originalname||file.filename||'').toLowerCase();
-    if(!/^\.(jpe?g|png|webp|gif|pdf)$/.test(extension)||!allowedMimeTypes.includes(file.mimetype))throw Object.assign(new Error('Format file tidak didukung.'),{status:400});
+    const expectedMime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.gif':'image/gif','.pdf':'application/pdf'}[extension];
+    if(!expectedMime||!allowedMimeTypes.includes(file.mimetype)||file.mimetype!==expectedMime||!hasValidFileSignature(buffer,expectedMime))throw Object.assign(new Error('Format atau isi file tidak valid.'),{status:400});
     const userId=Number(req.user?.id_user)||0;
     const key=prefix+'/'+(userId||'anonymous')+'/'+crypto.randomUUID()+extension;
     await storage.uploadBuffer({bucket,key,buffer,contentType:file.mimetype||'application/octet-stream',upsert:false});
@@ -79,5 +91,6 @@ function createStorageUploadMiddleware({storage,bucket,prefix,maxBytes=5*1024*10
 async function ensureFindCampusBuckets(storage){
  await storage.ensureBucket({id:'findcampus-public-media',public:true,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});
  await storage.ensureBucket({id:'findcampus-private-evidence',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif','application/pdf']});
+ await storage.ensureBucket({id:'findcampus-private-chat',public:false,fileSizeLimit:5242880,allowedMimeTypes:['image/jpeg','image/png','image/webp','image/gif']});
 }
-module.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets};
+module.exports={createSupabaseStorageClient,createStorageUploadMiddleware,ensureFindCampusBuckets,hasValidFileSignature};
