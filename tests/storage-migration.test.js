@@ -16,9 +16,9 @@ test('identity and claim evidence bucket is private', () => {
   assert.match(sql, /'application\/pdf'/);
 });
 
-test('both buckets enforce the existing 5 MiB per-file limit', () => {
+test('all buckets enforce the existing 5 MiB per-file limit', () => {
   const limits = [...sql.matchAll(/5242880/g)];
-  assert.equal(limits.length, 2);
+  assert.equal(limits.length, 3);
 });
 
 test('migration does not add browser write policies for storage objects', () => {
@@ -28,6 +28,6 @@ test('migration does not add browser write policies for storage objects', () => 
 
 test('bucket setup is repeatable and wrapped in a transaction', () => {
   assert.match(sql, /\bBEGIN;/);
-  assert.equal((sql.match(/ON CONFLICT \(id\) DO UPDATE/g) || []).length, 2);
+  assert.equal((sql.match(/ON CONFLICT \(id\) DO UPDATE/g) || []).length, 3);
   assert.match(sql, /\bCOMMIT;/);
 });

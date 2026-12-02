@@ -68,3 +68,14 @@ test('rejects deleting another user chat image',async()=>{
  assert.equal(res.code,400);
  assert.equal(deleted.length,0);
 });
+
+test('returns chat images as short-lived private signed URLs',async()=>{
+ const pool={async query(sql){return sql.includes('SELECT c.id_chat')?{rows:[{id_chat:1,gambar:'chat/7/photo.png'}]}:{rows:[],rowCount:0};}};
+ const signed=[];
+ const controller=createPostgresChatController(pool,{storage:{createSignedUrl:async args=>{signed.push(args);return 'https://storage.example/signed';}}});
+ const res=response();
+ await controller.getRiwayatChat({params:{id_laporan:'5'},query:{dengan:'8'},user:{id_user:7}},res);
+ assert.equal(res.code,200);
+ assert.equal(res.body.data[0].gambar,'https://storage.example/signed');
+ assert.deepEqual(signed,[{bucket:'findcampus-private-chat',key:'chat/7/photo.png',expiresIn:180}]);
+});
