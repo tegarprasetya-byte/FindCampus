@@ -29,7 +29,7 @@ function cors(origin,env){
 async function db(env,path,init={}){
  const key=env.SUPABASE_SERVICE_ROLE_KEY;
  if(!key)throw new Error('DB_NOT_CONFIGURED');
- const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...init,headers:{apikey:key,accept:'application/json',...(init.headers||{})}});
+ const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...init,headers:{apikey:key,authorization:'Bearer '+key,accept:'application/json',...(init.headers||{})}});
  if(!response.ok){const error=new Error('DB_REQUEST_FAILED');error.status=response.status;error.body=await response.text().catch(()=> '');try{const detail=JSON.parse(error.body);if(detail&&typeof detail.message==='string')error.message=detail.message;error.code=detail?.code||null;}catch{}throw error;}
  return response;
 }
@@ -38,13 +38,13 @@ async function atomicTransition(env,action,payload){
  return rows(env,'rpc/findcampus_atomic_transition',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({p_action:action,p_payload:payload})});
 }
 async function storageUpload(env,bucket,key,file){
- const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,'content-type':file.type||'application/octet-stream','x-upsert':'false'},body:file.stream()});
+ const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket+'/'+key.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY,'content-type':file.type||'application/octet-stream','x-upsert':'false'},body:file.stream()});
  if(!response.ok)throw new Error('STORAGE_UPLOAD_FAILED');
  return key;
 }
 async function storageDelete(env,bucket,keys){
  if(!keys.length)return;
- const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket,{method:'DELETE',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:JSON.stringify({prefixes:keys})});
+ const response=await fetch(SUPABASE_URL+'/storage/v1/object/'+bucket,{method:'DELETE',headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,authorization:'Bearer '+env.SUPABASE_SERVICE_ROLE_KEY,'content-type':'application/json'},body:JSON.stringify({prefixes:keys})});
  if(!response.ok)throw new Error('STORAGE_DELETE_FAILED');
 }
 async function signedUrl(env,bucket,key,expiresIn=180){
