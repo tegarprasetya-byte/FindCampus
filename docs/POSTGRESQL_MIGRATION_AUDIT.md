@@ -86,3 +86,26 @@ This controller also remains MySQL-specific:
 ### Decision
 
 Do not switch the shared database module to PostgreSQL yet. Other controllers, sockets, and scheduled jobs still use MySQL syntax and mysql2 result semantics. A global switch at this point would break unrelated features. Convert and test the application in isolated stages, then switch the shared runtime only after all database call sites are ready.
+
+## Remaining backend call-site audit
+
+The following modules were also checked on the migration branch and are still coupled to mysql2/MySQL behavior:
+
+- `backend/middleware/authMiddleware.js`: reads the `user` table using `?` and expects mysql2's `[rows]` response.
+- `backend/sockets/chatSocket.js`: reads/writes `user`, uses `?`, reads `insertId`, and compares unread status to numeric zero. Socket authentication already requires a configured `JWT_SECRET`.
+- `backend/controllers/notifikasiController.js`: uses `?`, numeric writes/comparisons for boolean `status_baca`, and mysql2 result destructuring.
+- `backend/controllers/klaimController.js`: uses MySQL transaction methods, `TIMESTAMPDIFF`, `FIND_IN_SET`, `user` joins, `?`, and MySQL affected-row/result conventions.
+- `backend/controllers/laporanController.js`: uses MySQL transactions, `FOR UPDATE`, interval syntax, `LIKE` query construction, array binding via `IN (?)`, `IF()`, numeric writes to boolean confirmation fields, and `insertId`.
+- `backend/controllers/adminController.js`: uses MySQL date functions including `TIMESTAMPDIFF` and `YEARWEEK`, `user` table references, `?`, boolean expressions, and affected-row/insert-ID conventions.
+- `backend/utils/notify.js`: queries `user` and uses mysql2-style parameter binding.
+- `backend/utils/matcher.js`: relies on MySQL array expansion for `IN (?)`; PostgreSQL needs explicit placeholders or `= ANY($1::text[])`.
+- `backend/utils/antrean.js`: dynamically builds table/time predicates and uses MySQL interval placeholders.
+- `backend/utils/cronArchiver.js`: uses MySQL interval syntax and affected-row result shape.
+- `backend/controllers/chatController.js`: joins the MySQL `user` table and uses mysql2 result destructuring.
+- `backend/config/db.js`: still creates the active MySQL pool.
+
+The audit is intentionally not switching `backend/config/db.js` yet. Middleware, sockets, notifications, claims, reports, admin tools, matching, queue reminders, and archiving all depend on the same MySQL pool. Switching that one module before converting all call sites would break the application broadly.
+
+## Read-only verification SQL
+
+Run `database/postgres/verify_migration.sql` in the Supabase SQL Editor to inspect imported row counts, foreign-key orphan counts, and selected identity sequence maxima. It is read-only. Expected orphan counts are zero; row counts should match the known import snapshot unless the dataset has intentionally changed since import.
