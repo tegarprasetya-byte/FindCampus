@@ -262,6 +262,7 @@ export default {async fetch(request,env){
   if(path==='/api/auth/daftar'&&method==='POST'){
    const retry=rateLimit(request,'register',5,60*60*1000);if(retry)return send({success:false,message:'Terlalu banyak percobaan pendaftaran. Coba lagi nanti.'},429,{'retry-after':String(retry)});
    if(!env.JWT_SECRET||env.JWT_SECRET.length<32)return send({success:false,message:'Layanan autentikasi belum dikonfigurasi.'},503);
+   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pendaftaran sementara belum tersedia karena layanan email OTP belum dikonfigurasi.'},503);
    const result=await registrationForm(request,env);
    return send({success:true,need_otp:true,email:result.email,cooldown:result.cooldown,message:'Kode OTP 6 digit telah dikirim ke '+result.email+'.'},201);
   }
@@ -281,6 +282,7 @@ export default {async fetch(request,env){
   }
   if(path==='/api/auth/kirim-ulang-otp'&&method==='POST'){
    const retry=rateLimit(request,'auth-otp-resend',8,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'});
+   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pengiriman OTP sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP baru telah dikirim.'};
    if(!validCampusEmail(email))return send(generic);
@@ -293,6 +295,7 @@ export default {async fetch(request,env){
   }
   if(path==='/api/auth/lupa-password'&&method==='POST'){
    const retry=rateLimit(request,'auth-password-reset',5,15*60*1000);if(retry)return send({success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'});
+   if(!env.RESEND_API_KEY||!env.EMAIL_FROM)return send({success:false,message:'Pemulihan password sementara belum tersedia karena layanan email belum dikonfigurasi.'},503);
    const body=await request.json().catch(()=>({})),email=String(body.email||'').trim().toLowerCase();
    if(!email)return send({success:false,message:'Email wajib diisi.'},400);
    const generic={success:true,cooldown:OTP_COOLDOWN_SECONDS,message:'Jika email terdaftar, kode OTP reset password telah dikirim.'};
