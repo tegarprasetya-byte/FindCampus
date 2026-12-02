@@ -122,7 +122,7 @@ function createPostgresReportReadController(pool) {
           .filter((candidate) => Number(candidate.id_kategori) === Number(base.id_kategori) || candidate.skor >= SKOR_MINIMAL)
           .sort((a, b) => b.skor - a.skor || b.id_laporan - a.id_laporan)
           .slice(0, 4)
-          .map(({ id_user, id_kategori, id_lokasi, deskripsi, skor, ...candidate }) => withFoto(candidate));
+          .map(({ id_user, id_kategori, id_lokasi, deskripsi, ...candidate }) => withFoto(candidate));
         return res.status(200).json({ success: true, data });
       } catch (_) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil saran laporan.' });
