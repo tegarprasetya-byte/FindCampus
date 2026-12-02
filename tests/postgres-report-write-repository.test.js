@@ -72,3 +72,15 @@ test('marks own active lost report found and creates notifications', async () =>
   assert.deepEqual(result, { found: true });
   assert.equal(pool.calls.filter(x => x.sql.includes('INSERT INTO public.notifikasi')).length, 2);
 });
+
+test('stores multiple Storage photo keys as comma-separated text',async()=>{
+ const pool=fakePool(sql=>{
+  if(sql.includes('SELECT id_user, nama FROM public.users'))return{rowCount:1,rows:[{id_user:3,nama:'Tegar'}]};
+  if(sql.includes('COUNT(*)'))return{rowCount:1,rows:[{total:0}]};
+  if(sql.includes('INSERT INTO public.laporan'))return{rowCount:1,rows:[{id_laporan:51}]};
+  return{rowCount:1,rows:[]};
+ });
+ await createReport(pool,{userId:3,categoryId:1,locationId:2,type:'Ditemukan',name:'Tas',description:'Biru',photos:['reports/3/a.png','reports/3/b.png'],occurredAt:'2026-12-01T10:00:00Z'});
+ const insert=pool.calls.find(x=>x.sql.includes('INSERT INTO public.laporan'));
+ assert.equal(insert.values[7],'reports/3/a.png,reports/3/b.png');
+});
