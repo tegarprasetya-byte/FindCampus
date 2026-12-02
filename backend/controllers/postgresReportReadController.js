@@ -10,8 +10,8 @@ const {
 const { hitungSkor, SKOR_MINIMAL } = require('../utils/matcherCore');
 
 const splitFoto = (foto) => (foto ? foto.split(',').filter(Boolean) : []);
-const withFoto = (row) => {
-  const fotos = splitFoto(row.foto);
+const withFoto = (row, storage) => {
+  const fotos = splitFoto(row.foto).map(key => storage?.publicUrl ? storage.publicUrl({ bucket: 'findcampus-public-media', key }) : key);
   const { foto, ...rest } = row;
   return {
     ...rest,
@@ -21,7 +21,7 @@ const withFoto = (row) => {
   };
 };
 
-function createPostgresReportReadController(pool) {
+function createPostgresReportReadController(pool, { storage } = {}) {
   if (!pool || typeof pool.query !== 'function') {
     throw new TypeError('PostgreSQL pool wajib diberikan.');
   }
@@ -30,7 +30,7 @@ function createPostgresReportReadController(pool) {
     async getLaporanPublik(req, res) {
       try {
         const data = await getPublicReports(pool, req.query || {});
-        return res.status(200).json({ success: true, data: data.map(withFoto) });
+        return res.status(200).json({ success: true, data: data.map(row => withFoto(row, storage)) });
       } catch (_) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil daftar laporan.' });
       }
@@ -44,7 +44,7 @@ function createPostgresReportReadController(pool) {
         const row = await getReportById(pool, reportId);
         if (!row) return res.status(404).json({ success: false, message: 'Laporan tidak ditemukan.' });
 
-        const item = withFoto(row);
+        const item = withFoto(row, storage);
         const isOwner = Number(item.id_user) === userId;
         const isAdmin = req.user?.role === 'admin' || req.user?.tipe === 'admin';
         const claim = await getLatestClaimForUser(pool, reportId, userId);
@@ -73,7 +73,7 @@ function createPostgresReportReadController(pool) {
       if (!userId) return res.status(401).json({ success: false, message: 'Tidak terautentikasi.' });
       try {
         const data = await getOwnReports(pool, userId);
-        return res.status(200).json({ success: true, data: data.map(withFoto) });
+        return res.status(200).json({ success: true, data: data.map(row => withFoto(row, storage)) });
       } catch (_) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil riwayat laporan Anda.' });
       }
@@ -122,7 +122,7 @@ function createPostgresReportReadController(pool) {
           .filter((candidate) => Number(candidate.id_kategori) === Number(base.id_kategori) || candidate.skor >= SKOR_MINIMAL)
           .sort((a, b) => b.skor - a.skor || b.id_laporan - a.id_laporan)
           .slice(0, 4)
-          .map(({ id_user, id_kategori, id_lokasi, deskripsi, ...candidate }) => withFoto(candidate));
+          .map(({ id_user, id_kategori, id_lokasi, deskripsi, ...candidate }) => withFoto(candidate, storage));
         return res.status(200).json({ success: true, data });
       } catch (_) {
         return res.status(500).json({ success: false, message: 'Gagal mengambil saran laporan.' });
