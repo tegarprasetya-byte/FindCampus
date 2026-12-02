@@ -67,3 +67,7 @@ node scripts/migrate-media-to-supabase.js --source="D:\\path\\to\\extracted\\fin
 ```
 
 When the dry-run report is correct and the three backend environment variables are supplied directly to the process (not loaded from a file), run the same command with `--apply`. The missing identity card for user ID 3 must be recovered separately; the script leaves that database reference unchanged rather than silently deleting it. All other currently referenced media filenames are present in the supplied archive. The script also includes chat-image migration.
+
+## Deployment gate status (2026-12-02)
+
+The Render workspace currently has no PostgreSQL API service. An attempt to create `findcampus-api` in the Singapore region on the selected migration branch was rejected by Render with HTTP 402 because payment information is required. No Render service was created and no deployment was started. Once billing is enabled for the Render workspace, create the service with auto-deploy disabled, then configure the secret variables above. Do not deploy the service until the media migration and end-to-end verification are complete.
