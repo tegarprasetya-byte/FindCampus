@@ -30,7 +30,7 @@ async function db(env,path,init={}){
  const key=env.SUPABASE_SERVICE_ROLE_KEY;
  if(!key)throw new Error('DB_NOT_CONFIGURED');
  const response=await fetch(SUPABASE_URL+'/rest/v1/'+path,{...init,headers:{apikey:key,accept:'application/json',...(init.headers||{})}});
- if(!response.ok){const error=new Error('DB_REQUEST_FAILED');error.status=response.status;error.body=await response.text().catch(()=> '');throw error;}
+ if(!response.ok){const error=new Error('DB_REQUEST_FAILED');error.status=response.status;error.body=await response.text().catch(()=> '');try{const detail=JSON.parse(error.body);if(detail&&typeof detail.message==='string')error.message=detail.message;error.code=detail?.code||null;}catch{}throw error;}
  return response;
 }
 async function rows(env,path,init){return (await db(env,path,init)).json();}
