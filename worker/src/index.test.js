@@ -92,3 +92,60 @@ test('login rejects an incorrect password', async () => {
     assert.equal(response.status, 401);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('JWT from login authenticates the protected profile endpoint', async () => {
+  const originalFetch = globalThis.fetch;
+  const hash = await bcrypt.hash('profile-test-password', 4);
+  globalThis.fetch = async url => {
+    const target = String(url);
+    if (target.includes('password,role')) {
+      return new Response(JSON.stringify([{
+        id_user: 23, nama: 'Profil Uji', email: 'profil@unila.ac.id', password: hash,
+        role: 'mahasiswa', status_akun: 'aktif', email_terverifikasi: true,
+        status_verifikasi: 'terverifikasi'
+      }]), { status: 200 });
+    }
+    if (target.includes('status_akun&id_user=eq.23')) {
+      return new Response(JSON.stringify([{
+        id_user: 23, nama: 'Profil Uji', email: 'profil@unila.ac.id',
+        role: 'mahasiswa', no_hp: null, foto_profil: null,
+        status_verifikasi: 'terverifikasi', status_akun: 'aktif'
+      }]), { status: 200 });
+    }
+    throw new Error('Unexpected test request: ' + target);
+  };
+  try {
+    const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+    const login = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'profil@unila.ac.id', password: 'profile-test-password' })
+    }), workerEnv);
+    const { token } = await login.json();
+    const profile = await worker.fetch(new Request('https://worker.test/api/auth/me', {
+      headers: { Authorization: 'Bearer ' + token }
+    }), workerEnv);
+    const body = await profile.json();
+    assert.equal(profile.status, 200);
+    assert.equal(body.data.id_user, 23);
+    assert.equal(body.data.tipe, 'mahasiswa');
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('login blocks accounts awaiting identity verification', async () => {
+  const originalFetch = globalThis.fetch;
+  const hash = await bcrypt.hash('pending-password', 4);
+  globalThis.fetch = async () => new Response(JSON.stringify([{
+    id_user: 24, nama: 'Pending', email: 'pending@unila.ac.id', password: hash,
+    role: 'mahasiswa', status_akun: 'aktif', email_terverifikasi: true,
+    status_verifikasi: 'menunggu'
+  }]), { status: 200 });
+  try {
+    const response = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'pending@unila.ac.id', password: 'pending-password' })
+    }), { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' });
+    const body = await response.json();
+    assert.equal(response.status, 403);
+    assert.equal(body.code, 'MENUNGGU_VERIFIKASI');
+  } finally { globalThis.fetch = originalFetch; }
+});
