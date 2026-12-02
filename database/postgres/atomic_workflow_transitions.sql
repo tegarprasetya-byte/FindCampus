@@ -76,7 +76,7 @@ begin
     v_actor := nullif(p_payload->>'id_admin','')::integer;
     v_decision := p_payload->>'keputusan';
     v_reason := btrim(coalesce(p_payload->>'alasan_tolak',''));
-    if v_id is null or v_actor is null or v_decision not in ('diterima','ditolak')
+    if v_id is null or v_actor is null or v_decision is null or v_decision not in ('diterima','ditolak')
        or (v_decision='ditolak' and v_reason='') then
       raise exception using errcode = '22023', message = 'Keputusan klaim tidak valid.';
     end if;
@@ -140,7 +140,7 @@ begin
     v_actor := nullif(p_payload->>'id_admin','')::integer;
     v_decision := p_payload->>'tindakan';
     v_reason := btrim(coalesce(p_payload->>'alasan_tolak',''));
-    if v_id is null or v_actor is null or v_decision not in ('setujui','tolak')
+    if v_id is null or v_actor is null or v_decision is null or v_decision not in ('setujui','tolak')
        or (v_decision='tolak' and v_reason='') then
       raise exception using errcode = '22023', message = 'Tindakan verifikasi tidak valid.';
     end if;
