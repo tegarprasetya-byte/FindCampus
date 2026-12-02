@@ -71,7 +71,7 @@ let galeri = [];
 let galeriIdx = 0;
 
 function setupGallery(files) {
-  galeri = files.map((f) => `/uploads/${encodeURIComponent(f)}`);
+  galeri = files.map((f) => /^https?:\/\//i.test(f) ? f : `/uploads/${encodeURIComponent(f)}`);
   galeriIdx = 0;
   const thumbs = document.getElementById('thumbContainer');
   if (galeri.length === 0) return;
@@ -240,7 +240,7 @@ async function konfirmasiSerahTerima(btn) {
 function miniCard(s) {
   return `
       <div class="saran-item" onclick="location.href='detail.html?id=${s.id_laporan}'">
-        <div class="img">${s.foto_utama ? `<img src="/uploads/${encodeURIComponent(s.foto_utama)}" alt="" onerror="this.outerHTML='Tidak Ada Foto'">` : 'Tidak Ada Foto'}</div>
+        <div class="img">${s.foto_utama ? `<img src="${/^https?:\/\//i.test(s.foto_utama) ? s.foto_utama : `/uploads/${encodeURIComponent(s.foto_utama)}`}" alt="" onerror="this.outerHTML='Tidak Ada Foto'">` : 'Tidak Ada Foto'}</div>
         <strong>${escapeHtml(s.nama_barang)}</strong>
         <div style="color:var(--text-muted); margin-top:2px;">${escapeHtml(s.nama_lokasi)}</div>
       </div>`;
