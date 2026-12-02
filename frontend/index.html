@@ -2,155 +2,390 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FindCampus - Masuk</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FindCampus - Beranda</title>
+  <meta name="description" content="FindCampus mempertemukan pemilik dan penemu barang di lingkungan Unila lewat laporan, klaim yang diverifikasi Admin, dan chat langsung.">
+  <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("lp-anim");</script>
   <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/landing.css">
 </head>
-<body>
-  <div class="login-page">
+<body class="lp-home">
+  <div class="lp-pt" aria-hidden="true"><div class="lp-pt-brand"><img src="img/logo-icon-sm.jpg" width="52" height="52" alt=""><span><b>Find</b>Campus</span></div></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-idcard" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.8-2 3-2s2.4.4 3 2M15 10h3M15 14h3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.3A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-fileplus" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M12 12v6M9 15h6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-match" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></symbol>
+    <symbol id="i-arr-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arr-l" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 48 48"><path d="M24 3v42M3 24h42M9 9l30 30M39 9L9 39"/></symbol>
+  </svg>
 
-    <!-- PANEL KIRI (navy) -->
-    <section class="login-left">
-      <div class="login-logo"><span class="brand-mark lg"><img src="img/logo-icon.jpg" alt="" width="42" height="42"></span><span class="brand-text"><b>Find</b>Campus</span></div>
+  <header class="lp-nav"><div class="lp-wrap lp-nav-in">
+    <a href="#beranda" class="brand-logo" aria-label="FindCampus"><span class="brand-mark"><img src="img/logo-icon-sm.jpg" alt="" width="36" height="36"></span><span class="brand-text"><b>Find</b>Campus</span></a>
+    <nav class="lp-links" id="lpLinks" aria-label="Navigasi bagian halaman">
+      <a href="#fitur">Fitur</a><a href="#tentang">Tentang</a><a href="#alur">Alur</a><a href="#faq">Tanya Jawab</a>
+    </nav>
+    <div class="lp-actions">
+      <a class="lp-btn dark sm" href="masuk.html">Masuk</a>
+      <button type="button" class="lp-burger" id="lpBurger" aria-label="Buka menu" aria-expanded="false" aria-controls="lpLinks"><i></i><i></i><i></i></button>
+    </div>
+  </div></header>
 
-      <div class="login-hero">
-        <h1>Laporkan dan temukan barang di lingkungan Kampus</h1>
-        <p>Masuk dengan identitas mahasiswa atau dosen Anda.</p>
-      </div>
+  <main>
+    <!-- ===== HERO ===== -->
+    <section class="lp-hero" id="beranda">
+      <div class="lp-wrap lp-hero-grid">
+        <div class="lp-hero-text">
+          <svg class="lp-spark sp-title" aria-hidden="true"><use href="#i-spark"/></svg>
+          <h1>Barang hilang di kampus? Laporkan, lalu temukan kembali.</h1>
+          <p>FindCampus mempertemukan pemilik dan penemu barang di lingkungan Unila lewat laporan terverifikasi dan chat langsung.</p>
+          <div class="lp-hero-actions">
+            <a class="lp-btn dark" href="beranda.html?buat=1">Buat Laporan</a>
+            <a class="lp-ghost" href="beranda.html"><span class="lp-circ"><svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></span>Lihat Daftar Laporan</a>
+          </div>
+        </div>
 
-      <div class="login-idcard" aria-hidden="true">
-        <b>KARTU TANDA</b>
-        <div class="idcard-body">
-          <div class="idcard-photo"></div>
-          <div class="idcard-lines"><i></i><i></i></div>
+        <div class="lp-caps" aria-hidden="true">
+          <svg class="lp-spark sp-a"><use href="#i-spark"/></svg>
+          <svg class="lp-spark sp-b"><use href="#i-spark"/></svg>
+          <svg class="lp-curve" viewBox="0 0 320 220" preserveAspectRatio="none"><path d="M6 196C40 70 190 14 314 96"/></svg>
+
+          <div class="cap c1" data-parallax="64">
+            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
+              <defs><linearGradient id="gC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E8A90"/><stop offset="1" stop-color="#0B3B47"/></linearGradient></defs>
+              <rect width="160" height="400" fill="url(#gC1)"/>
+              <circle cx="124" cy="86" r="48" fill="#fff" opacity=".08"/><circle cx="26" cy="334" r="64" fill="#fff" opacity=".06"/>
+              <ellipse cx="80" cy="262" rx="54" ry="8" fill="#000" opacity=".2"/>
+              <rect x="28" y="168" width="104" height="82" rx="16" fill="#F2A365"/>
+              <path d="M28 190h104" stroke="#D9803F" stroke-width="3"/>
+              <rect x="88" y="198" width="52" height="32" rx="11" fill="#FBD5B0"/>
+              <circle cx="106" cy="214" r="5.5" fill="#0F4C5C"/>
+              <path d="M40 168c0-12 10-20 22-20h30" fill="none" stroke="#F2A365" stroke-width="7" stroke-linecap="round" opacity=".55"/>
+            </svg>
+            <img class="lp-photo" src="img/foto-hero-1.jpg" alt="" width="640" height="1066">
+          </div>
+          <div class="cap c2" data-parallax="-48">
+            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
+              <defs><linearGradient id="gC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7F3F1"/><stop offset="1" stop-color="#BCDCDC"/></linearGradient></defs>
+              <rect width="160" height="400" fill="url(#gC2)"/>
+              <circle cx="40" cy="92" r="50" fill="#fff" opacity=".5"/>
+              <ellipse cx="80" cy="268" rx="58" ry="8" fill="#0F4C5C" opacity=".12"/>
+              <g transform="translate(80 196) rotate(-8)">
+                <rect x="-60" y="-40" width="120" height="80" rx="12" fill="#fff"/>
+                <path d="M-60 -28a12 12 0 0 1 12-12h96a12 12 0 0 1 12 12v8h-120z" fill="#0F4C5C"/>
+                <circle cx="-34" cy="2" r="8" fill="#BCDCDC"/><path d="M-48 30a14 14 0 0 1 28 0z" fill="#BCDCDC"/>
+                <rect x="-12" y="-6" width="56" height="6" rx="3" fill="#D3DEDF"/><rect x="-12" y="8" width="40" height="6" rx="3" fill="#D3DEDF"/><rect x="-12" y="22" width="26" height="6" rx="3" fill="#F2A365"/>
+              </g>
+              <g transform="translate(116 276)"><circle r="21" fill="#fff" fill-opacity=".55" stroke="#0F4C5C" stroke-width="7"/><path d="M15 15l22 22" stroke="#0F4C5C" stroke-width="8" stroke-linecap="round"/></g>
+            </svg>
+            <img class="lp-photo" src="img/foto-hero-2.jpg" alt="" width="640" height="1066">
+          </div>
+          <div class="cap c3" data-parallax="86">
+            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
+              <defs><linearGradient id="gC3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE9D8"/><stop offset="1" stop-color="#F6C49C"/></linearGradient></defs>
+              <rect width="160" height="400" fill="url(#gC3)"/>
+              <circle cx="128" cy="320" r="56" fill="#fff" opacity=".35"/>
+              <ellipse cx="80" cy="282" rx="40" ry="7" fill="#0F4C5C" opacity=".12"/>
+              <g transform="translate(80 196) rotate(32)">
+                <circle cx="0" cy="-62" r="26" fill="none" stroke="#0F4C5C" stroke-width="12"/>
+                <rect x="-6" y="-36" width="12" height="104" rx="6" fill="#0F4C5C"/>
+                <rect x="6" y="36" width="22" height="9" rx="4.5" fill="#0F4C5C"/><rect x="6" y="54" width="15" height="9" rx="4.5" fill="#0F4C5C"/>
+              </g>
+              <rect x="42" y="228" width="34" height="46" rx="9" fill="#F97316" transform="rotate(-10 59 251)"/>
+              <circle cx="59" cy="240" r="4" fill="#FDE9D8"/>
+            </svg>
+            <img class="lp-photo" src="img/foto-hero-3.jpg" alt="" width="640" height="1066">
+          </div>
+
+          <div class="lp-float">
+            <span class="th"><svg class="ico"><use href="#i-bag"/></svg></span>
+            <div><b>Dompet Cokelat</b><span>Gedung L1C, hari ini</span></div>
+            <span class="badge badge-proses">Diproses</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- PANEL KANAN: form masuk -->
-    <section class="login-right">
-      <div class="login-form-wrap">
-        <h2 class="login-title">MASUK</h2>
-        <p class="login-sub">Masuk dengan email dan password akun Anda</p>
-
-        <form id="formLogin" novalidate style="margin-top: 26px;">
-          <label class="login-label" for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" class="login-input" autocomplete="email">
-
-          <label class="login-label" for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" class="login-input" autocomplete="current-password">
-          <div class="login-forgot"><button type="button" class="link-like" id="openLupa">Lupa password?</button></div>
-
-          <div class="login-msg" id="loginMessage" role="alert"></div>
-
-          <button type="submit" class="login-btn" id="btnLogin">MASUK</button>
-        </form>
-
-        <div class="login-divider"><span>atau</span></div>
-
-        <div class="login-alt">
-          <button type="button" class="alt-btn" id="openDaftar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-            Daftar Akun
-          </button>
-          <button type="button" class="alt-btn" id="openAdmin">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-            Masuk sebagai Admin
-          </button>
+    <!-- ===== STRIP LOKASI ===== -->
+    <section class="lp-strip-sec" aria-label="Lokasi di kampus">
+      <div class="lp-wrap">
+        <div class="lp-strip" role="group" aria-label="Lokasi kampus yang bisa dipilih saat membuat laporan: FT, FMIPA, FP, FK, FH, FEB, FISIP, FKIP, Perpustakaan Pusat, Rektorat, GSG, Embung, Student Center, dan Masjid Al-Wasii">
+          <p class="lp-strip-cap">Pilih lokasi di seluruh kampus</p>
+          <div class="lp-marq" aria-hidden="true"><div class="lp-track">
+            <span>FT</span><span>FMIPA</span><span>FP</span><span>FK</span><span>FH</span><span>FEB</span><span>FISIP</span><span>FKIP</span><span>Perpustakaan Pusat</span><span>Rektorat</span><span>GSG</span><span>Embung</span><span>Student Center</span><span>Masjid Al-Wasii</span>
+            <span class="dup">FT</span><span class="dup">FMIPA</span><span class="dup">FP</span><span class="dup">FK</span><span class="dup">FH</span><span class="dup">FEB</span><span class="dup">FISIP</span><span class="dup">FKIP</span><span class="dup">Perpustakaan Pusat</span><span class="dup">Rektorat</span><span class="dup">GSG</span><span class="dup">Embung</span><span class="dup">Student Center</span><span class="dup">Masjid Al-Wasii</span>
+          </div></div>
         </div>
-        <p class="login-hint">Belum punya akun? Pilih <b>Daftar Akun</b> dan lengkapi data beserta kartu identitas Anda.</p>
       </div>
     </section>
-  </div>
 
-  <!-- ===== POPUP: DAFTAR AKUN ===== -->
-  <div class="lp-overlay" id="modalDaftar" aria-hidden="true">
-    <div class="lp-modal" role="dialog" aria-labelledby="daftarTitle">
-      <button type="button" class="lp-close" data-close aria-label="Tutup">×</button>
-      <h3 class="lp-title" id="daftarTitle">Daftar Akun</h3>
-      <p class="login-sub" id="daftarSub">Pilih peran Anda lalu verifikasi dengan kartu identitas</p>
-
-      <!-- langkah 2: masukkan kode OTP -->
-      <div class="daftar-otp" id="daftarOtp" style="display:none;">
-        <div class="wait-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
-        <h3 class="lp-title" style="text-align:center;">Verifikasi Email</h3>
-        <p class="wait-text">Kami mengirim kode 6 digit ke<br><b id="otpEmailText"></b></p>
-        <form id="formOtp" novalidate>
-          <input type="text" id="otpInput" aria-label="Kode OTP 6 digit" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
-          <div class="login-msg" id="otpMessage" role="alert"></div>
-          <button type="submit" class="login-btn" id="btnOtp">VERIFIKASI</button>
-        </form>
-        <div class="otp-actions">
-          <button type="button" class="link-like" id="btnKirimUlang" disabled>Kirim ulang kode</button>
-          <span>•</span>
-          <button type="button" class="link-like" id="btnGantiEmail">Ganti email</button>
+    <!-- ===== FITUR (kartu geser) ===== -->
+    <section class="lp-sec" id="fitur"><div class="lp-wrap">
+      <div class="lp-sechead">
+        <div>
+          <p class="lp-eyebrow">Layanan</p>
+          <h2 class="lp-h2 dash">Yang kamu dapat di FindCampus</h2>
+          <p class="lp-sub">Dua fitur utama untuk menemukan barang, dua pendukung untuk menjaga prosesnya rapi.</p>
         </div>
-        <p class="wait-sub">Kode berlaku 10 menit. Cek juga folder spam bila belum masuk.</p>
+        <div class="lp-arrows">
+          <button type="button" class="lp-arr" id="carPrev" aria-label="Fitur sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-arr-l"/></svg></button>
+          <button type="button" class="lp-arr dark" id="carNext" aria-label="Fitur berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></button>
+        </div>
+      </div>
+      <div class="lp-car" id="lpCar" tabindex="0" role="region" aria-label="Daftar fitur FindCampus">
+        <article class="lp-svc">
+          <div class="lp-art"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect x="36" y="30" width="248" height="42" rx="21" class="f-w"/><circle cx="64" cy="51" r="8" class="s-ink" stroke-width="3"/><path d="M70 57l8 8" class="s-ink" stroke-width="3" stroke-linecap="round"/><rect x="92" y="47" width="96" height="8" rx="4" class="f-soft"/>
+            <rect x="36" y="88" width="62" height="26" rx="13" class="f-ink"/><rect x="106" y="88" width="72" height="26" rx="13" class="f-w"/><rect x="186" y="88" width="62" height="26" rx="13" class="f-w"/>
+            <rect x="36" y="130" width="248" height="46" rx="14" class="f-w"/><rect x="48" y="140" width="26" height="26" rx="8" class="f-or"/><rect x="84" y="144" width="100" height="7" rx="3.5" class="f-ink" opacity=".75"/><rect x="84" y="158" width="68" height="6" rx="3" class="f-soft"/><rect x="228" y="145" width="44" height="16" rx="8" class="f-pink"/>
+          </svg></div>
+          <h3>Pencarian dan filter</h3>
+          <p>Cari berdasarkan nama barang, kategori, lokasi, dan jenis laporan (hilang atau temuan).</p>
+        </article>
+        <article class="lp-svc">
+          <div class="lp-art m2"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect x="30" y="30" width="156" height="52" rx="18" class="f-w"/><rect x="46" y="46" width="104" height="7" rx="3.5" class="f-soft"/><rect x="46" y="60" width="70" height="7" rx="3.5" class="f-soft"/>
+            <rect x="136" y="96" width="154" height="52" rx="18" class="f-ink"/><rect x="152" y="112" width="106" height="7" rx="3.5" fill="#fff" opacity=".85"/><rect x="152" y="126" width="66" height="7" rx="3.5" fill="#fff" opacity=".5"/>
+            <rect x="30" y="158" width="76" height="30" rx="15" class="f-w"/><circle cx="52" cy="173" r="4" class="f-or"/><circle cx="67" cy="173" r="4" class="f-ink" opacity=".5"/><circle cx="82" cy="173" r="4" class="f-ink" opacity=".25"/>
+          </svg></div>
+          <h3>Chat real-time</h3>
+          <p>Ngobrol dengan pelapor langsung di FindCampus, lengkap dengan kirim gambar dan indikator mengetik.</p>
+        </article>
+        <article class="lp-svc">
+          <div class="lp-art m3"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g transform="translate(116 20) scale(4.2)" class="bell" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></g>
+            <circle cx="196" cy="40" r="12" class="f-or"/>
+            <rect x="60" y="128" width="200" height="22" rx="11" class="f-w"/><circle cx="75" cy="139" r="4.5" class="f-or"/><rect x="88" y="135" width="96" height="7" rx="3.5" class="f-soft"/>
+            <rect x="60" y="156" width="200" height="22" rx="11" class="f-w"/><circle cx="75" cy="167" r="4.5" class="f-ink"/><rect x="88" y="163" width="72" height="7" rx="3.5" class="f-soft"/>
+          </svg></div>
+          <h3>Notifikasi dan status</h3>
+          <p>Ikon lonceng memberi kabar di tiap langkah, dan timeline status menunjukkan proses klaim.</p>
+        </article>
+        <article class="lp-svc">
+          <div class="lp-art m4"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <g transform="translate(92 24) scale(5.2)" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><rect x="3" y="4" width="18" height="4" rx="1" class="box"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8" class="box"/><path d="M10 12h4" class="s-ink"/></g>
+            <circle cx="222" cy="124" r="28" class="f-or"/><path d="M222 108v16l10 7" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="64" y="156" width="58" height="22" rx="11" class="f-w"/><rect x="130" y="156" width="58" height="22" rx="11" class="f-w"/><rect x="196" y="156" width="58" height="22" rx="11" class="f-ink"/>
+          </svg></div>
+          <h3>Arsip otomatis 3 bulan</h3>
+          <p>Laporan lama diarsipkan otomatis supaya daftar tetap segar dan relevan.</p>
+        </article>
+      </div>
+    </div></section>
+
+    <!-- ===== TENTANG + STATISTIK ===== -->
+    <section class="lp-sec lp-about" id="tentang"><div class="lp-wrap lp-about-grid">
+      <div class="lp-abt-art" aria-hidden="true">
+        <svg class="lp-spark sp-c"><use href="#i-spark"/></svg>
+        <div class="cap a1" data-parallax="48">
+          <svg viewBox="0 0 180 320" preserveAspectRatio="xMidYMid slice">
+            <defs><linearGradient id="gAbA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7F3F1"/><stop offset="1" stop-color="#C7E3E2"/></linearGradient></defs>
+            <rect width="180" height="320" fill="url(#gAbA)"/>
+            <rect x="18" y="54" width="144" height="62" rx="14" fill="#fff"/><rect x="30" y="66" width="38" height="38" rx="10" fill="#F2A365"/><rect x="78" y="70" width="64" height="7" rx="3.5" fill="#0F4C5C" opacity=".8"/><rect x="78" y="84" width="46" height="6" rx="3" fill="#0F4C5C" opacity=".2"/><rect x="78" y="96" width="36" height="12" rx="6" fill="#FBCFE8"/>
+            <rect x="18" y="130" width="144" height="62" rx="14" fill="#fff"/><rect x="30" y="142" width="38" height="38" rx="10" fill="#0F4C5C"/><rect x="78" y="146" width="56" height="7" rx="3.5" fill="#0F4C5C" opacity=".8"/><rect x="78" y="160" width="40" height="6" rx="3" fill="#0F4C5C" opacity=".2"/><rect x="78" y="172" width="36" height="12" rx="6" fill="#BBF7D0"/>
+            <rect x="18" y="206" width="144" height="62" rx="14" fill="#fff"/><rect x="30" y="218" width="38" height="38" rx="10" fill="#1E8A90"/><rect x="78" y="222" width="60" height="7" rx="3.5" fill="#0F4C5C" opacity=".8"/><rect x="78" y="236" width="44" height="6" rx="3" fill="#0F4C5C" opacity=".2"/><rect x="78" y="248" width="36" height="12" rx="6" fill="#FDE68A"/>
+          </svg>
+          <img class="lp-photo" src="img/foto-tentang-1.jpg" alt="" width="640" height="1066" loading="lazy">
+        </div>
+        <div class="cap a2" data-parallax="-56">
+          <svg viewBox="0 0 180 320" preserveAspectRatio="xMidYMid slice">
+            <rect width="180" height="320" fill="#0F4C5C"/>
+            <circle cx="150" cy="60" r="56" fill="#fff" opacity=".06"/>
+            <path d="M52 76V256" stroke="#fff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/><path d="M52 76V196" stroke="#F2A365" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="52" cy="76" r="10" fill="#F2A365"/><circle cx="52" cy="136" r="10" fill="#F2A365"/><circle cx="52" cy="196" r="10" fill="#F2A365"/><circle cx="52" cy="256" r="10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+            <rect x="78" y="70" width="62" height="7" rx="3.5" fill="#fff" opacity=".9"/><rect x="78" y="82" width="40" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+            <rect x="78" y="130" width="54" height="7" rx="3.5" fill="#fff" opacity=".9"/><rect x="78" y="142" width="44" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+            <rect x="78" y="190" width="58" height="7" rx="3.5" fill="#fff" opacity=".9"/><rect x="78" y="202" width="36" height="5" rx="2.5" fill="#fff" opacity=".35"/>
+            <rect x="78" y="250" width="50" height="7" rx="3.5" fill="#fff" opacity=".45"/>
+          </svg>
+          <img class="lp-photo" src="img/foto-tentang-2.jpg" alt="" width="640" height="1066" loading="lazy">
+        </div>
+        <div class="lp-float2">
+          <p>Status laporan</p>
+          <div class="row"><span class="ok"><svg class="ico"><use href="#i-check"/></svg></span><b>Dikembalikan</b></div>
+          <div class="bar"><i></i></div>
+        </div>
       </div>
 
-      <!-- tampil setelah pendaftaran berhasil -->
-      <div class="daftar-sukses" id="daftarSukses" style="display:none;">
-        <div class="wait-icon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-        <h3 class="lp-title" style="text-align:center;">Menunggu Verifikasi Admin</h3>
-        <p class="wait-text">Pendaftaran berhasil! Akun Anda sedang menunggu verifikasi dari Admin.<br><b>Biasanya diproses dalam 30 menit.</b></p>
-        <p class="wait-sub">Anda baru bisa masuk setelah kartu identitas Anda diverifikasi. Silakan coba masuk lagi nanti.</p>
-        <button type="button" class="login-btn" id="btnMengerti">MENGERTI</button>
+      <div class="lp-about-text">
+        <p class="lp-eyebrow">Tentang</p>
+        <h2 class="lp-h2">Satu tempat untuk semua barang hilang dan ditemukan</h2>
+        <p class="lp-lead">Tidak perlu lagi menyebar pesan di grup kelas. Semua laporan terkumpul, bisa dicari, dan punya status yang jelas.</p>
+        <ul class="lp-points">
+          <li><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-fileplus"/></svg></span><div><h3>Laporan terpusat</h3><p>Isi nama barang, kategori, lokasi, waktu, dan hingga 3 foto. Pencari tinggal memakai kolom cari dan filter.</p></div></li>
+          <li><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h3>Klaim yang aman</h3><p>Pemilik mengajukan klaim dengan bukti kepemilikan, lalu Admin menilai sebelum barang dikembalikan.</p></div></li>
+          <li><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-match"/></svg></span><div><h3>Pencocokan otomatis</h3><p>Sistem menampilkan laporan mirip di halaman detail agar barang hilang dan temuan lebih cepat bertemu.</p></div></li>
+        </ul>
+        <div class="lp-stats" id="lpStats">
+          <div class="lp-stat"><strong data-stat="total_laporan">&ndash;</strong><p>laporan barang hilang dan temuan yang sudah tayang di FindCampus.</p></div>
+          <div class="lp-stat"><strong data-stat="dikembalikan">&ndash;</strong><p>barang sudah kembali ke tangan pemiliknya lewat klaim yang diverifikasi Admin.</p></div>
+        </div>
+      </div>
+    </div></section>
+
+    <!-- ===== ALUR ===== -->
+    <section class="lp-sec" id="alur"><div class="lp-wrap">
+      <div class="lp-proc-head">
+        <div>
+          <p class="lp-eyebrow">Alur</p>
+          <h2 class="lp-h2 dash">Dari laporan sampai barang kembali</h2>
+          <p class="lp-sub">Empat langkah, dan setiap langkah mengirim notifikasi.</p>
+        </div>
+        <svg class="lp-proc-art" viewBox="0 0 230 270" aria-hidden="true">
+          <use href="#i-spark" class="lp-spark-use" x="168" y="6" width="44" height="44"/>
+          <ellipse cx="110" cy="256" rx="76" ry="9" class="f-soft"/>
+          <rect x="52" y="14" width="116" height="232" rx="24" class="f-ink"/>
+          <rect x="60" y="28" width="100" height="204" rx="16" class="f-w"/>
+          <rect x="74" y="46" width="72" height="8" rx="4" class="f-soft"/>
+          <rect x="72" y="68" width="76" height="42" rx="11" class="f-mint"/><circle cx="90" cy="89" r="9" class="f-or"/><rect x="105" y="82" width="36" height="6" rx="3" class="f-ink" opacity=".7"/><rect x="105" y="94" width="24" height="5" rx="2.5" class="f-soft"/>
+          <rect x="72" y="120" width="76" height="42" rx="11" class="f-mint"/><circle cx="90" cy="141" r="9" class="f-ink"/><rect x="105" y="134" width="30" height="6" rx="3" class="f-ink" opacity=".7"/><rect x="105" y="146" width="40" height="5" rx="2.5" class="f-soft"/>
+          <circle cx="172" cy="204" r="28" class="f-or"/><path d="M159 204l9 9 17-19" stroke="#fff" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <ol class="lp-proc" id="lpProc">
+        <li class="lp-step active" tabindex="0"><span class="lp-num">01</span><h3>Daftar dan masuk</h3><p>Daftar dengan email kampus, verifikasi kode OTP, lalu tunggu Admin memeriksa kartu identitasmu.</p></li>
+        <li class="lp-step" tabindex="0"><span class="lp-num">02</span><h3>Buat laporan</h3><p>Pilih barang hilang atau ditemukan, isi ciri-ciri, lokasi, dan foto. Laporan hilang langsung tampil; laporan temuan disetujui Admin dulu.</p></li>
+        <li class="lp-step" tabindex="0"><span class="lp-num">03</span><h3>Cocokkan dan hubungi</h3><p>Lihat laporan mirip, lalu chat pelapor untuk memastikan barangnya.</p></li>
+        <li class="lp-step" tabindex="0"><span class="lp-num">04</span><h3>Klaim dan kembalikan</h3><p>Ajukan klaim dengan bukti. Setelah Admin menerima, status berubah menjadi dikembalikan.</p></li>
+      </ol>
+    </div></section>
+
+    <!-- ===== SEKILAS TAMPILAN (section gelap) ===== -->
+    <section class="lp-dark" id="cara">
+      <svg class="lp-spark sp-d" aria-hidden="true"><use href="#i-spark"/></svg>
+      <div class="lp-wrap">
+        <div class="lp-dark-head">
+          <h2 class="lp-h2 dash">Sekilas tampilan FindCampus</h2>
+          <div>
+            <p>Cari, filter, dan pantau status laporan dari satu daftar yang rapi, baik di laptop maupun HP.</p>
+            <a class="lp-link" href="beranda.html">Buka daftar laporan <svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></a>
+          </div>
+        </div>
+        <div class="lp-win" role="img" aria-label="Contoh tampilan daftar laporan FindCampus: kolom pencarian, filter Semua, Hilang, dan Temuan, serta kartu barang lengkap dengan status.">
+          <div class="lp-win-bar" aria-hidden="true"><i></i><i></i><i></i><span>Daftar Laporan</span></div>
+          <div class="lp-win-body" aria-hidden="true">
+            <div class="lp-win-tools">
+              <div class="lp-fake-search"><svg class="ico"><use href="#i-search"/></svg><span>Cari nama barang...</span></div>
+              <div class="lp-chips"><span class="on">Semua</span><span>Hilang</span><span>Temuan</span></div>
+            </div>
+            <div class="lp-win-grid">
+              <div class="lp-rc"><div class="lp-rc-th"><svg class="ico"><use href="#i-bag"/></svg></div><b>Dompet Cokelat</b><span>Gedung L1C, hari ini</span><div class="lp-rc-f"><span class="badge badge-hilang">Hilang</span><span class="badge badge-proses">Diproses</span></div></div>
+              <div class="lp-rc"><div class="lp-rc-th t2"><svg class="ico"><use href="#i-idcard"/></svg></div><b>Kartu Tanda Mahasiswa</b><span>Perpustakaan Pusat, kemarin</span><div class="lp-rc-f"><span class="badge badge-temuan">Temuan</span><span class="badge badge-proses">Siap diambil</span></div></div>
+              <div class="lp-rc"><div class="lp-rc-th t3"><svg class="ico"><use href="#i-lock"/></svg></div><b>Kunci Motor</b><span>Fakultas Teknik, 2 hari lalu</span><div class="lp-rc-f"><span class="badge badge-hilang">Hilang</span></div></div>
+            </div>
+            <p class="lp-win-note">Contoh tampilan</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== KEUNGGULAN (lingkaran) ===== -->
+    <section class="lp-sec lp-why" id="keunggulan"><div class="lp-wrap">
+      <div class="lp-center">
+        <h2 class="lp-h2">Dibuat supaya aman dan tepercaya</h2>
+        <p class="lp-sub">Setiap akun diverifikasi dan setiap klaim dinilai Admin, jadi barang sampai ke pemilik yang benar.</p>
+      </div>
+      <div class="lp-rings">
+        <article class="lp-ring"><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><h3>Diawasi Admin</h3><p>Laporan barang temuan dan klaim kepemilikan diperiksa Admin, jadi daftar barang tetap rapi dan tepercaya.</p></article>
+        <article class="lp-ring mid"><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-idcard"/></svg></span><h3>Khusus civitas Unila</h3><p>Akun dibuat dengan email kampus dan kartu identitas yang diverifikasi Admin.</p></article>
+        <article class="lp-ring"><span class="lp-ic"><svg class="ico" aria-hidden="true"><use href="#i-fileplus"/></svg></span><h3>Hilang atau temuan, satu daftar</h3><p>Pemilik melaporkan barang hilang dan penemu melaporkan barang temuan di daftar yang sama.</p></article>
+      </div>
+    </div></section>
+
+    <!-- ===== TIPS & TANYA JAWAB ===== -->
+    <section class="lp-sec" id="faq"><div class="lp-wrap">
+      <div class="lp-sechead">
+        <div>
+          <p class="lp-eyebrow">Tips &amp; Tanya Jawab</p>
+          <h2 class="lp-h2 dash">Tips dan jawaban untuk pengguna baru</h2>
+        </div>
+        <p class="lp-sub right">Jawaban singkat untuk hal yang paling sering ditanyakan, plus tips supaya laporanmu cepat ketemu.</p>
       </div>
 
-      <form id="formDaftar" novalidate>
-        <div class="role-tabs">
-          <button type="button" class="role-tab active" id="roleMahasiswa" data-role="mahasiswa">Mahasiswa</button>
-          <button type="button" class="role-tab" id="roleDosen" data-role="dosen">Dosen / Tenaga Pendidik</button>
+      <div class="lp-tips">
+        <article class="lp-tip">
+          <div class="lp-art"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect x="76" y="20" width="168" height="160" rx="16" class="f-w"/><rect x="94" y="38" width="80" height="8" rx="4" class="f-ink" opacity=".75"/>
+            <rect x="94" y="56" width="132" height="22" rx="8" class="f-soft"/><rect x="94" y="86" width="132" height="22" rx="8" class="f-soft"/>
+            <rect x="94" y="120" width="34" height="34" rx="8" class="f-mint"/><rect x="134" y="120" width="34" height="34" rx="8" class="f-mint"/><rect x="174" y="120" width="34" height="34" rx="8" class="f-or"/>
+          </svg></div>
+          <span class="lp-tag">Tips</span>
+          <h3>Cara menulis laporan yang mudah dicocokkan</h3>
+          <p>Isi nama barang, kategori, lokasi, waktu, dan hingga 3 foto. Makin jelas ciri khasnya, makin cepat dicocokkan.</p>
+        </article>
+        <article class="lp-tip">
+          <div class="lp-art m2"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <ellipse cx="160" cy="172" rx="54" ry="9" class="f-soft"/>
+            <path d="M160 24c-31 0-52 23-52 50 0 35 52 86 52 86s52-51 52-86c0-27-21-50-52-50z" class="f-ink"/>
+            <circle cx="160" cy="74" r="23" class="f-w"/><path d="M149 74l8 8 15-16" class="s-ink" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="236" cy="52" r="12" class="f-or"/>
+          </svg></div>
+          <span class="lp-tag">Panduan</span>
+          <h3>Menemukan barang orang? Begini langkahnya</h3>
+          <p>Buat laporan barang temuan. Setelah disetujui Admin, pemilik bisa menghubungimu lewat chat dan mengajukan klaim.</p>
+        </article>
+        <article class="lp-tip">
+          <div class="lp-art m3"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect x="92" y="24" width="136" height="108" rx="14" class="f-w"/>
+            <path d="M160 42l26 10v19c0 17-11 30-26 36-15-6-26-19-26-36V52z" class="f-ink"/><path d="M149 72l8 8 15-17" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="64" y="148" width="58" height="26" rx="13" class="f-w"/><rect x="131" y="148" width="58" height="26" rx="13" class="f-w"/><rect x="198" y="148" width="58" height="26" rx="13" class="f-or"/>
+          </svg></div>
+          <span class="lp-tag">Keamanan</span>
+          <h3>Bukti kepemilikan yang kuat untuk klaim</h3>
+          <p>Tulis ciri yang hanya diketahui pemilik, lalu unggah foto atau dokumen bukti (maks. 3 file).</p>
+        </article>
+      </div>
+
+      <div class="lp-faq-wrap">
+        <h3 class="lp-faq-title">Pertanyaan yang sering muncul</h3>
+        <div class="lp-faq">
+          <div class="lp-qa open"><button type="button" class="lp-q" id="q1" aria-expanded="true" aria-controls="a1">Siapa yang bisa memakai FindCampus?</button><div class="lp-a" id="a1" role="region" aria-labelledby="q1"><div><p>Mahasiswa serta dosen dan tenaga pendidik Unila. Daftar memakai email @students.unila.ac.id atau @staff.unila.ac.id.</p></div></div></div>
+          <div class="lp-qa"><button type="button" class="lp-q" id="q2" aria-expanded="false" aria-controls="a2">Kenapa akun saya belum bisa dipakai masuk?</button><div class="lp-a" id="a2" role="region" aria-labelledby="q2"><div><p>Setelah memasukkan kode OTP dari email, Admin harus memverifikasi kartu identitasmu dulu. Biasanya diproses sekitar 30 menit.</p></div></div></div>
+          <div class="lp-qa"><button type="button" class="lp-q" id="q3" aria-expanded="false" aria-controls="a3">Kenapa laporan saya belum tampil di beranda?</button><div class="lp-a" id="a3" role="region" aria-labelledby="q3"><div><p>Laporan barang hilang langsung tampil di beranda. Laporan barang temuan diperiksa Admin lebih dulu, dan kamu akan mendapat notifikasi saat laporan disetujui atau ditolak.</p></div></div></div>
+          <div class="lp-qa"><button type="button" class="lp-q" id="q4" aria-expanded="false" aria-controls="a4">Bagaimana cara mengklaim barang temuan?</button><div class="lp-a" id="a4" role="region" aria-labelledby="q4"><div><p>Buka detail barang, pilih Ajukan Klaim Kepemilikan, tulis ciri-ciri yang hanya diketahui pemilik, lalu unggah foto atau dokumen bukti (maks. 3 file).</p></div></div></div>
         </div>
+      </div>
+    </div></section>
+  </main>
 
-        <label class="login-label" for="daftarNama">Nama Lengkap</label>
-        <input type="text" id="daftarNama" class="login-input" autocomplete="name">
-
-        <label class="login-label" for="daftarEmail">Email</label>
-        <input type="email" id="daftarEmail" class="login-input" autocomplete="email" placeholder="npm@students.unila.ac.id">
-
-        <label class="login-label" for="daftarPassword">Password</label>
-        <input type="password" id="daftarPassword" class="login-input" autocomplete="new-password" placeholder="Minimal 6 karakter">
-
-        <label class="login-label small">Verifikasi kartu identitas</label>
-        <div class="login-drop" id="dropKartu" tabindex="0" role="button">
-          <span id="dropText">Unggah foto Kartu Tanda Mahasiswa (KTM)<br>atau Kartu Tanda Identitas Dosen</span>
-        </div>
-        <input type="file" id="inputKartu" accept="image/*" hidden>
-
-        <div class="login-msg" id="daftarMessage" role="alert"></div>
-        <button type="submit" class="login-btn" id="btnDaftar">DAFTAR</button>
-      </form>
+  <!-- ===== FOOTER (CTA + tautan) ===== -->
+  <footer class="lp-footer">
+    <div class="lp-wrap lp-fgrid">
+      <div class="lp-fcta">
+        <h2>Kehilangan atau menemukan sesuatu hari ini?</h2>
+        <p>Daftar dengan email kampus dan buat laporan pertamamu.</p>
+        <a class="lp-btn light" href="masuk.html">Masuk dan buat laporan <svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></a>
+        <div class="lp-social"><a href="https://www.unila.ac.id" target="_blank" rel="noopener" aria-label="Situs Universitas Lampung"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></a></div>
+      </div>
+      <div class="lp-fcols">
+        <div class="lp-fcol"><h3 class="lp-fh">Navigasi</h3><ul>
+          <li><a href="#fitur">Fitur</a></li><li><a href="#tentang">Tentang</a></li><li><a href="#alur">Alur</a></li><li><a href="#faq">Tanya Jawab</a></li></ul></div>
+        <div class="lp-fcol"><h3 class="lp-fh">Halaman sistem</h3><ul>
+          <li><a href="beranda.html">Daftar laporan</a></li><li><a href="beranda.html?buat=1">Buat laporan</a></li><li><a href="beranda.html?tab=riwayat">Laporan saya</a></li><li><a href="chat.html">Chat</a></li></ul></div>
+        <div class="lp-fcol"><h3 class="lp-fh">Kontak</h3><ul class="lp-contact">
+          <li>Admin FindCampus</li><li>Universitas Lampung, Bandar Lampung</li><li>Email pengelola: segera hadir</li></ul></div>
+      </div>
     </div>
-  </div>
-
-  <!-- ===== POPUP: MASUK SEBAGAI ADMIN ===== -->
-  <div class="lp-overlay" id="modalAdmin" aria-hidden="true">
-    <div class="lp-modal small" role="dialog" aria-labelledby="adminTitle">
-      <button type="button" class="lp-close" data-close aria-label="Tutup">×</button>
-      <div class="admin-badge">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#013056" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-      </div>
-      <h3 class="lp-title" id="adminTitle" style="text-align:center;">Masuk sebagai Admin</h3>
-      <p class="login-sub" style="text-align:center;">Khusus Administrator FindCampus</p>
-
-      <form id="formAdmin" novalidate style="margin-top: 8px;">
-        <label class="login-label" for="adminEmail">Email Admin</label>
-        <input type="email" id="adminEmail" class="login-input" autocomplete="username">
-
-        <label class="login-label" for="adminPassword">Password</label>
-        <input type="password" id="adminPassword" class="login-input" autocomplete="current-password">
-
-        <div class="login-msg" id="adminMessage" role="alert"></div>
-        <button type="submit" class="login-btn" id="btnAdmin">MASUK ADMIN</button>
-      </form>
+    <div class="lp-wrap lp-fbottom">
+      <a href="#beranda" class="brand-logo" aria-label="FindCampus"><span class="brand-mark"><img src="img/logo-icon-sm.jpg" alt="" width="36" height="36"></span><span class="brand-text"><b>Find</b>Campus</span></a>
+      <p>Web lost &amp; found untuk civitas Universitas Lampung: lapor, cari, dan kembalikan barang dengan aman.</p>
+      <p>&copy; 2026 FindCampus, Universitas Lampung. Hak cipta dilindungi.</p>
     </div>
-  </div>
-
+  </footer>
   <script src="js/config.js"></script>
-  <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/fx.js"></script>
+  <script src="js/landing.js"></script>
 </body>
 </html>
