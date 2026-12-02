@@ -51,3 +51,10 @@ test('profile mutations use PostgreSQL placeholders and return updated value', a
   assert.equal(result.no_hp, '081234567890');
   assert.match(pool.calls[0].sql, /no_hp = \$1 WHERE id_user = \$2 RETURNING no_hp/);
 });
+
+test('public active reports filter hidden statuses before applying limit', async () => {
+  const pool = fakePool([]);
+  await profile.getPublicActiveReports(pool, 3, 5);
+  assert.match(pool.calls[0].sql, /status IN \('dipublikasikan', 'proses_klaim'\)/);
+  assert.deepEqual(pool.calls[0].params, [3, 5]);
+});
