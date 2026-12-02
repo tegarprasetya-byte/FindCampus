@@ -1,8 +1,9 @@
 const SUPABASE_URL="https://uqrvgjfdkaatqsuajqoo.supabase.co";
+const DEFAULT_ORIGINS=["https://findcampus.pages.dev"];
 const TABLES=["users","kategori","lokasi","laporan","verifikasi","klaim","notifikasi","chat","laporan_abuse"];
 const baseHeaders={"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff","x-frame-options":"DENY","referrer-policy":"no-referrer"};
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{...baseHeaders,...extra}});
-function cors(origin,env){const allowed=(env.FRONTEND_URLS||"").split(",").map(x=>x.trim()).filter(Boolean);if(!origin)return {};if(allowed.length&&!allowed.includes(origin))return null;return {"access-control-allow-origin":origin,"access-control-allow-credentials":"true","vary":"Origin"};}
+function cors(origin,env){const configured=(env.FRONTEND_URLS||"").split(",").map(x=>x.trim()).filter(Boolean);const allowed=configured.length?configured:DEFAULT_ORIGINS;if(!origin)return {};if(allowed.length&&!allowed.includes(origin))return null;return {"access-control-allow-origin":origin,"access-control-allow-credentials":"true","vary":"Origin"};}
 async function db(env,path,init={}){const key=env.SUPABASE_SERVICE_ROLE_KEY;if(!key)throw new Error("DB_NOT_CONFIGURED");const r=await fetch(SUPABASE_URL+"/rest/v1/"+path,{...init,headers:{"apikey":key,"accept":"application/json",...(init.headers||{})}});if(!r.ok){const e=new Error("DB_REQUEST_FAILED");e.status=r.status;throw e;}return r;}
 async function read(env,path){return (await db(env,path)).json();}
 async function health(env){const tables=await Promise.all(TABLES.map(async table=>{try{const r=await db(env,table+"?select=*&limit=0");return {table,ok:true,status:r.status};}catch(e){return {table,ok:false,status:e.status||0};}}));const failed=tables.some(x=>!x.ok);return {success:!failed,service:"findcampus-api",ok:!failed,status:failed?502:200,database:failed?"schema-check-failed":"connected",provider:"supabase-rest",checkedTables:tables.length,tables};}
