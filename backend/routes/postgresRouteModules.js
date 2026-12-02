@@ -95,6 +95,7 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  chatRoutes.get('/riwayat/:id_laporan',auth,chat.getRiwayatChat);
  chatRoutes.get('/percakapan',auth,chat.getDaftarPercakapan);
  chatRoutes.post('/gambar',auth,...publicUpload('chat','gambar'),chat.uploadGambar);
+ chatRoutes.delete('/gambar',auth,chat.hapusGambar);
 
  const profileRoutes=express.Router();
  profileRoutes.use(auth);
