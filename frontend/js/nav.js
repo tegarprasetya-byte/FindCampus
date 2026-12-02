@@ -90,7 +90,7 @@ function mountThemeToggle(container, { dark = false } = {}) {
 // Isi lingkaran avatar: foto profil bila ada, jika tidak huruf pertama nama
 function avatarCircleInner(u) {
   return u.foto_profil
-    ? `<img src="${/^https?:\\/\\//i.test(u.foto_profil) ? u.foto_profil : `/uploads/profil/${encodeURIComponent(u.foto_profil)}`}" alt="">`
+    ? `<img src="${/^https?:\/\//i.test(u.foto_profil) ? u.foto_profil : `/uploads/profil/${encodeURIComponent(u.foto_profil)}`}" alt="">`
     : escapeHtml((u.nama || '?').trim().charAt(0).toUpperCase());
 }
 function mountUserMenu() {
