@@ -1,27 +1,37 @@
 # FindCampus Cloudflare Worker (staging)
 
-Worker-native API for the isolated staging deployment. It uses Supabase Data API (PostgREST) with the encrypted `SUPABASE_SERVICE_ROLE_KEY` Worker secret. No direct PostgreSQL TCP connection or Hyperdrive is required.
+Worker-native API for the isolated staging deployment. It uses Supabase Data API (PostgREST) with encrypted Worker secrets. No Hyperdrive or direct PostgreSQL TCP connection is required.
 
-## Implemented endpoints
+## Implemented in staging
 
-- `GET /healthz` — Worker liveness.
-- `GET /api/healthz` and `GET /api/supabase-check` — checks access to all nine application tables.
-- `GET /api/master/kategori` — category master data.
-- `GET /api/master/lokasi` — location master data.
-- `GET /api/laporan` — public report listing with keyword, type, category, location, page, and limit filters.
-- `GET /api/statistik` — public dashboard counts.
+- Health and Supabase checks across all nine application tables.
+- Login with existing bcrypt hashes, legacy plaintext hash-upgrade, HS256 JWT, `/auth/me`, and logout.
+- Master category, location, and public statistics.
+- Public report list/detail, report similarity recommendations, own report history, create/update/cancel, mark-lost-as-found, and two-party handoff confirmation.
+- Claim creation, private evidence uploads/signed access, admin claim queue, and claim review.
+- User notifications and read-state updates.
+- Profile read/update, public profile, profile photo and background uploads/presets.
+- Admin dashboard, pending report review, takedown, user status and identity verification, master data management, abuse reports, charts, and CSV export.
+- Chat history, conversation list, image upload/delete, and REST message sending. The existing chat page was switched from Socket.IO to 4-second polling against the Worker API.
 
-The current staging Worker is deployed separately from Pages. The default CORS origin is `https://findcampus.pages.dev`; set `FRONTEND_URLS` to a comma-separated exact-origin allowlist when configuring another frontend domain.
+## Secrets and CORS
 
-## Local development
+The Worker requires:
+- `SUPABASE_SERVICE_ROLE_KEY` — encrypted Supabase API secret.
+- `JWT_SECRET` — separate encrypted staging JWT signing secret.
 
-1. Install dependencies with `npm install`.
-2. Configure `SUPABASE_SERVICE_ROLE_KEY` using Wrangler secrets (never put it in source control).
-3. Set `FRONTEND_URLS` as a Wrangler variable.
-4. Run `npm run dev`.
+The default CORS origin is `https://findcampus.pages.dev`. Set `FRONTEND_URLS` to a comma-separated exact-origin allowlist when configuring another frontend domain.
 
-## Remaining migration work
+## Tests
 
-Authentication (password hashing, OTP, JWT), report writes, claims, notifications, profile/admin operations, private file authorization, chat/realtime, email delivery, and scheduled jobs still need Workers-compatible implementations and tests. The existing Express/PostgreSQL backend remains the rollback path until those API contracts and feature tests pass.
+Run with `npm test` from this directory. The repository includes a dedicated GitHub Actions workflow at `.github/workflows/worker-tests.yml`. Cloudflare accepted and deployed the Worker module bundle; this validates module syntax and dependency resolution, but does not replace live endpoint tests against a browser session.
 
-Never read or commit any `.env` file. Do not migrate old media files as part of this work. Do not point production Pages traffic at this Worker until all feature tests pass.
+## Remaining blockers before full feature parity
+
+- Registration and OTP verification/resend/password reset require an outbound transactional email provider and its secret. No SMTP credential was read or copied from any `.env` file, and no email provider has been connected for the Worker.
+- Chat now uses REST polling rather than Socket.IO; typing indicators and instant push delivery are not available in this Worker adapter.
+- Several multi-step writes are performed as sequential PostgREST requests rather than single PostgreSQL transactions. They need atomic RPCs before production cutover.
+- Existing media files were deliberately not migrated. Old media URLs may not resolve from Supabase Storage; old file keys and references remain unchanged.
+- The Pages project is still attached to a different GitHub repository, so do not point its production frontend at this staging Worker yet.
+
+Keep the existing Express/PostgreSQL backend and MySQL database intact as rollback references. Never read or commit any `.env` file. Do not merge this branch into `main` or direct production traffic to this Worker until the remaining blockers and live tests are resolved.
