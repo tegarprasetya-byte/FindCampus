@@ -295,8 +295,7 @@ export default {async fetch(request,env){
    if(!validCampusEmail(email))return send(generic);
    const user=(await rows(env,'users?select=id_user,nama,email,role,email_terverifikasi,status_akun&email=eq.'+encodeURIComponent(email)+'&limit=1'))[0];
    if(user&&user.status_akun==='aktif'&&user.email_terverifikasi&&user.role!=='admin'){
-    const issued=await issueAuthOtp(env,user,'reset',false);
-    // Always keep the same response to avoid disclosing whether an email is registered.
+    try{await issueAuthOtp(env,user,'reset',false);}catch(_){/* identical response prevents account enumeration */ }
    }
    return send(generic);
   }
