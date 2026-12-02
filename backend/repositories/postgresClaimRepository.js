@@ -24,6 +24,20 @@ async function createClaim(pool, { reportId, userId, evidence, evidenceFiles }) 
       [reportId, userId, evidence.trim(), evidenceFiles?.length ? evidenceFiles.join(',') : null]
     );
     await client.query("UPDATE public.laporan SET status = 'proses_klaim' WHERE id_laporan = $1", [reportId]);
+
+    const claimant = await client.query('SELECT nama FROM public.users WHERE id_user = $1', [userId]);
+    const claimantName = claimant.rows[0]?.nama || 'Seorang pengguna';
+    await client.query(
+      'INSERT INTO public.notifikasi (id_user, judul, pesan, id_laporan) VALUES ($1, $2, $3, $4)',
+      [report.id_user, 'Ada klaim untuk barang Anda', `Seseorang mengajukan klaim atas "${report.nama_barang}". Admin akan memverifikasinya.`, reportId]
+    );
+    const admins = await client.query("SELECT id_user FROM public.users WHERE role = 'admin' AND status_akun = 'aktif'");
+    for (const admin of admins.rows) {
+      await client.query(
+        'INSERT INTO public.notifikasi (id_user, judul, pesan, id_laporan) VALUES ($1, $2, $3, $4)',
+        [admin.id_user, 'Klaim baru menunggu verifikasi', `${claimantName} mengklaim "${report.nama_barang}".`, reportId]
+      );
+    }
     return { claim: inserted.rows[0], report };
   });
 }
