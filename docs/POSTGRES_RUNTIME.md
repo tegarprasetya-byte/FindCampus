@@ -19,7 +19,7 @@ Required:
 - `SUPABASE_DB_URL` (or `DATABASE_URL`): PostgreSQL connection string for the FindCampus Supabase project
 - `SUPABASE_URL`: project URL, for example the project's `https://<project-ref>.supabase.co` URL
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key; never expose it to Cloudflare Pages or browser code
-- `JWT_SECRET`: at least 32 characters; must match the existing authentication token signing secret
+- `JWT_SECRET`: generate and configure a new random secret of at least 32 characters for the isolated PostgreSQL runtime; do not rely on the legacy hard-coded fallback. Rotating this secret invalidates existing login sessions, so users will need to sign in again after cutover
 - `SMTP_USER` and `SMTP_PASS` in production, for OTP delivery
 - `FRONTEND_URLS`: comma-separated exact Cloudflare Pages/custom-domain origins allowed by CORS
 
@@ -27,6 +27,7 @@ Optional:
 - `SMTP_HOST` (defaults to `smtp.gmail.com`)
 - `SMTP_PORT` (defaults to `587`; port 465 enables TLS)
 - `EMAIL_FROM`
+- `ALLOWED_EMAIL_DOMAINS` (comma-separated additional allowed campus email domains; the built-in Unila domains remain enabled)
 - `PORT` (defaults to 3000)
 - `MAIL_MODE=json` for local mail-preview testing only
 
