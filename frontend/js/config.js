@@ -1,4 +1,3 @@
-// Configure this origin after the Render API service is created.
-// Example: window.FINDCAMPUS_API_URL = 'https://findcampus-api.onrender.com';
-// Leave empty for same-origin local development.
-window.FINDCAMPUS_API_URL = (window.FINDCAMPUS_API_URL || '').replace(/\/$/, '');
+// Cloudflare Workers staging API for the migration preview.
+// Keep local development same-origin when explicitly overridden.
+window.FINDCAMPUS_API_URL = (window.FINDCAMPUS_API_URL || 'https://findcampus-api-staging.tegarsnpmb.workers.dev').replace(/\/$/, '');
