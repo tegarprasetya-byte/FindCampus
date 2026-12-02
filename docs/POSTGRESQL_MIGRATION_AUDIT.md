@@ -167,3 +167,17 @@ A metadata-only query against `storage.buckets` returned no buckets. No physical
 10. Deploy backend to Render and frontend to Cloudflare Pages only after environment variables, CORS, cookie domain behavior, upload storage, health checks, and Socket.IO have been verified.
 
 No application source files or active database connections were switched during this audit. This avoids a partial migration that would break features still expecting mysql2.
+
+## Preparasi koneksi PostgreSQL (2 Desember 2026)
+
+- Ditambahkan `backend/config/postgresPool.js` sebagai factory pool PostgreSQL yang masih terisolasi dan belum menggantikan `backend/config/db.js`.
+- Factory menerima `SUPABASE_DB_URL` atau `DATABASE_URL` dari environment proses; tidak membaca file konfigurasi lokal.
+- TLS sertifikat diverifikasi dan tidak dapat dimatikan melalui opsi tuning.
+- Pool default: maksimum 10 koneksi, idle timeout 30 detik, connection timeout 10 detik.
+- Ditambahkan `backend/config/pgTransaction.js` untuk menjamin satu client dipakai selama transaksi.
+- Ditambahkan tes unit untuk konfigurasi pool dan lifecycle transaksi.
+- Perintah `npm test` dan workflow GitHub Actions telah disiapkan.
+
+### Batas aktivasi
+
+Factory PostgreSQL belum dihubungkan ke server aktif. Dependency `pg` belum ditambahkan karena lockfile belum dapat dibuat dan diverifikasi secara aman di lingkungan kerja ini. Aplikasi tetap menggunakan MySQL; jangan set environment baru atau mengubah deployment sampai dependency dan seluruh query consumer selesai dikonversi.
