@@ -68,7 +68,7 @@ test('locks the report before the claim to serialize concurrent reviews safely',
   const result=await verifyClaim(pool,{claimId:5,adminId:1,decision:'diterima'});
   assert.equal(result.success,true);
   const reportLock=pool.calls.findIndex(c=>c.sql.includes('FROM public.laporan')&&c.sql.includes('FOR UPDATE'));
-  const claimLock=pool.calls.findIndex(c=>c.sql.includes('FROM public.klaim')&&c.sql.includes('FOR UPDATE'));
+  const claimLock=pool.calls.findIndex(c=>c.sql.includes('WHERE id_klaim = $1 AND id_laporan = $2')&&c.sql.includes('FOR UPDATE'));
   assert.ok(reportLock>=0);
   assert.ok(claimLock>reportLock);
 });
