@@ -418,6 +418,96 @@ export default {async fetch(request,env){
    const [stats,reports]=await Promise.all([getStatistics(env,id),rows(env,"laporan?select=id_laporan,nama_barang,jenis_laporan,status,foto,tanggal_laporan&id_user=eq."+id+"&status=in.(dipublikasikan,proses_klaim)&order=id_laporan.desc&limit=5")]);
    const {status_akun,...safe}=profile;return send({success:true,data:{...safe,tipe:safe.role,foto_profil:publicPhoto(safe.foto_profil),latar_profil:safe.latar_profil?.startsWith('file:')?'file:'+publicPhoto(safe.latar_profil.slice(5)):safe.latar_profil,statistik:stats,laporan_aktif:reports.map(reportShape)}});
   }
+  const handoffMatch=path.match(/^\/api\/laporan\/konfirmasi-serah-terima\/(\d+)$/);
+  if(handoffMatch&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(handoffMatch[1]),report=(await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);if(report.status!=='siap_diambil')return send({success:false,message:'Laporan ini tidak sedang menunggu serah terima.'},400);
+   const accepted=(await rows(env,"klaim?select=id_user&id_laporan=eq."+id+"&status_klaim=eq.diterima&order=id_klaim.desc&limit=1"))[0],ownerId=accepted?.id_user;
+   const isFinder=Number(report.id_user)===Number(actor.id_user),isOwner=ownerId!==undefined&&Number(ownerId)===Number(actor.id_user);
+   if(!isFinder&&!isOwner)return send({success:false,message:'Hanya penemu dan pemilik yang klaimnya diterima yang dapat mengonfirmasi serah terima.'},403);
+   const column=isFinder?'konfirmasi_penemu':'konfirmasi_pemilik';if(report[column])return send({success:false,message:'Anda sudah mengonfirmasi serah terima ini.'},400);
+   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({[column]:true})});
+   const complete=isFinder?Boolean(report.konfirmasi_pemilik):Boolean(report.konfirmasi_penemu),message='Serah terima "'+report.nama_barang+'" telah dikonfirmasi oleh kedua pihak. Barang resmi dikembalikan.';
+   if(complete){
+    await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status:'dikembalikan'})});
+    const admins=await rows(env,'users?select=id_user&role=eq.admin&status_akun=eq.aktif');
+    await insertNotifications(env,[{id_user:report.id_user,judul:'Serah terima selesai',pesan:message,id_laporan:id},{id_user:ownerId,judul:'Serah terima selesai',pesan:message,id_laporan:id},...admins.map(a=>({id_user:a.id_user,judul:'Serah terima selesai',pesan:message,id_laporan:id}))]);
+   }else{
+    const target=isFinder?ownerId:report.id_user;
+    if(target)await insertNotifications(env,[{id_user:target,judul:'Menunggu konfirmasi Anda',pesan:(actor.nama||'Pengguna')+' sudah mengonfirmasi serah terima "'+report.nama_barang+'". Silakan konfirmasi juga setelah barang diterima/diserahkan.',id_laporan:id}]);
+   }
+   return send({success:true,message:complete?'Serah terima selesai. Barang resmi dikembalikan.':'Konfirmasi Anda berhasil. Menunggu konfirmasi pihak lainnya.',data:{selesai:complete}});
+  }
+  if(path.startsWith('/api/klaim/bukti/')&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const key=decodeURIComponent(path.slice('/api/klaim/bukti/'.length));
+   if(!key||key.startsWith('/')||key.includes('\\')||key.split('/').some(x=>!x||x==='.'||x==='..'))return send({success:false,message:'File bukti tidak valid.'},400);
+   const claims=await rows(env,'klaim?select=id_user,id_laporan,foto_bukti'),match=claims.find(c=>splitPhotos(c.foto_bukti).includes(key));
+   if(!match)return send({success:false,message:'File tidak ditemukan.'},404);
+   const report=(await rows(env,'laporan?select=id_user&id_laporan=eq.'+match.id_laporan+'&limit=1'))[0],isAdmin=actor.tipe==='admin';
+   if(!isAdmin&&Number(match.id_user)!==Number(actor.id_user)&&Number(report?.id_user)!==Number(actor.id_user))return send({success:false,message:'Anda tidak berhak melihat file ini.'},403);
+   return new Response(null,{status:302,headers:{...corsHeaders,location:await signedUrl(env,'findcampus-private-evidence',key,180),'cache-control':'no-store'}});
+  }
+  if(path==='/api/profil/foto'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const {form,keys}=await uploadFormFiles(request,env,'file','findcampus-public-media','profiles',actor.id_user,1,false);if(!keys[0])return send({success:false,message:'Pilih file gambar terlebih dahulu.'},400);
+   const previous=(await rows(env,'users?select=foto_profil&id_user=eq.'+actor.id_user+'&limit=1'))[0];
+   await db(env,'users?id_user=eq.'+actor.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({foto_profil:keys[0]})});
+   return send({success:true,message:'Foto profil diperbarui.',data:{foto_profil:publicPhoto(keys[0])}});
+  }
+  if(path==='/api/profil/foto'&&method==='DELETE'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   await db(env,'users?id_user=eq.'+actor.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({foto_profil:null})});
+   return send({success:true,message:'Foto profil dikembalikan ke bawaan.'});
+  }
+  if(path==='/api/profil/latar'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const {keys}=await uploadFormFiles(request,env,'file','findcampus-public-media','profiles-backgrounds',actor.id_user,1,false);if(!keys[0])return send({success:false,message:'Pilih file gambar terlebih dahulu.'},400);
+   await db(env,'users?id_user=eq.'+actor.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({latar_profil:'file:'+keys[0]})});
+   return send({success:true,message:'Latar profil diperbarui.',data:{latar_profil:'file:'+publicPhoto(keys[0])}});
+  }
+  if(path==='/api/profil/latar'&&method==='PUT'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({})),preset=String(body.preset||'');if(!['kampus','senja','laut','lembayung','polos'].includes(preset))return send({success:false,message:'Pilihan latar tidak dikenal.'},400);
+   await db(env,'users?id_user=eq.'+actor.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({latar_profil:'preset:'+preset})});
+   return send({success:true,message:'Latar profil diperbarui.',data:{latar_profil:'preset:'+preset}});
+  }
+  if(path==='/api/profil/latar'&&method==='DELETE'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   await db(env,'users?id_user=eq.'+actor.id_user,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({latar_profil:null})});
+   return send({success:true,message:'Latar profil dikembalikan ke bawaan.'});
+  }
+  const chatHistory=path.match(/^\/api\/chat\/riwayat\/(\d+)$/);
+  if(chatHistory&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const reportId=Number(chatHistory[1]),other=Number(url.searchParams.get('dengan'));if(!other||other===Number(actor.id_user))return send({success:false,message:'Laporan dan lawan bicara wajib ditentukan.'},400);
+   const report=(await rows(env,'laporan?select=id_user&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   const claimant=(await rows(env,"klaim?select=id_user&id_laporan=eq."+reportId+"&status_klaim=in.(menunggu,diterima)&id_user=eq."+actor.id_user+"&limit=1")).length>0;
+   const otherClaim=(await rows(env,"klaim?select=id_user&id_laporan=eq."+reportId+"&status_klaim=in.(menunggu,diterima)&id_user=eq."+other+"&limit=1")).length>0;
+   if(Number(report.id_user)!==Number(actor.id_user)&&Number(report.id_user)!==other&&!claimant&&!otherClaim)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
+   const filter='(and(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+other+'),and(id_pengirim.eq.'+other+',id_penerima.eq.'+actor.id_user+'))';
+   const messages=await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,tanggal_kirim:created_at,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.asc');
+   await db(env,'chat?id_laporan=eq.'+reportId+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});
+   const data=await Promise.all(messages.map(async m=>({...m,gambar:m.gambar?await signedUrl(env,'findcampus-private-chat',m.gambar,180):null})));
+   return send({success:true,data});
+  }
+  if(path==='/api/chat/percakapan'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const all=await rows(env,'chat?select=*&or='+encodeURIComponent('(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+actor.id_user+')')+'&order=id_chat.desc&limit=500');
+   const grouped=new Map();for(const msg of all){const other=Number(msg.id_pengirim)===Number(actor.id_user)?msg.id_penerima:msg.id_pengirim;const key=msg.id_laporan+':'+other;if(!grouped.has(key))grouped.set(key,{msg,other});}
+   const data=await Promise.all([...grouped.values()].map(async ({msg,other})=>{const [report,person,unread]=await Promise.all([rows(env,'laporan?select=nama_barang,foto&id_laporan=eq.'+msg.id_laporan+'&limit=1'),rows(env,'users?select=id_user,nama,role&id_user=eq.'+other+'&limit=1'),countRows(env,'chat?select=id_chat&id_laporan=eq.'+msg.id_laporan+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false')]);return {id_laporan:msg.id_laporan,nama_barang:report[0]?.nama_barang||null,id_lawan_bicara:other,nama_lawan_bicara:person[0]?.nama||null,role_lawan_bicara:person[0]?.role||null,foto_barang:publicPhoto(splitPhotos(report[0]?.foto)[0]),pesan_terakhir:msg.pesan,gambar_terakhir:msg.gambar?await signedUrl(env,'findcampus-private-chat',msg.gambar,180):null,waktu_terakhir:msg.tanggal_kirim,belum_dibaca:unread};}));
+   return send({success:true,data});
+  }
+  if(path==='/api/chat/gambar'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const {keys}=await uploadFormFiles(request,env,'gambar','findcampus-private-chat','chat',actor.id_user,1,false);if(!keys[0])return send({success:false,message:'Pilih gambar terlebih dahulu.'},400);
+   return send({success:true,data:{nama_file:keys[0]}},201);
+  }
+  if(path==='/api/chat/gambar'&&method==='DELETE'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({})),key=String(body.nama_file||'');if(!key.startsWith('chat/'+actor.id_user+'/')||key.includes('\\')||key.split('/').some(x=>!x||x==='.'||x==='..'))return send({success:false,message:'File gambar tidak valid.'},400);
+   await storageDelete(env,'findcampus-private-chat',[key]);return send({success:true,message:'Gambar sementara dihapus.'});
+  }
   if(path.startsWith('/api/notifikasi')){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    if(path==='/api/notifikasi/'&&method==='GET'){
