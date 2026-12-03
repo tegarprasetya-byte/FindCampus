@@ -1648,3 +1648,21 @@ button.upload-dropzone { display: block; width: 100%; font: inherit; color: inhe
 
 /* R-39: tombol jeda video latar hero */
 .hero-pause { position: absolute; right: 14px; bottom: 14px; z-index: 3; min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgba(255,255,255,.92); color: #132A2E; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 560px) {
+  .hero .hero-text { flex: none; width: 100%; max-width: 100%; padding: 24px 16px; }
+  .hero-search { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .hero-search input { grid-column: 1 / -1; width: 100%; min-height: 44px; font-size: 16px; }
+  .hero-search button { justify-content: center; min-height: 44px; }
+  .hero-search .filter-btn span { display: inline; }
+  .navbar { padding-inline: 12px; }
+  .navbar .nav-links { gap: 4px; }
+  .navbar :is(.avatar-btn, .theme-toggle, .bell-btn, .filter-btn) { min-width: 44px; min-height: 44px; }
+  .nav-search { margin-inline: 4px; padding-left: 8px; }
+  .nav-search .ns-ic { display: none; }
+  .nav-search input { font-size: 16px; }
+  .bell-panel { position: fixed; inset: auto 12px auto; top: 70px; width: auto; }
+  .user-dropdown .ud-item { min-height: 44px; }
+  .grid-container { grid-template-columns: minmax(0, 1fr); }
+  .pcard { min-width: 0; overflow-wrap: anywhere; }
+}

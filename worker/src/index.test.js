@@ -217,6 +217,8 @@ test('profile image upload streams the selected file into Supabase Storage', asy
 });
 
 
+let adminClientId = 0;
+
 async function adminBearerToken(workerEnv, originalFetch) {
   const hash = await bcrypt.hash('atomic-admin-password', 4);
   globalThis.fetch = async (url) => {
@@ -236,7 +238,7 @@ async function adminBearerToken(workerEnv, originalFetch) {
     throw new Error('Unexpected auth request: ' + target);
   };
   const login = await worker.fetch(new Request('https://worker.test/api/auth/login', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': `192.0.2.${++adminClientId}` },
     body: JSON.stringify({ email: 'atomic-admin@unila.ac.id', password: 'atomic-admin-password', sebagai: 'admin' })
   }), workerEnv);
   assert.equal(login.status, 200);

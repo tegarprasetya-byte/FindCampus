@@ -353,3 +353,9 @@ html { scroll-padding-top: 88px; }
 .cap[data-parallax] { will-change: translate; translate: 0 var(--ty, 0px); }
 .lp-anim .cap[data-parallax] > svg, .lp-anim .cap[data-parallax] > .lp-photo { transform: scale(1.14); translate: 0 var(--iy, 0px); }
 @media (prefers-reduced-motion: reduce) { .cap[data-parallax] { translate: none; } }
+
+@media (max-width: 560px) {
+  .lp-burger { width: 44px; height: 44px; }
+  .lp-links { max-height: calc(100dvh - 66px); overflow-y: auto; }
+  .lp-links a { min-height: 44px; }
+}
