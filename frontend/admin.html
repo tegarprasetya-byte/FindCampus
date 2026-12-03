@@ -8,7 +8,7 @@
   <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body style="display: flex; min-height: 100vh; background-color: var(--bg-ice);">
+<body class="admin-page" style="display: flex; min-height: 100vh; background-color: var(--bg-ice);">
 
   <aside style="width: 260px; flex-shrink:0; background-color: var(--primary-navy); color: white; padding: 28px 20px; display: flex; flex-direction: column; gap: 24px; box-shadow: 4px 0 12px rgba(0,0,0,0.05);">
     <div>
@@ -16,7 +16,8 @@
       <p style="font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 8px;">Panel Admin · Universitas Lampung</p>
     </div>
 
-    <nav style="display: flex; flex-direction: column; gap: 8px;">
+    <button class="btn-yellow admin-nav-toggle" aria-expanded="false" aria-controls="adminNav" type="button">Menu admin</button>
+    <nav id="adminNav" style="display: flex; flex-direction: column; gap: 8px;">
       <button class="admin-menu-btn active" id="menuStats" onclick="showAdminTab('stats')">Dashboard & Statistik</button>
       <button class="admin-menu-btn" id="menuVerifikasi" onclick="showAdminTab('verifikasi')">Verifikasi Laporan</button>
       <button class="admin-menu-btn" id="menuKlaim" onclick="showAdminTab('klaim')">Verifikasi Klaim</button>

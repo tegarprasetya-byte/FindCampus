@@ -644,3 +644,48 @@ test('registration fails fast without email provider and creates no user or stor
     assert.equal(externalRequests, 0);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('a verified finder can message the published report owner before filing a claim', async () => {
+  const original = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'local-test-signing-value-for-worker-tests' };
+  try {
+    const token = await adminBearerToken(workerEnv, original);
+    let saved;
+    globalThis.fetch = async (url, init) => {
+      const path = String(url).split('/rest/v1/')[1];
+      if (path.startsWith('users?select=id_user,nama,email,role')) return Response.json([{ id_user: 901, role: 'mahasiswa', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]);
+      if (path.startsWith('laporan?')) return Response.json([{ id_user: 902, status: 'dipublikasikan', nama_barang: 'Dompet' }]);
+      if (path.startsWith('users?select=id_user&')) return Response.json([{ id_user: 902 }]);
+      if (path === 'chat') {
+        saved = JSON.parse(init.body);
+        return Response.json([{ ...saved, id_chat: 1 }]);
+      }
+      if (path.startsWith('notifikasi?')) return Response.json([{ id_notifikasi: 1 }]);
+      throw new Error('Unexpected test request');
+    };
+    const response = await worker.fetch(new Request('https://worker.test/api/chat/send', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ id_laporan: 3, id_penerima: 902, pesan: 'Dompet sudah ditemukan' })
+    }), workerEnv);
+    assert.equal(response.status, 201);
+    assert.equal(saved.id_pengirim, 901);
+    assert.equal(saved.id_penerima, 902);
+  } finally { globalThis.fetch = original; }
+});
+
+test('dashboard returns a count for every admin statistics card', async () => {
+  const original = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'local-test-signing-value-for-worker-tests' };
+  try {
+    const token = await adminBearerToken(workerEnv, original);
+    globalThis.fetch = async (url, init) => init.method === 'HEAD'
+      ? new Response(null, { headers: { 'content-range': '0-0/7' } })
+      : Response.json([{ id_user: 901, role: 'admin', status_akun: 'aktif' }]);
+    const response = await worker.fetch(new Request('https://worker.test/api/admin/dashboard', {
+      headers: { Authorization: 'Bearer ' + token }
+    }), workerEnv);
+    assert.equal(response.status, 200);
+    const { data } = await response.json();
+    for (const key of ['total_laporan','total_menunggu_verifikasi','total_laporan_aktif','total_hilang','total_temuan','total_klaim','total_klaim_menunggu','total_dikembalikan','total_diarsipkan','total_pengguna','total_user_menunggu','total_abuse_baru']) assert.equal(data[key], 7, key);
+  } finally { globalThis.fetch = original; }
+});

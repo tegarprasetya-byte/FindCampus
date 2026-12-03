@@ -483,7 +483,19 @@ export default {async fetch(request,env){
     countRows(env,"laporan?select=id_laporan&status=eq.menunggu_verifikasi&tanggal_laporan=lte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString())),
     countRows(env,"klaim?select=id_klaim&status_klaim=eq.menunggu&tanggal_klaim=lte."+encodeURIComponent(new Date(Date.now()-86400000).toISOString()))
    ]);
-   return send({success:true,data:{total_user_menunggu:users,total_laporan_menunggu:reports,total_klaim_menunggu:claims,terlambat:{akun:lateUsers,laporan:lateReports,klaim:lateClaims},batas_menit:{akun:30,laporan:1440,klaim:1440}}});
+   const filters = {
+    total_laporan: 'laporan?select=id_laporan',
+    total_laporan_aktif: 'laporan?select=id_laporan&status=in.(dipublikasikan,proses_klaim,siap_diambil)',
+    total_hilang: 'laporan?select=id_laporan&jenis_laporan=eq.Hilang',
+    total_temuan: 'laporan?select=id_laporan&jenis_laporan=eq.Ditemukan',
+    total_klaim: 'klaim?select=id_klaim',
+    total_dikembalikan: 'laporan?select=id_laporan&status=eq.dikembalikan',
+    total_diarsipkan: 'laporan?select=id_laporan&status=eq.diarsipkan',
+    total_pengguna: 'users?select=id_user&role=neq.admin',
+    total_abuse_baru: 'laporan_abuse?select=id_abuse&status=eq.baru'
+   };
+   const totals = Object.fromEntries(await Promise.all(Object.entries(filters).map(async ([key, query]) => [key, await countRows(env, query)])));
+   return send({success:true,data:{...totals,total_menunggu_verifikasi:reports,total_user_menunggu:users,total_laporan_menunggu:reports,total_klaim_menunggu:claims,terlambat:{akun:lateUsers,laporan:lateReports,klaim:lateClaims},batas_menit:{akun:30,laporan:1440,klaim:1440}}});
   }
   if(path==='/api/admin/grafik'&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);if(actor.tipe!=='admin')return send({success:false,message:'Akses khusus Admin.'},403);
@@ -665,16 +677,14 @@ export default {async fetch(request,env){
    const body=await request.json().catch(()=>({})),reportId=Number(body.id_laporan),receiverId=Number(body.id_penerima),message=String(body.pesan||'').trim().slice(0,1000),image=body.gambar?String(body.gambar):null;
    if(!Number.isInteger(reportId)||reportId<1||!Number.isInteger(receiverId)||receiverId<1||receiverId===Number(actor.id_user)||(!message&&!image))return send({success:false,message:'Pesan tidak valid.'},400);
    if(image&&(!image.startsWith('chat/'+actor.id_user+'/')||image.includes('\\')||image.split('/').some(x=>!x||x==='.'||x==='..')||!/[.](jpe?g|png|webp|gif)$/i.test(image)))return send({success:false,message:'File gambar tidak valid.'},400);
-   const report=(await rows(env,'laporan?select=id_user,nama_barang&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);
+   const report=(await rows(env,'laporan?select=id_user,nama_barang,status&id_laporan=eq.'+reportId+'&limit=1'))[0];if(!report)return send({success:false,message:'Laporan tidak ditemukan.'},404);
    const sender=Number(actor.id_user),owner=Number(report.id_user);
    if(owner!==sender&&owner!==receiverId)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
-   if(owner===sender){
+   if(owner===sender || report.status !== 'dipublikasikan'){
+    const contact = owner===sender ? receiverId : sender;
     const participant=(await rows(env,'chat?select=id_chat&id_laporan=eq.'+reportId+'&or='+encodeURIComponent('(and(id_pengirim.eq.'+sender+',id_penerima.eq.'+receiverId+'),and(id_pengirim.eq.'+receiverId+',id_penerima.eq.'+sender+'))')+'&limit=1')).length>0;
-    const claimant=(await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+receiverId+"&status_klaim=in.(menunggu,diterima)&limit=1")).length>0;
+    const claimant=(await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+contact+"&status_klaim=in.(menunggu,diterima)&limit=1")).length>0;
     if(!participant&&!claimant)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
-   }else{
-    const claimant=(await rows(env,"klaim?select=id_klaim&id_laporan=eq."+reportId+"&id_user=eq."+sender+"&status_klaim=in.(menunggu,diterima)&limit=1")).length>0;
-    if(!claimant)return send({success:false,message:'Percakapan tidak diizinkan.'},403);
    }
    const recipient=(await rows(env,"users?select=id_user&id_user=eq."+receiverId+"&status_akun=eq.aktif&limit=1"))[0];if(!recipient)return send({success:false,message:'Penerima tidak ditemukan.'},404);
    const inserted=await rows(env,'chat',{method:'POST',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify({id_laporan:reportId,id_pengirim:sender,id_penerima:receiverId,pesan:message,gambar:image})});

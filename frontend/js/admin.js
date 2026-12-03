@@ -1,3 +1,9 @@
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = document.querySelector('.admin-nav-toggle');
+  toggle.onclick = () => toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+  document.querySelector('#adminNav').addEventListener('click', () => toggle.setAttribute('aria-expanded', 'false'));
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     await requireLogin({ adminOnly: true });
@@ -6,7 +12,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('adminName').innerText = currentUser.nama;
   mountThemeToggle(document.getElementById('themeMount'), { dark: true });
   mountBell(document.getElementById('bellMount'), { dark: true });
-  await loadDashboardStats();
+  const refresh = () => {
+    if (!document.hidden && document.getElementById('tabContentStats').style.display !== 'none') loadDashboardStats();
+  };
+  document.addEventListener('visibilitychange', refresh);
+  setInterval(refresh, 15000);
+  refresh();
 });
 
 
@@ -106,11 +117,16 @@ function renderLateBanner(t, b) {
   el.innerHTML = bagian.length ? `<div class="late-banner" role="alert"><span aria-hidden="true">!</span><div><strong>Antrean verifikasi terlambat</strong><br>${bagian.join(' · ')} menunggu lebih lama dari batas.</div></div>` : '';
 }
 
+let refreshingStats = false;
 async function loadDashboardStats() {
+  if (refreshingStats) return;
+  refreshingStats = true;
+  if (!document.querySelector('#statGrid .stat-card')) {
   document.getElementById('statGrid').innerHTML = skelStats();
   document.getElementById('chartMinggu').innerHTML = '<div class="skeleton" style="height:230px;border-radius:14px"></div>';
   document.getElementById('chartStatus').innerHTML = '<div class="skeleton" style="height:160px;width:160px;border-radius:50%"></div>';
   document.getElementById('legendStatus').innerHTML = '';
+  }
   try {
     const { data: d } = await apiFetch('/admin/dashboard');
     renderLateBanner(d.terlambat, d.batas_menit || { akun: 30, laporan: 1440, klaim: 1440 });
@@ -141,11 +157,11 @@ async function loadDashboardStats() {
       [si(IK.flag), 'ic-red', 'Laporan Abuse Baru', d.total_abuse_baru]
     ];
     document.getElementById('statGrid').innerHTML = cards.map(([icon, cls, label, val]) => `
-      <div class="stat-card"><div class="ic ${cls}">${icon}</div><div><span>${label}</span><h3>${val ?? 0}</h3></div></div>`).join('');
+      <div class="stat-card"><div class="ic ${cls}">${icon}</div><div><span>${label}</span><h3>${val ?? "—"}</h3></div></div>`).join('');
   } catch (err) {
     toast(err.message, 'error');
   }
-  loadGrafik();
+  try { await loadGrafik(); } finally { refreshingStats = false; }
 }
 
 const STATUS_COLOR = { menunggu_verifikasi: '#F59E0B', dipublikasikan: '#16A34A', proses_klaim: '#3B82F6', siap_diambil: '#F97316', dikembalikan: '#8B5CF6', ditolak: '#EF4444', diarsipkan: '#94A3B8' };
