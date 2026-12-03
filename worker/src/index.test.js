@@ -689,3 +689,35 @@ test('dashboard returns a count for every admin statistics card', async () => {
     for (const key of ['total_laporan','total_menunggu_verifikasi','total_laporan_aktif','total_hilang','total_temuan','total_klaim','total_klaim_menunggu','total_dikembalikan','total_diarsipkan','total_pengguna','total_user_menunggu','total_abuse_baru']) assert.equal(data[key], 7, key);
   } finally { globalThis.fetch = original; }
 });
+
+test('history keeps text when a legacy or missing chat attachment cannot be opened', async () => {
+  const original = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'local-test-signing-value-for-worker-tests' };
+  try {
+    const token = await adminBearerToken(workerEnv, original);
+    const signCalls = [];
+    globalThis.fetch = async (url, init) => {
+      const path = String(url);
+      if (path.includes('/storage/')) {
+        signCalls.push(path);
+        return new Response(null, { status: 400 });
+      }
+      if (path.includes('users?select=id_user,nama,email')) return Response.json([{ id_user: 901, role: 'admin', status_akun: 'aktif' }]);
+      if (path.includes('/laporan?')) return Response.json([{ id_user: 902 }]);
+      if (path.includes('/klaim?')) return Response.json([]);
+      if (path.includes('chat?select=id_chat')) return Response.json(['old.jpg','chat/902/missing.jpg'].map((gambar,i) => ({ id_chat: i+1, id_pengirim: 902, gambar, pesan: 'Pesan' })));
+      if (init.method === 'PATCH') return new Response(null, { status: 204 });
+      if (path.includes('/users?select=nama')) return Response.json([{ nama: 'Pelapor' }]);
+      throw new Error('Unexpected history request');
+    };
+    const result = await worker.fetch(new Request('https://worker.test/api/chat/riwayat/3?dengan=902', {
+      headers: { Authorization: 'Bearer ' + token }
+    }),workerEnv);
+    assert.equal(result.status, 200);
+    const { data } = await result.json();
+    assert.equal(data.length, 2);
+    assert.ok(data.every(m => m.pesan === 'Pesan' && m.ada_gambar && m.gambar === null));
+    assert.equal(signCalls.length, 1);
+    assert.ok(signCalls[0].endsWith('/chat/902/missing.jpg'));
+  } finally { globalThis.fetch = original; }
+});

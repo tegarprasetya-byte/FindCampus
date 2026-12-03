@@ -101,7 +101,7 @@ async function loadDaftarPercakapan() {
       nm.textContent = p.nama_lawan_bicara;
       const pv = document.createElement('div');
       pv.className = 'pv';
-      pv.textContent = p.pesan_terakhir || (p.gambar_terakhir ? 'Foto' : '...');
+      pv.textContent = p.pesan_terakhir || ((p.ada_gambar_terakhir || p.gambar_terakhir) ? 'Foto' : '...');
       info.append(nm, pv);
       item.append(av, info);
 
@@ -203,6 +203,10 @@ function appendMessage(msg) {
     img.onclick = () => window.open(img.src, '_blank');
     img.onload = () => (body.scrollTop = body.scrollHeight);
     bubble.appendChild(img);
+  } else if (msg.ada_gambar) {
+    const note = document.createElement('small');
+    note.textContent = 'Foto tidak tersedia.';
+    bubble.appendChild(note);
   }
   if (msg.pesan) {
     const t = document.createElement('span');

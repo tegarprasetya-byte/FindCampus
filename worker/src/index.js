@@ -53,6 +53,15 @@ async function signedUrl(env,bucket,key,expiresIn=180){
  const body=await response.json();
  return body.signedURL?.startsWith('http')?body.signedURL:SUPABASE_URL+'/storage/v1'+body.signedURL;
 }
+async function chatAttachmentUrl(env, key, senderId) {
+ // Legacy uploads are outside the private chat bucket.
+ if (!key || !key.startsWith('chat/' + senderId + '/')) return null;
+ try {
+  return await signedUrl(env, 'findcampus-private-chat', key, 180);
+ } catch {
+  return null;
+ }
+}
 function b64url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');}
 function fromB64url(value){const normalized=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);const binary=atob(normalized);return Uint8Array.from(binary,c=>c.charCodeAt(0));}
 async function signJwt(payload,secret){
@@ -669,7 +678,7 @@ export default {async fetch(request,env){
    const filter='(and(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+other+'),and(id_pengirim.eq.'+other+',id_penerima.eq.'+actor.id_user+'))';
    const messages=(await rows(env,'chat?select=id_chat,id_laporan,id_pengirim,id_penerima,pesan,gambar,created_at:tanggal_kirim,status_baca&id_laporan=eq.'+reportId+'&or='+encodeURIComponent(filter)+'&order=id_chat.desc&limit=100')).reverse();
    await db(env,'chat?id_laporan=eq.'+reportId+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false',{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({status_baca:true})});
-   const data=await Promise.all(messages.map(async m=>{const sender=(await rows(env,'users?select=nama&id_user=eq.'+m.id_pengirim+'&limit=1'))[0];return {...m,nama_pengirim:sender?.nama||null,gambar:m.gambar?await signedUrl(env,'findcampus-private-chat',m.gambar,180):null};}));
+   const data=await Promise.all(messages.map(async m=>{const sender=(await rows(env,'users?select=nama&id_user=eq.'+m.id_pengirim+'&limit=1'))[0];return {...m,nama_pengirim:sender?.nama||null,ada_gambar:Boolean(m.gambar),gambar:await chatAttachmentUrl(env,m.gambar,m.id_pengirim)};}));
    return send({success:true,data});
   }
   if(path==='/api/chat/send'&&method==='POST'){
@@ -696,7 +705,7 @@ export default {async fetch(request,env){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const all=await rows(env,'chat?select=*&or='+encodeURIComponent('(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+actor.id_user+')')+'&order=id_chat.desc&limit=500');
    const grouped=new Map();for(const msg of all){const other=Number(msg.id_pengirim)===Number(actor.id_user)?msg.id_penerima:msg.id_pengirim;const key=msg.id_laporan+':'+other;if(!grouped.has(key))grouped.set(key,{msg,other});}
-   const data=await Promise.all([...grouped.values()].map(async ({msg,other})=>{const [report,person,unread]=await Promise.all([rows(env,'laporan?select=nama_barang,foto&id_laporan=eq.'+msg.id_laporan+'&limit=1'),rows(env,'users?select=id_user,nama,role&id_user=eq.'+other+'&limit=1'),countRows(env,'chat?select=id_chat&id_laporan=eq.'+msg.id_laporan+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false')]);return {id_laporan:msg.id_laporan,nama_barang:report[0]?.nama_barang||null,id_lawan_bicara:other,nama_lawan_bicara:person[0]?.nama||null,role_lawan_bicara:person[0]?.role||null,foto_barang:publicPhoto(splitPhotos(report[0]?.foto)[0]),pesan_terakhir:msg.pesan,gambar_terakhir:msg.gambar?await signedUrl(env,'findcampus-private-chat',msg.gambar,180):null,waktu_terakhir:msg.tanggal_kirim,belum_dibaca:unread};}));
+   const data=await Promise.all([...grouped.values()].map(async ({msg,other})=>{const [report,person,unread]=await Promise.all([rows(env,'laporan?select=nama_barang,foto&id_laporan=eq.'+msg.id_laporan+'&limit=1'),rows(env,'users?select=id_user,nama,role&id_user=eq.'+other+'&limit=1'),countRows(env,'chat?select=id_chat&id_laporan=eq.'+msg.id_laporan+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false')]);return {id_laporan:msg.id_laporan,nama_barang:report[0]?.nama_barang||null,id_lawan_bicara:other,nama_lawan_bicara:person[0]?.nama||null,role_lawan_bicara:person[0]?.role||null,foto_barang:publicPhoto(splitPhotos(report[0]?.foto)[0]),pesan_terakhir:msg.pesan,ada_gambar_terakhir:Boolean(msg.gambar),gambar_terakhir:await chatAttachmentUrl(env,msg.gambar,msg.id_pengirim),waktu_terakhir:msg.tanggal_kirim,belum_dibaca:unread};}));
    return send({success:true,data});
   }
   if(path==='/api/chat/gambar'&&method==='POST'){
