@@ -20,9 +20,28 @@ const initCronAntrean = require('./utils/cronAntrean');
 
 const app = express();
 const server = http.createServer(app);
-const io = socketIo(server);
+const ngrokMode = process.env.NGROK_MODE === '1';
+const sameHost = (req) => {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    return ['http:', 'https:'].includes(parsed.protocol) && parsed.host === req.headers.host;
+  } catch { return false; }
+};
+const io = socketIo(server, ngrokMode ? { allowRequest: (req, cb) => cb(null, sameHost(req)) } : {});
 
-app.use(cors({ origin: true, credentials: true }));
+if (ngrokMode) {
+  // Ngrok forwards HTTPS to the local HTTP server.
+  app.set('trust proxy', 'loopback');
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    if (!sameHost(req)) return res.status(403).json({ success: false, message: 'Origin tidak diizinkan.' });
+    next();
+  });
+} else {
+  app.use(cors({ origin: true, credentials: true }));
+}
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -62,10 +81,11 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 3000;
 if (!process.env.VERCEL) {
-  server.listen(PORT, () => {
+  server.listen(PORT, ...(ngrokMode ? ['127.0.0.1'] : []), () => {
     console.log('================================================');
     console.log(` Server FindCampus Berjalan di Port ${PORT}`);
     console.log(` URL Server : http://localhost:${PORT}`);
+    if (ngrokMode) console.log(` Jalankan terminal lain: ngrok http ${PORT}`);
     console.log('================================================');
   });
 }

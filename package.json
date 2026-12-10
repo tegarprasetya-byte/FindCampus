@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "nodemon backend/server.js",
-    "setup": "node database/setup.js"
+    "setup": "node database/setup.js",
+    "start:ngrok": "node backend/ngrok.js",
+    "admin:password": "node database/admin-password.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

@@ -6,11 +6,24 @@ Web Lost & Found kampus: lapor barang hilang/temuan, verifikasi Admin, klaim kep
 
 ## Cara menjalankan (Laragon)
 1. Start **MySQL** di Laragon.
-2. Buat database: `npm run setup` (menghapus & membuat ulang DB `findcampus`) atau import `database/findcampus.sql`.
-   Sudah punya data dan hanya ingin menambah fitur OTP? Jalankan `database/migrasi_otp.sql` saja.
-3. `npm install`
-4. Salin `.env.example` menjadi `.env` lalu isi pengaturan (lihat bagian OTP di bawah).
+2. `npm ci`
+3. Salin `.env.example` menjadi `.env` lalu isi pengaturan (lihat bagian OTP di bawah).
+4. Jika database baru, jalankan `npm run setup`. Script menolak database yang sudah berisi tabel. Jika database lama sudah tersedia, gunakan database tersebut. Jangan import ulang `database/findcampus.sql` karena file SQL mentah menghapus database `findcampus`.
 5. `npm start` lalu buka http://localhost:3000
+
+## Akses publik lewat ngrok (Windows / Laragon)
+
+1. Start MySQL di Laragon. Apache tidak diperlukan.
+2. Siapkan dependensi dengan `npm ci` dan salin `.env.example` ke `.env` jika belum ada. Atur DB_HOST=localhost, DB_PORT=3306, DB_NAME=findcampus, DB_SSL=false dan kredensial MySQL sesuai Laragon. Gunakan database lama bila tersedia; cadangkan data dan folder uploads/private terlebih dahulu.
+3. Untuk database baru saja, jalankan `npm run setup`.
+4. Buat JWT secret baru dengan `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` dan masukkan hasilnya ke JWT_SECRET di .env. Ini mengakhiri sesi lama. Jangan membagikan file .env.
+5. Jika masih memakai password admin bawaan, jalankan `npm run admin:password` sekali dan simpan password acak yang muncul secara pribadi. Script ini mengganti password admin di database lokal; jangan jalankan jika password sudah aman.
+6. Isi SMTP_USER, SMTP_PASS, EMAIL_FROM di .env agar OTP berfungsi. Jangan gunakan MAIL_MODE=json untuk akses publik.
+7. Terminal pertama: `npm run start:ngrok`.
+8. Instal ngrok dari https://ngrok.com/download dan konfigurasi authtoken akun melalui `ngrok config add-authtoken TOKEN_ANDA` sekali di PC sendiri. Terminal kedua: `ngrok http 3000` (sesuaikan PORT di .env).
+9. Buka URL HTTPS Forwarding yang ditampilkan ngrok. Gunakan URL itu untuk seluruh frontend, API, upload, dan Socket.IO. Tidak perlu memasukkan domain ngrok ke kode frontend.
+
+Server dan ngrok harus terus berjalan. Database MySQL tidak perlu diekspos. Mode ngrok mendengarkan di 127.0.0.1, menggunakan cookie Secure (akses dari URL HTTPS ngrok), dan menolak origin asing. Untuk akses localhost biasa, gunakan `npm start` setelah menghentikan server ngrok. Untuk demo, gunakan data fiktif; jangan expose data identitas mahasiswa asli tanpa izin. Tutup tunnel setelah demo. Folder uploads dan private tetap lokal, bukan di GitHub. Mode ini tidak menggantikan audit keamanan produksi.
 
 ## Kode OTP email kampus
 Pendaftaran memakai kode OTP 6 digit yang dikirim ke email kampus (`@students.unila.ac.id` untuk mahasiswa, `@staff.unila.ac.id` untuk dosen/tendik), sehingga satu email kampus = satu pemilik akun.

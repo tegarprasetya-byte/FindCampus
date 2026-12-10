@@ -21,7 +21,7 @@ const signToken = (user) => {
 };
 
 const setCookie = (res, token) => {
-  res.cookie('token', token, { httpOnly: true, secure: false, sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 });
+  res.cookie('token', token, { httpOnly: true, secure: process.env.NGROK_MODE === '1', sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 });
 };
 
 // Cocokkan password. Mendukung hash bcrypt dan password teks biasa lama (otomatis di-upgrade ke bcrypt).
@@ -317,6 +317,6 @@ exports.getProfile = async (req, res) => {
 };
 
 exports.logout = (req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', { httpOnly: true, secure: process.env.NGROK_MODE === '1', sameSite: 'lax' });
   return res.status(200).json({ success: true, message: 'Berhasil logout.' });
 };
