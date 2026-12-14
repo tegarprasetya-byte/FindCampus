@@ -168,10 +168,30 @@
     </div>
   </div>
 
+  <!-- Edit laporan barang hilang -->
+  <div class="modal-overlay" id="modalEditLaporan" role="dialog" aria-modal="true" aria-labelledby="modalEditTitle">
+    <div class="modal-card">
+      <h3 id="modalEditTitle" style="font-size:20px;color:var(--heading);font-weight:700;">Edit Laporan Barang Hilang</h3>
+      <p style="color:var(--text-muted);font-size:13px;margin-bottom:20px;">Perbarui informasi barang. Laporan tetap dipublikasikan dan foto lama tidak berubah.</p>
+      <form id="formEditLaporan">
+        <div class="form-group"><label for="editNama">Nama Barang</label><input id="editNama" class="form-control" maxlength="150" required></div>
+        <div class="form-group"><label for="editKategori">Kategori</label><select id="editKategori" class="form-control" required></select></div>
+        <div class="form-group"><label for="editWaktu">Waktu Kejadian (WIB)</label><input type="datetime-local" id="editWaktu" class="form-control" step="1" required></div>
+        <div class="form-group"><label for="editLokasi">Area Kampus</label><select id="editLokasi" class="form-control" required></select></div>
+        <div class="form-group"><label for="editDetailLokasi">Detail Lokasi</label><input id="editDetailLokasi" class="form-control" maxlength="255"></div>
+        <div class="form-group"><label for="editDeskripsi">Deskripsi Barang</label><textarea id="editDeskripsi" class="form-control" rows="3" maxlength="5000" required></textarea></div>
+        <div style="display:flex;justify-content:flex-end;gap:12px;margin-top:24px;">
+          <button type="button" class="btn-outline" onclick="closeEditLaporan()">Batal</button>
+          <button type="submit" class="btn-yellow" id="btnSimpanEdit">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/nav.js"></script>
-  <script src="js/beranda.js"></script>
+  <script src="js/beranda.js?v=edit-laporan-cloud-1"></script>
   <script src="js/fx.js"></script>
 </body>
 </html>

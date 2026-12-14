@@ -410,20 +410,35 @@ export default {async fetch(request,env){
   const reportUpdate=path.match(/^\/api\/laporan\/update\/(\d+)$/);
   if(reportUpdate&&method==='PUT'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
-   const id=Number(reportUpdate[1]),current=(await rows(env,'laporan?select=id_user,status&id_laporan=eq.'+id+'&limit=1'))[0];
+   const id=Number(reportUpdate[1]),current=(await rows(env,'laporan?select=id_user,status,jenis_laporan&id_laporan=eq.'+id+'&limit=1'))[0];
    if(!current)return send({success:false,message:'Laporan tidak ditemukan.'},404);
    if(Number(current.id_user)!==Number(user.id_user))return send({success:false,message:'Anda bukan pemilik laporan ini.'},403);
-   if(!['menunggu_verifikasi','ditolak'].includes(current.status))return send({success:false,message:'Laporan yang sudah dipublikasikan tidak dapat diubah.'},400);
-   const body=await request.json().catch(()=>({})),patch={status:'menunggu_verifikasi',alasan_tolak:null};
-   if(body.nama_barang!==undefined){patch.nama_barang=String(body.nama_barang).trim();if(!patch.nama_barang||patch.nama_barang.length>200)return send({success:false,message:'Nama barang wajib diisi dan maksimal 200 karakter.'},400);}
-   if(body.id_kategori!==undefined){patch.id_kategori=Number(body.id_kategori);if(!Number.isInteger(patch.id_kategori)||patch.id_kategori<1)return send({success:false,message:'Kategori tidak valid.'},400);}
-   if(body.id_lokasi!==undefined){patch.id_lokasi=Number(body.id_lokasi);if(!Number.isInteger(patch.id_lokasi)||patch.id_lokasi<1)return send({success:false,message:'Lokasi tidak valid.'},400);}
-   if(body.detail_lokasi!==undefined)patch.detail_lokasi=String(body.detail_lokasi).trim()||null;
-   if(body.deskripsi!==undefined){patch.deskripsi=String(body.deskripsi).trim();if(!patch.deskripsi||patch.deskripsi.length>5000)return send({success:false,message:'Deskripsi wajib diisi dan maksimal 5000 karakter.'},400);}
-   if(body.waktu_kejadian!==undefined){const date=new Date(body.waktu_kejadian);if(Number.isNaN(date.getTime()))return send({success:false,message:'Format waktu kejadian tidak valid.'},400);patch.waktu=date.toISOString();}
-   if(Object.keys(patch).length===2)return send({success:false,message:'Tidak ada data yang diubah.'},400);
-   await db(env,'laporan?id_laporan=eq.'+id,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(patch)});
-   return send({success:true,message:'Laporan berhasil diperbarui.'});
+   const hilangAktif=String(current.jenis_laporan).toLowerCase()==='hilang'&&current.status==='dipublikasikan';
+   if(!hilangAktif&&!['menunggu_verifikasi','ditolak'].includes(current.status))return send({success:false,message:'Laporan dengan status ini tidak dapat diubah.'},400);
+   const body=await request.json().catch(()=>null),patch={};
+   if(!body||typeof body!=='object'||Array.isArray(body))return send({success:false,message:'Data perubahan tidak valid.'},400);
+   if(body.nama_barang!==undefined){if(typeof body.nama_barang!=='string'||!body.nama_barang.trim()||body.nama_barang.trim().length>150)return send({success:false,message:'Nama barang wajib diisi dan maksimal 150 karakter.'},400);patch.nama_barang=body.nama_barang.trim();}
+   for(const col of ['id_kategori','id_lokasi']){
+    if(body[col]!==undefined){const value=body[col];if(!['string','number'].includes(typeof value)||!/^\d+$/.test(String(value))||!Number.isSafeInteger(Number(value))||Number(value)<1||Number(value)>2147483647)return send({success:false,message:'Kategori atau lokasi tidak valid.'},400);patch[col]=Number(value);}
+   }
+   if(body.detail_lokasi!==undefined){if(typeof body.detail_lokasi!=='string'||body.detail_lokasi.trim().length>255)return send({success:false,message:'Detail lokasi maksimal 255 karakter.'},400);patch.detail_lokasi=body.detail_lokasi.trim()||null;}
+   if(body.deskripsi!==undefined){if(typeof body.deskripsi!=='string'||!body.deskripsi.trim()||body.deskripsi.trim().length>5000)return send({success:false,message:'Deskripsi wajib diisi dan maksimal 5000 karakter.'},400);patch.deskripsi=body.deskripsi.trim();}
+   if(body.waktu_kejadian!==undefined){
+    const value=body.waktu_kejadian;
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})?$/.test(value))return send({success:false,message:'Format waktu kejadian tidak valid.'},400);
+    const date=new Date(value),day=new Date(value.slice(0,10)+'T00:00:00Z');
+    if(!Number.isFinite(date.getTime())||!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==value.slice(0,10)||date.getTime()>Date.now())return send({success:false,message:'Waktu kejadian tidak valid atau berada di masa depan.'},400);
+    patch.waktu=date.toISOString();
+   }
+   if(!Object.keys(patch).length)return send({success:false,message:'Tidak ada data yang diubah.'},400);
+   if(!hilangAktif){patch.status='menunggu_verifikasi';patch.alasan_tolak=null;}
+   // Check the owner and state again in the update itself, not only in the earlier read.
+   const target='laporan?id_laporan=eq.'+id+'&id_user=eq.'+Number(user.id_user)+'&status=eq.'+encodeURIComponent(current.status)+'&jenis_laporan=eq.'+encodeURIComponent(current.jenis_laporan);
+   let changed;
+   try{changed=await rows(env,target,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(patch)});}
+   catch(e){if(e.code==='23503')return send({success:false,message:'Kategori atau lokasi tidak valid.'},400);throw e;}
+   if(!Array.isArray(changed)||!changed.length)return send({success:false,message:'Laporan berubah atau tidak tersedia. Muat ulang halaman.'},409);
+   return send({success:true,message:hilangAktif?'Laporan barang hilang berhasil diperbarui dan tetap dipublikasikan.':'Laporan berhasil diperbarui.'});
   }
   const reportCancel=path.match(/^\/api\/laporan\/cancel\/(\d+)$/);
   if(reportCancel&&method==='DELETE'){

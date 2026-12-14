@@ -721,3 +721,50 @@ test('history keeps text when a legacy or missing chat attachment cannot be open
     assert.ok(signCalls[0].endsWith('/chat/902/missing.jpg'));
   } finally { globalThis.fetch = original; }
 });
+
+test('edit laporan: lost owner stays published, found or closed reports stay protected', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = { ...env, JWT_SECRET: 'test-jwt-secret-at-least-32-characters-long' };
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    const scenarios = [
+      { kind: 'Hilang', status: 'dipublikasikan', owner: 901, code: 200 },
+      { kind: 'Ditemukan', status: 'dipublikasikan', owner: 901, code: 400 },
+      { kind: 'Hilang', status: 'dikembalikan', owner: 901, code: 400 },
+      { kind: 'Hilang', status: 'diarsipkan', owner: 901, code: 400 },
+      { kind: 'Hilang', status: 'dipublikasikan', owner: 902, code: 403 },
+      { kind: 'Ditemukan', status: 'ditolak', owner: 901, code: 200 },
+      { kind: 'Hilang', status: 'dipublikasikan', owner: 901, code: 400, body: {} },
+      { kind: 'Hilang', status: 'dipublikasikan', owner: 901, code: 400, body: { nama_barang: ' ' } },
+      { kind: 'Hilang', status: 'dipublikasikan', owner: 901, code: 409, race: true }
+    ];
+    for (const s of scenarios) {
+      let patch = null;
+      globalThis.fetch = async (url, init = {}) => {
+        const target = new URL(url);
+        if (target.pathname.endsWith('/users')) return new Response(JSON.stringify([{ id_user: 901, nama: 'Pengguna Uji', role: 'mahasiswa', status_akun: 'aktif', status_verifikasi: 'terverifikasi' }]), {status: 200});
+        if (target.pathname.endsWith('/laporan') && init.method === 'PATCH') {
+          patch = JSON.parse(init.body);
+          assert.equal(target.searchParams.get('id_user'), 'eq.901');
+          assert.equal(target.searchParams.get('status'), 'eq.' + s.status);
+          assert.equal(target.searchParams.get('jenis_laporan'), 'eq.' + s.kind);
+          assert.equal(target.searchParams.get('id_laporan'), 'eq.55');
+          return new Response(JSON.stringify(s.race ? [] : [{ id_laporan: 55 }]), {status: 200});
+        }
+        if (target.pathname.endsWith('/laporan')) return new Response(JSON.stringify([{ id_user: s.owner, status: s.status, jenis_laporan: s.kind }]), {status: 200});
+        throw new Error('Unexpected request: ' + target);
+      };
+      const response = await worker.fetch(new Request('https://worker.test/api/laporan/update/55', {
+        method: 'PUT', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(s.body || { nama_barang: 'Dompet baru', id_lokasi: 2, waktu_kejadian: '2020-01-01T08:00:00+07:00' })
+      }), workerEnv);
+      assert.equal(response.status, s.code, JSON.stringify(s));
+      if (s.code === 200 || s.race) {
+        assert.equal(patch.nama_barang, 'Dompet baru');
+        assert.equal(patch.waktu, '2020-01-01T01:00:00.000Z');
+        assert.equal(patch.foto, undefined);
+        assert.equal(patch.status, s.status === 'ditolak' ? 'menunggu_verifikasi' : undefined);
+      } else assert.equal(patch, null);
+    }
+  } finally { globalThis.fetch = originalFetch; }
+});
