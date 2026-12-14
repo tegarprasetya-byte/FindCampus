@@ -14,6 +14,10 @@ Worker-native API for the isolated staging deployment. It uses Supabase Data API
 - Admin dashboard, pending report review, takedown, user status and identity verification, master data management, abuse reports, charts, and CSV export.
 - Chat history, conversation list, image upload/delete, and REST message sending. The existing chat page was switched from Socket.IO to 4-second polling against the Worker API.
 
+## Active lost-report editing
+
+The owner may update a published lost report via `PUT /api/laporan/update/:id` without changing its publication status or existing photos. The update is guarded by owner, report type and current status. See the root README for demo accounts. The GitHub source includes this change; deploy the Worker before testing it live.
+
 ## Secrets and CORS
 
 The Worker requires:

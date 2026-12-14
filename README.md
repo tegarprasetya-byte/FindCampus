@@ -1,41 +1,49 @@
-# FindIT Campus - Lost & Found Universitas Lampung
+# FindCampus — Lost & Found Universitas Lampung
 
-Web Lost & Found kampus: lapor barang hilang/temuan, verifikasi Admin, klaim kepemilikan, chat real-time, notifikasi, arsip otomatis 3 bulan.
+Website pelaporan, pencarian, klaim, dan pengembalian barang hilang/temuan di lingkungan kampus.
 
-**Stack:** HTML/CSS/JS, Node.js + Express, MySQL (`mysql2`), Socket.IO, JWT + bcrypt, Multer, node-cron.
+## Website demo (Cloudflare + Supabase)
 
-## Cara menjalankan (Laragon)
-1. Start **MySQL** di Laragon.
-2. Buat database: `npm run setup` (menghapus & membuat ulang DB `findcampus`) atau import `database/findcampus.sql`.
-   Sudah punya data dan hanya ingin menambah fitur OTP? Jalankan `database/migrasi_otp.sql` saja.
-3. `npm install`
-4. Salin `.env.example` menjadi `.env` lalu isi pengaturan (lihat bagian OTP di bawah).
-5. `npm start` lalu buka http://localhost:3000
+- Frontend: https://findcampus-migration-preview.pages.dev
+- Backend: Cloudflare Worker staging (`findcampus-api-staging`)
+- Database: Supabase PostgreSQL
+- Branch: `migration/supabase-postgres`
 
-## Kode OTP email kampus
-Pendaftaran memakai kode OTP 6 digit yang dikirim ke email kampus (`@students.unila.ac.id` untuk mahasiswa, `@staff.unila.ac.id` untuk dosen/tendik), sehingga satu email kampus = satu pemilik akun.
-- Kode berlaku 10 menit, maksimal 5 kali salah, kirim ulang setiap 60 detik.
-- Pengirim memakai SMTP. Contoh Gmail: aktifkan *Verifikasi 2 Langkah* di akun Google, buat **App Password**, lalu isi di `.env`:
-  ```
-  SMTP_HOST=smtp.gmail.com
-  SMTP_PORT=587
-  SMTP_USER=emailkamu@gmail.com
-  SMTP_PASS=app_password_16_huruf
-  EMAIL_FROM="FindIT Campus" <emailkamu@gmail.com>
-  ```
-- Bila `SMTP_USER`/`SMTP_PASS` dikosongkan, kode OTP **dicetak di terminal server** (mode pengembangan) sehingga bisa dites tanpa email.
+## Akun dummy
 
-## Akun admin bawaan
-`admin@unila.ac.id` / `AdminFindCampus2026!`  (masuk lewat form MASUK, tab mana pun)
+| Akun | Email | Password | Peran |
+| --- | --- | --- | --- |
+| Demo Mahasiswa 1 | demo1@findcampus.example | FC-Demo1!26 | Mahasiswa |
+| Demo Mahasiswa 2 | demo2@findcampus.example | FC-Demo2!26 | Mahasiswa |
 
-## Alur login
-- **MASUK** (halaman utama): cukup Email + Password.
-- **Daftar Akun** (popup): pilih peran, isi Nama Lengkap, Email kampus, Password (min. 6 karakter), unggah foto kartu identitas, lalu masukkan **kode OTP** yang dikirim ke email. Setelah mendaftar akun **belum bisa dipakai masuk** sampai Admin memverifikasi kartu identitas di menu *Kelola Pengguna* (Verifikasi kartu). Akun yang ditolak juga tidak bisa masuk.
-- **Masuk sebagai Admin** (popup): khusus akun Admin. Akun bawaan: `admin@unila.ac.id` / `AdminFindCampus2026!`.
-- Kartu identitas & bukti klaim disimpan di folder `private/` (tidak bisa diakses publik, hanya lewat Admin).
+Kedua akun sudah aktif dan terverifikasi pada database demo, dibuat khusus untuk presentasi dan pengujian. Gunakan menu Masuk biasa. Alamat email bersifat fiktif, sehingga tidak dapat menerima OTP atau reset password. Kredensial ini sengaja dibagikan untuk demo; jangan gunakan untuk data pribadi atau produksi. Jangan mengubah kata sandi akun bersama. Nonaktifkan akun demo setelah tidak diperlukan. Akun Admin tidak dipublikasikan.
 
-## Alur sistem
-Pengguna buat laporan -> Admin setujui/tolak -> tampil di Beranda -> (barang temuan) pengguna lain ajukan klaim + bukti -> Admin terima/tolak -> status *dikembalikan*. Notifikasi (ikon lonceng) dikirim di tiap langkah. Chat real-time dengan pelapor dari halaman detail.
+## Fitur utama
 
-## Gambar hero (opsional)
-Hero beranda memakai ilustrasi kampus bawaan. Untuk memakai foto sendiri (misalnya foto kampus Unila), simpan file dengan nama `hero.jpg` (atau `hero.png` / `hero.webp`) di folder `frontend/img/`. Foto otomatis menggantikan ilustrasi dan memudar halus ke sisi kiri.
+- Registrasi email kampus, OTP dan verifikasi identitas Admin.
+- Pembuatan laporan hilang (publikasi otomatis) dan temuan (verifikasi Admin).
+- Pencarian, filter kategori/lokasi/jenis, detail, saran kecocokan, serta riwayat laporan.
+- Edit laporan barang hilang milik sendiri yang masih dipublikasikan: nama, kategori, lokasi, detail lokasi, waktu kejadian, deskripsi. Foto dan status publikasi tidak berubah. Laporan selesai, diarsipkan, milik pengguna lain, dan barang temuan yang sudah dipublikasikan tidak dapat diedit.
+- Tombol Sudah Ditemukan untuk menyelesaikan laporan hilang; klaim barang temuan dan konfirmasi serah terima.
+- Chat, notifikasi, profil, pelaporan penyalahgunaan dan panel Admin.
+
+## Arsitektur
+
+Frontend HTML/CSS/JavaScript di Cloudflare Pages; API Worker menggunakan Supabase Data API (PostgREST), JWT dan bcrypt. Media baru menggunakan Supabase Storage. Chat Worker menggunakan polling REST, bukan Socket.IO. Database tetap menggunakan sembilan tabel aplikasi tanpa perubahan skema untuk fitur edit.
+
+## Pengembangan dan pengujian
+
+```bash
+npm --prefix worker install
+npm --prefix worker test
+```
+
+Pengujian Worker mencakup alur laporan dan pembatasan edit dengan simulasi database, serta pemeriksaan antarmuka dan landing page. Pengujian simulasi tidak menggantikan pengujian end-to-end pada website live. Frontend menggunakan `frontend/index.html` dan `frontend/landing.html`; dekorasi spark telah dihapus dari keduanya.
+
+## Deployment
+
+Pages terhubung dengan branch migrasi. Untuk API, dari direktori `worker`, gunakan `npm run deploy:staging` setelah konfigurasi Wrangler dan secrets tersedia. Simpan JWT_SECRET, SUPABASE_SERVICE_ROLE_KEY, serta konfigurasi email pada secrets/environment Cloudflare; jangan commit kredensial produksi. Lihat [dokumentasi Worker](worker/README.md).
+
+## Versi lokal (referensi)
+
+Implementasi Express dan MySQL lama dipertahankan sebagai referensi. Gunakan konfigurasi sesuai versi lokal yang dipilih; jangan menjalankan setup atau impor SQL lama pada database Supabase. Cadangkan database sebelum menjalankan skrip setup. Jangan merge branch migrasi ke main tanpa validasi.
