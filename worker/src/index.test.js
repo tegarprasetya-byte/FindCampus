@@ -768,3 +768,54 @@ test('edit laporan: lost owner stays published, found or closed reports stay pro
     }
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('manajemen laporan: buat, riwayat, detail, edit, tandai ditemukan, tolak edit setelah selesai', async () => {
+  const originalFetch = globalThis.fetch;
+  const workerEnv = {...env, JWT_SECRET:'test-jwt-secret-at-least-32-characters-long'};
+  let report, verifications = 0;
+  try {
+    const token = await adminBearerToken(workerEnv, originalFetch);
+    globalThis.fetch = async (url, init = {}) => {
+      const target = new URL(url), table = target.pathname.split('/').pop(), method = init.method || 'GET';
+      const json = data => new Response(JSON.stringify(data), {status:200});
+      if (method==='HEAD') return new Response(null,{status:200,headers:{'content-range':'0-0/0'}});
+      if(table==='users'){
+        if(target.searchParams.get('role')==='eq.admin')return json([]);
+        return json([{id_user:901,nama:'Pengguna Uji',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]);
+      }
+      if(table==='kategori')return json([{id_kategori:1,nama_kategori:'Aksesori'}]);
+      if(table==='lokasi')return json([{id_lokasi:2,nama_lokasi:'Perpustakaan'}]);
+      if(table==='klaim')return json([]);
+      if(table==='verifikasi'&&method==='POST'){verifications++;return new Response(null,{status:204});}
+      if(table==='laporan'){
+        if(method==='POST'){report={...JSON.parse(init.body),id_laporan:55};return json([report]);}
+        if(method==='PATCH'){Object.assign(report,JSON.parse(init.body));return json([report]);}
+        if(method==='GET')return json(report?[report]:[]);
+      }
+      throw new Error('Unexpected request: '+method+' '+target);
+    };
+    const request = async (path,method='GET',body) => {
+      const headers={Authorization:'Bearer '+token};
+      if(body && !(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body);}
+      return worker.fetch(new Request('https://worker.test/api/laporan/'+path,{method,headers,body}),workerEnv);
+    };
+    const form=new FormData();
+    for(const [key,value] of Object.entries({jenis:'hilang',nama_barang:'Dompet Uji',id_kategori:'1',id_lokasi:'2',waktu_kejadian:'2020-01-01T08:00:00+07:00',deskripsi:'Deskripsi awal'}))form.append(key,value);
+    assert.equal((await request('create','POST',form)).status,201);
+    assert.equal(report.status,'dipublikasikan');
+    assert.equal(verifications,1);
+    let history=await (await request('riwayat-saya')).json();
+    assert.equal(history.data[0].waktu_kejadian,'2020-01-01T01:00:00.000Z');
+    const detail=await (await request('detail/55')).json();
+    assert.equal(detail.data.is_owner,true);
+    assert.equal(detail.data.id_lokasi,2);
+    assert.equal((await request('update/55','PUT',{nama_barang:'Dompet diperbarui',deskripsi:'Ciri baru'})).status,200);
+    history=await (await request('riwayat-saya')).json();
+    assert.equal(history.data[0].nama_barang,'Dompet diperbarui');
+    assert.equal(history.data[0].status,'dipublikasikan');
+    assert.equal((await request('ditemukan/55','PUT')).status,200);
+    assert.equal(report.status,'dikembalikan');
+    assert.equal((await request('update/55','PUT',{nama_barang:'Tidak boleh'})).status,400);
+    assert.equal((await request('ditemukan/55','PUT')).status,400);
+  } finally {globalThis.fetch=originalFetch;}
+});

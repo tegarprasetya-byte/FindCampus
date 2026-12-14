@@ -495,6 +495,7 @@ let editLaporanLoading = false;
 let editLaporanSaving = false;
 
 function editLocalWib(value) {
+  if (!value) return '';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() + 7 * 60 * 60000).toISOString().slice(0, 19);
 }
@@ -515,7 +516,7 @@ async function openEditLaporan(id) {
     el('editDetailLokasi').value = item.detail_lokasi || '';
     el('editDeskripsi').value = item.deskripsi;
     el('editWaktu').max = editLocalWib(new Date());
-    el('editWaktu').value = editLocalWib(item.waktu_kejadian);
+    el('editWaktu').value = editLocalWib(item.waktu_kejadian ?? item.waktu);
     editLaporanId = id;
     el('modalEditLaporan').classList.add('active');
     el('editNama').focus();

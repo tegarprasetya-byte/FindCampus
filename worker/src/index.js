@@ -17,7 +17,7 @@ const json = (data,status=200,extra={}) => new Response(JSON.stringify(data),{st
 const fail = (status,message,extra={}) => ({status,body:{success:false,message,...extra}});
 const splitPhotos = value => value ? String(value).split(',').filter(Boolean) : [];
 const publicPhoto = key => key ? SUPABASE_URL + '/storage/v1/object/public/findcampus-public-media/' + key.split('/').map(encodeURIComponent).join('/') : null;
-const reportShape = row => {const photos=splitPhotos(row.foto).map(publicPhoto);const {foto,...rest}=row;return {...rest,jenis:String(row.jenis_laporan||row.jenis||'').toLowerCase()==='hilang'?'hilang':'temuan',foto_utama:photos[0]||null,fotos:photos.map((nama_file,index)=>({id_foto:index+1,nama_file}))};};
+const reportShape = row => {const photos=splitPhotos(row.foto).map(publicPhoto);const {foto,...rest}=row;return {...rest,waktu_kejadian:row.waktu??row.waktu_kejadian??null,jenis:String(row.jenis_laporan||row.jenis||'').toLowerCase()==='hilang'?'hilang':'temuan',foto_utama:photos[0]||null,fotos:photos.map((nama_file,index)=>({id_foto:index+1,nama_file}))};};
 
 function cors(origin,env){
  const configured=(env.FRONTEND_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
