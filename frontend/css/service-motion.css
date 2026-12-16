@@ -1,0 +1,39 @@
+/* Lightweight SVG micro-interactions for the four landing service illustrations.
+   Static default; replay on pointer entry or keyboard focus. No live data. */
+.lp-svc:focus-visible{outline:2px solid var(--lp-or);outline-offset:-3px}
+.lp-svc .svc-query,.lp-svc .svc-search-found,.lp-svc .svc-chat-copy,.lp-svc .svc-notice-copy,.lp-svc .svc-notice-count,.lp-svc .svc-archive-copy{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .lp-svc:is(:hover,:focus-visible) .svc-query,.lp-svc:is(:hover,:focus-visible) .svc-chat-copy{opacity:1}
+ .lp-svc:is(:hover,:focus-visible) .svc-search-placeholder{opacity:0}
+ .lp-svc:is(:hover,:focus-visible) .svc-search-icon{transform-box:fill-box;transform-origin:center;animation:svc-search-icon .52s ease both}
+ .lp-svc:is(:hover,:focus-visible) .svc-char{animation:svc-show .01s linear calc(.2s + var(--step)*.075s) both}
+ .lp-svc:is(:hover,:focus-visible) .svc-caret{animation:svc-caret .8s steps(2,jump-none) 1.25s infinite}
+ .lp-svc:is(:hover,:focus-visible) .svc-filter-chip{animation:svc-chip .35s ease 1.25s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-search-result{transform-box:fill-box;transform-origin:center;animation:svc-result 1.85s cubic-bezier(.2,.8,.2,1) both}
+ .lp-svc:is(:hover,:focus-visible) .svc-search-found{animation:svc-show .25s ease 1.4s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-chat-first{animation:svc-enter .4s ease both}
+ .lp-svc:is(:hover,:focus-visible) .svc-chat-reply{animation:svc-enter .55s cubic-bezier(.2,.8,.2,1) 1s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-typing{animation:svc-typing 1.55s ease both}
+ .lp-svc:is(:hover,:focus-visible) .svc-dot{animation:svc-dot .68s ease-in-out calc(var(--step)*.12s) 2}
+ .lp-svc:is(:hover,:focus-visible) .svc-bell-motion{transform-box:fill-box;transform-origin:50% 10%;animation:svc-ring .9s ease-in-out both}
+ .lp-svc:is(:hover,:focus-visible) .svc-notice-count{animation:svc-show .25s ease .45s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-notice-row{animation:svc-enter .48s ease .42s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-notice-second{animation-delay:.78s}
+ .lp-svc:is(:hover,:focus-visible) .svc-notice-copy{animation:svc-show .3s ease .6s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-notice-second .svc-notice-copy{animation-delay:.95s}
+ .lp-svc:is(:hover,:focus-visible) .svc-clock-hand{transform-box:view-box;transform-origin:222px 124px;animation:svc-clock 1.4s cubic-bezier(.2,.8,.2,1) both}
+ .lp-svc:is(:hover,:focus-visible) .svc-archive-lid{animation:svc-lid 1.35s ease .25s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-archive-chip{animation:svc-chip .4s ease 1.35s both}
+ .lp-svc:is(:hover,:focus-visible) .svc-archive-copy{animation:svc-show .25s ease 1.55s both}
+}
+@keyframes svc-show{from{opacity:0}to{opacity:1}}
+@keyframes svc-search-icon{0%,100%{transform:none}40%{transform:translateX(4px) rotate(-13deg) scale(1.12)}}
+@keyframes svc-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes svc-chip{from{fill:var(--lp-card)}to{fill:var(--lp-or-soft)}}
+@keyframes svc-result{0%{opacity:.45;transform:translateY(6px)}70%{opacity:.45;transform:translateY(6px)}86%{opacity:1;transform:translateY(-3px)}100%{opacity:1;transform:none}}
+@keyframes svc-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes svc-typing{0%,60%{opacity:1}100%{opacity:.5}}
+@keyframes svc-dot{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-4px);opacity:1}}
+@keyframes svc-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(13deg)}32%{transform:rotate(-12deg)}49%{transform:rotate(8deg)}66%{transform:rotate(-5deg)}82%{transform:rotate(2deg)}}
+@keyframes svc-clock{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes svc-lid{0%,100%{transform:translateY(0)}35%,60%{transform:translateY(-3px)}}
