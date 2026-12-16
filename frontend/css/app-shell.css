@@ -1,0 +1,82 @@
+/* FindCampus 2.0 — navigation shell. Existing feature styles remain untouched. */
+.fc-icon-rail{display:none}
+.fc-rail-icon{flex:0 0 22px;display:block}
+.fc-admin-rail .admin-menu-btn{display:flex;align-items:center;gap:12px;text-align:left}
+.fc-admin-rail .fc-rail-label{display:inline}
+@media(min-width:861px){
+  :root{--fc-rail-width:72px;--fc-rail-open:248px;--fc-rail-gutter:14px}
+  .fc-app-shell,.admin-page{padding-left:calc(var(--fc-rail-width) + var(--fc-rail-gutter)*2)}
+  .fc-app-shell .fc-utility-bar{
+    min-height:72px;padding:12px 30px;background:var(--bg-ice);
+    color:var(--text-dark);box-shadow:none;border-bottom:1px solid var(--border-color);
+    z-index:80;isolation:auto
+  }
+  .fc-utility-bar .brand-mark{display:none}
+  .fc-utility-bar .brand-text,.fc-utility-bar .brand-text b{color:var(--heading)}
+  .fc-utility-bar .nav-links{gap:15px}
+  .fc-utility-bar .theme-toggle,.fc-utility-bar .bell-btn{color:var(--heading)}
+  .fc-utility-bar .avatar-btn{background:var(--surface);border-color:var(--border-color);color:var(--text-dark)}
+  .fc-utility-bar .nav-search{box-shadow:none;border:1px solid var(--border-color)}
+  .fc-utility-bar .nav-skel .skeleton{background:var(--surface-2)}
+  .fc-app-shell .fc-icon-rail,.admin-page > .fc-admin-rail{
+    position:fixed;top:14px;bottom:14px;left:14px;
+    width:var(--fc-rail-width)!important;max-width:calc(100vw - 28px);
+    display:flex;flex-direction:column;align-items:stretch;
+    padding:10px!important;gap:22px!important;overflow:hidden;
+    background:var(--surface)!important;color:var(--text-dark)!important;
+    border:1px solid var(--border-color);border-radius:24px;
+    box-shadow:0 8px 28px rgba(15,76,92,.07)!important;
+    z-index:90;transition:width .26s cubic-bezier(.22,1,.36,1),box-shadow .26s ease;
+  }
+  .fc-icon-rail:hover,.fc-icon-rail:has(:focus-visible),.fc-admin-rail:hover,.fc-admin-rail:has(:focus-visible){
+    width:var(--fc-rail-open)!important;box-shadow:8px 12px 36px rgba(15,76,92,.14)!important
+  }
+  .fc-rail-brand,.fc-admin-rail .brand-logo{
+    display:flex;align-items:center;gap:14px;padding:4px 5px;min-height:48px;
+    white-space:nowrap;color:var(--heading);font-size:17px;font-weight:800
+  }
+  .fc-rail-brand img,.fc-admin-rail .brand-mark{width:40px;height:40px;flex:0 0 40px;border-radius:12px;object-fit:cover}
+  .fc-admin-rail .brand-text,.fc-admin-rail .brand-text b{color:var(--heading)}
+  .fc-rail-menu,#adminNav{display:flex;flex-direction:column;gap:7px;min-width:0}
+  .fc-rail-bottom{margin-top:auto}
+  .fc-icon-rail .fc-rail-link,.fc-admin-rail .admin-menu-btn,.fc-admin-rail > div:last-child .btn-yellow{
+    display:flex;align-items:center;justify-content:flex-start!important;gap:15px;
+    width:100%;min-height:48px;min-width:0;padding:0 14px!important;
+    border:0;border-radius:15px;background:transparent;color:var(--text-muted);
+    font:600 13px/1.2 Inter,sans-serif;text-align:left;text-decoration:none;white-space:nowrap;
+    box-shadow:none;transform:none;overflow:hidden;cursor:pointer;
+  }
+  .fc-icon-rail .fc-rail-link:hover,.fc-admin-rail .admin-menu-btn:hover,.fc-admin-rail > div:last-child .btn-yellow:hover{background:var(--hover);color:var(--heading);transform:none;box-shadow:none}
+  .fc-icon-rail .fc-rail-link.active,.fc-admin-rail .admin-menu-btn.active{background:var(--active-item);color:var(--heading);font-weight:700;text-shadow:none}
+  .fc-icon-rail .nav-item.active::after{display:none}
+  .fc-icon-rail .fc-rail-primary{background:var(--primary-navy);color:#fff;margin-top:8px}
+  .fc-icon-rail .fc-rail-primary:hover{background:var(--blue-active);color:#fff}
+  .fc-rail-label,.fc-admin-rail .brand-text{
+    display:block!important;white-space:nowrap;opacity:0;transform:translateX(-7px);
+    transition:opacity .16s ease,transform .23s ease;pointer-events:none
+  }
+  .fc-icon-rail:hover .fc-rail-label,.fc-icon-rail:has(:focus-visible) .fc-rail-label,
+  .fc-admin-rail:hover :is(.fc-rail-label,.brand-text),.fc-admin-rail:has(:focus-visible) :is(.fc-rail-label,.brand-text){
+    opacity:1;transform:none
+  }
+  .fc-rail-link:focus-visible,.fc-admin-rail button:focus-visible{outline:2px solid var(--blue-active);outline-offset:-2px}
+  .fc-admin-rail .fc-admin-caption{display:none}
+  .fc-admin-rail #adminName{color:var(--text-muted)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0}
+  .fc-admin-rail:hover #adminName,.fc-admin-rail:has(:focus-visible) #adminName{opacity:1}
+  .admin-page > .fc-admin-rail > div:last-child{border-top:1px solid var(--border-color)!important}
+  .admin-page > main{padding:24px 30px!important;width:100%;min-width:0}
+  .fc-app-shell .chat-page{min-width:0;padding-inline:24px}
+  :root[data-theme="dark"] .fc-app-shell .fc-utility-bar{background:var(--bg-ice)}
+  @media(max-height:620px){
+    .fc-icon-rail,.admin-page > .fc-admin-rail{gap:10px!important;overflow-y:auto}
+    .fc-rail-menu,#adminNav{gap:3px}
+    .fc-icon-rail .fc-rail-link,.fc-admin-rail .admin-menu-btn{min-height:40px}
+  }
+}
+@media(max-width:860px){
+  .fc-icon-rail{display:none!important}
+  .fc-app-shell .nav-links{gap:10px}
+  .fc-admin-rail .fc-rail-label{opacity:1;transform:none}
+}
+@media(max-width:560px){.fc-app-shell .nav-links{gap:4px}}
+@media(prefers-reduced-motion:reduce){.fc-icon-rail,.fc-admin-rail,.fc-rail-label{transition:none!important}}

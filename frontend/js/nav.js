@@ -21,18 +21,26 @@ function renderNavbar() {
   const tab = new URLSearchParams(location.search).get('tab');
   const active = page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '';
   const cls = (k) => `nav-item${active === k ? ' active' : ''}`;
+  document.body.classList.add('fc-app-shell');
+  nav.classList.add('fc-utility-bar');
+  nav.setAttribute('aria-label','Navigasi FindCampus');
   nav.innerHTML = `
-    <a href="beranda.html" class="brand-logo" aria-label="FindCampus"><span class="brand-mark"><img src="img/logo-icon.jpg" alt=""></span><span class="brand-text"><b>Find</b>Campus</span></a>
+    <a href="beranda.html" class="brand-logo fc-top-brand" aria-label="FindCampus"><span class="brand-mark"><img src="img/logo-icon.jpg" alt=""></span><span class="brand-text"><b>Find</b>Campus</span></a>
     ${page === 'beranda.html' ? NAV_SEARCH_HTML : ''}
+    <div class="fc-icon-rail" role="group" aria-label="Menu utama">
+      <div class="fc-rail-brand"><img src="img/logo-icon-sm.jpg" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
+      <div class="fc-rail-menu">
+        <a href="beranda.html" class="${cls('beranda')} fc-rail-link" data-nav="beranda" aria-label="Beranda"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="fc-rail-label">Beranda</span></a>
+        <a href="beranda.html?tab=riwayat" class="${cls('riwayat')} fc-rail-link" data-nav="riwayat" aria-label="Laporan Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="fc-rail-label">Laporan Saya</span></a>
+        <a href="chat.html" class="${cls('chat')} fc-rail-link" data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
+        <a href="beranda.html?buat=1" class="btn-yellow fc-rail-link fc-rail-primary" id="navBuat" aria-label="Buat Laporan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fc-rail-label">Buat Laporan</span></a>
+      </div>
+      <div class="fc-rail-bottom">
+        <a href="profil.html" class="fc-rail-link ${page === 'profil.html' ? 'active' : ''}" aria-label="Profil Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span class="fc-rail-label">Profil Saya</span></a>
+      </div>
+    </div>
     <div class="nav-links" id="navLinks">
-      <a href="beranda.html" class="${cls('beranda')}" data-nav="beranda">Beranda</a>
-      <a href="beranda.html?tab=riwayat" class="${cls('riwayat')}" data-nav="riwayat">Laporan Saya</a>
-      <a href="chat.html" class="${cls('chat')}" data-nav="chat">Chat</a>
       <span id="bellMount"></span>
-      <a href="beranda.html?buat=1" class="btn-yellow" id="navBuat">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        Buat Laporan
-      </a>
       <span class="nav-skel"><i class="skeleton circle"></i><i class="skeleton pill"></i></span>
     </div>`;
 }
