@@ -19,7 +19,7 @@ function renderNavbar() {
   if (!nav) return;
   const page = location.pathname.split('/').pop() || 'index.html';
   const tab = new URLSearchParams(location.search).get('tab');
-  const active = page === 'dashboard.html' ? 'dashboard' : page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '';
+  const active = page === 'tools.html' ? (['saved','visual','pickup'].includes(tab)?tab:'saved') : page === 'dashboard.html' ? 'dashboard' : page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '';
   const cls = (k) => `nav-item${active === k ? ' active' : ''}`;
   document.body.classList.add('fc-app-shell');
   nav.classList.add('fc-utility-bar');
@@ -27,12 +27,15 @@ function renderNavbar() {
   nav.innerHTML = `
     ${page === 'beranda.html' ? NAV_SEARCH_HTML : ''}
     <div class="fc-icon-rail" role="group" aria-label="Menu utama">
-      <div class="fc-rail-brand"><img src="img/logo-icon-sm.jpg" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
+      <div class="fc-rail-brand"><img src="img/logo-warm.webp" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
       <div class="fc-rail-menu">
         <a href="dashboard.html" class="${cls('dashboard')} fc-rail-link" aria-label="Dashboard"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="fc-rail-label">Dashboard</span></a>
         <a href="beranda.html" class="${cls('beranda')} fc-rail-link" data-nav="beranda" aria-label="Beranda"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="fc-rail-label">Beranda</span></a>
         <a href="beranda.html?tab=riwayat" class="${cls('riwayat')} fc-rail-link" data-nav="riwayat" aria-label="Laporan Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="fc-rail-label">Laporan Saya</span></a>
         <a href="chat.html" class="${cls('chat')} fc-rail-link" data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
+        <a href="tools.html?tab=saved" class="${cls('saved')} fc-rail-link fc-extra-link" aria-label="Tersimpan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span class="fc-rail-label">Tersimpan</span></a>
+        <a href="tools.html?tab=visual" class="${cls('visual')} fc-rail-link fc-extra-link" aria-label="Cari Foto"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m4 17 5-4 4 4 4-6 4 4"/></svg><span class="fc-rail-label">Cari Foto</span></a>
+        <a href="tools.html?tab=pickup" class="${cls('pickup')} fc-rail-link fc-extra-link" aria-label="Pengambilan & QR"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-7z"/></svg><span class="fc-rail-label">Pengambilan & QR</span></a>
         <a href="beranda.html?buat=1" class="btn-yellow fc-rail-link fc-rail-primary" id="navBuat" aria-label="Buat Laporan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fc-rail-label">Buat Laporan</span></a>
       </div>
       <div class="fc-rail-bottom" id="navLinks">

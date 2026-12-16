@@ -123,7 +123,7 @@
       const g=stripGeometry(angle,travel,arc,row,half,u0,u1,panelH);
       if(!g)continue;
       const dx=g.x1-g.x0;if(dx<=.001)continue;
-      const x=w/2+g.x0,y=h*.48+g.y0;
+      const x=w/2+g.x0,y=Math.max(h*.48,arc+rowGap/2+58*scaleFactor+8)+g.y0;
       const sourceX=u0*tex.width,sourceW=tex.width/count;
       // Subpixel overlap prevents visible hairline gaps between texture strips.
       ctx.save();

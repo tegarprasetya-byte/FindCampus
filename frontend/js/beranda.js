@@ -111,6 +111,7 @@ function switchTab(tabName) {
     ? 'Daftar semua laporan barang hilang & temuan yang pernah Anda buat'
     : 'Barang yang ditampilkan sudah diverifikasi oleh Admin';
 
+  document.getElementById('statusFilterWrap').hidden=!isRiwayat;
   if (isRiwayat) loadRiwayatSaya();
   else loadLaporan(true);
 }
@@ -345,6 +346,7 @@ function cardHtml(item, { riwayat = false } = {}) {
         ${riwayat && item.status === 'ditolak' && item.alasan_tolak ? `<p class="pc-reject">Alasan ditolak: ${escapeHtml(item.alasan_tolak)}</p>` : ''}
         <div class="pc-actions">
           ${aksi.join('')}
+          ${!riwayat?saveButton(item.id_laporan):''}
           <a class="pc-btn" href="detail.html?id=${item.id_laporan}">Lihat Detail</a>
         </div>
       </div>
@@ -394,11 +396,13 @@ async function loadRiwayatSaya() {
   document.getElementById('loadMoreWrap').style.display = 'none';
   showSkeleton(3);
   try {
-    const res = await apiFetch('/laporan/riwayat-saya');
+    const filter=document.getElementById('statusFilter').value;
+    const res = await apiFetch('/laporan/riwayat-saya'+(filter?'?status='+encodeURIComponent(filter):''));
+    if(currentTab!=='riwayat'||filter!==document.getElementById('statusFilter').value)return;
     const container = document.getElementById('containerLaporan');
 
     if (res.data.length === 0) {
-      container.innerHTML = emptyState('Belum ada laporan', 'Laporan yang Anda buat akan muncul di sini beserta status verifikasinya.');
+      container.innerHTML = emptyState(filter?'Tidak ada laporan dengan status ini':'Belum ada laporan', 'Pilih status lain atau buat laporan baru.');
       return;
     }
     container.innerHTML = res.data.map((item) => cardHtml(item, { riwayat: true })).join('');
@@ -552,3 +556,5 @@ document.getElementById('formEditLaporan').addEventListener('submit', async (e) 
   } catch (err) { toast(err.message, 'error'); }
   finally { editLaporanSaving = false; setLoading(btn, false); }
 });
+
+document.getElementById('statusFilter').addEventListener('change',()=>{if(currentTab==='riwayat')loadRiwayatSaya();});

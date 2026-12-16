@@ -108,3 +108,8 @@
 .fc-cylinder-ready .fc-orbit-card { visibility:hidden;opacity:0; }
 @media(max-width:900px){.fc-front-track{height:300px;}}
 @media(max-width:600px){.fc-front-track{height:235px;top:4%;}.fc-orbit-card{height:64px;}}
+
+/* Reserve enough vertical canvas space for the nearest top-row card. */
+.fc-front-track{height:370px;top:3%}
+@media(max-width:900px){.fc-front-track{height:345px;top:3%}}
+@media(max-width:600px){.fc-front-track{height:270px;top:1%}}

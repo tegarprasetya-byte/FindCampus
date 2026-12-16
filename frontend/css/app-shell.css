@@ -166,3 +166,11 @@
 @media(prefers-reduced-motion:reduce){
  .fc-app-shell,.admin-page,.fc-app-shell .nav-search{transition:none!important}
 }
+
+/* Active menu is visibly distinct even when collapsed. */
+.fc-app-shell .fc-icon-rail .fc-rail-link.active,.admin-page .fc-admin-rail .admin-menu-btn.active{background:#C9A14C!important;color:#263027!important;box-shadow:inset 0 0 0 1px rgba(52,62,54,.12)!important}
+.fc-app-shell .fc-icon-rail .fc-rail-link.active svg,.admin-page .fc-admin-rail .admin-menu-btn.active svg{stroke:currentColor!important}
+:root[data-theme="dark"] .fc-icon-rail .fc-rail-link.active{background:#D6B366!important;color:#1D241F!important}
+@media(min-width:861px){.fc-icon-rail,.admin-page>.fc-admin-rail{overflow-y:auto!important;scrollbar-width:none}.fc-rail-menu{flex-shrink:0;gap:4px!important}.fc-icon-rail .fc-rail-link{min-height:42px}.fc-rail-bottom{flex-shrink:0}}
+@media(max-width:860px){.fc-app-shell .fc-icon-rail.fc-mobile-open .fc-rail-menu{display:flex;flex-direction:column;gap:4px}.fc-mobile-open .fc-rail-menu .fc-rail-link:not(.fc-extra-link){display:none}.fc-mobile-open .fc-rail-bottom{margin-top:6px}}
+.fc-save[aria-pressed="true"]{background:var(--active-item);color:var(--heading)}

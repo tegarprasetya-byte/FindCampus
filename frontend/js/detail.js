@@ -57,6 +57,9 @@ async function loadDetail() {
     renderTimeline(d, isHilang);
 
     configureActions(d, isHilang);
+    const extra=document.getElementById('detailExtras');
+    extra.innerHTML=(['dipublikasikan','proses_klaim'].includes(d.status)?saveButton(d.id_laporan):'')+(d.peran_serah_terima&&d.status==='siap_diambil'?'<a class="btn-outline" href="tools.html?tab=pickup&id='+Number(d.id_laporan)+'">Jadwal & Scan QR</a>':'');
+    refreshSaveButtons();
     loadSaran(isHilang);
     loadKategoriSama(d);
   } catch (err) {
