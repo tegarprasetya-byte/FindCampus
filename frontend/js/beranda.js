@@ -99,6 +99,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 function switchTab(tabName) {
   currentTab = tabName;
   const isRiwayat = tabName === 'riwayat';
+  document.getElementById('containerLaporan').classList.toggle('fc-catalog-grid', !isRiwayat);
 
   document.querySelectorAll('[data-nav]').forEach(a=>{
     const selected=a.dataset.nav === (isRiwayat ? 'riwayat' : 'beranda');
