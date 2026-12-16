@@ -37,7 +37,7 @@
   if(!ctx||!cards.length)return;
   track.appendChild(canvas);
   const media=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let hovered=false,focused=false,visible=true,request=0,last=null,elapsed=0;
+  let visible=true,request=0,last=null,elapsed=0;
   let w=0,h=0,dpr=1,travel=300,arc=65,scaleFactor=1,rowGap=104;
   let textures=[];
   const atlas=new Image();
@@ -155,14 +155,8 @@
   function sync(){
     stop();measure();paint(media.matches);
     if(atlas.complete&&atlas.naturalWidth)track.classList.add('fc-cylinder-ready');
-    if(!media.matches&&!hovered&&!focused&&!document.hidden&&visible&&atlas.naturalWidth)request=requestAnimationFrame(tick);
+    if(!media.matches&&!document.hidden&&visible&&atlas.naturalWidth)request=requestAnimationFrame(tick);
   }
-  // No visible pause button; hovering or keyboard focus pauses decorative motion.
-  stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hovered=true;sync();}});
-  stage.addEventListener('pointerleave',()=>{hovered=false;sync();});
-  const hero=stage.closest('.fc-hero');
-  hero.addEventListener('focusin',()=>{focused=true;sync();});
-  hero.addEventListener('focusout',e=>{if(!hero.contains(e.relatedTarget)){focused=false;sync();}});
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('resize',sync,{passive:true});
   if(media.addEventListener)media.addEventListener('change',sync);else if(media.addListener)media.addListener(sync);

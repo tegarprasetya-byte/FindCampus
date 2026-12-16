@@ -91,3 +91,9 @@ test('local demo photo atlas and eight varied cards are present',()=>{
   assert.doesNotMatch(read('js/hero-orbit.js'),/fc-motion-toggle/);
   assert.match(read('js/hero-orbit.js'),/drawImage\(atlas/);
 });
+
+test('decorative orbit continues while hovering or focusing hero',()=>{
+  const js=read('js/hero-orbit.js');
+  assert.doesNotMatch(js,/pointerenter|pointerleave|focusin|focusout|hovered|focused/);
+  assert.match(js,/!media.matches&&!document.hidden&&visible/);
+});
