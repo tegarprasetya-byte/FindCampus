@@ -7,7 +7,7 @@
   <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";</script>
   <link rel="icon" type="image/webp" href="img/logo-warm.webp">
   <link rel="stylesheet" href="css/style.css?v=warm-sand-1">
-  <link rel="stylesheet" href="css/app-shell.css?v=features-1">
+  <link rel="stylesheet" href="css/app-shell.css?v=split-1">
 </head>
 <body>
   <nav class="navbar"></nav>
@@ -84,10 +84,12 @@
     <div class="cat-row" id="catRow"></div>
   </section>
 
-  <section style="padding: 20px 48px 4px 48px;" class="list-head">
-    <div id="statusFilterWrap" hidden style="margin-bottom:14px"><label for="statusFilter">Filter status laporan</label><select id="statusFilter" class="form-control" style="max-width:260px;margin-top:6px"><option value="">Semua status</option><option value="menunggu_verifikasi">Menunggu verifikasi</option><option value="dipublikasikan">Dipublikasikan</option><option value="proses_klaim">Proses klaim</option><option value="siap_diambil">Siap diambil</option><option value="dikembalikan">Selesai / Dikembalikan</option><option value="ditolak">Ditolak</option><option value="diarsipkan">Diarsipkan</option></select></div>
+  <section style="padding: 20px 48px 4px 48px;" class="list-head fc-report-heading">
+    <div class="fc-report-heading-copy">
     <h2 id="pageTitle" style="font-size: 22px; color: var(--heading); font-weight: 700;">Terbaru di Kampus</h2>
     <p id="pageSubTitle" style="color: var(--text-muted); margin-top: 4px; margin-bottom: 14px; font-size: 14px;">Barang yang ditampilkan sudah diverifikasi oleh Admin</p>
+    </div>
+    <div id="statusFilterWrap" hidden><label for="statusFilter">Filter status laporan</label><select id="statusFilter" class="form-control"><option value="">Semua status</option><option value="menunggu_verifikasi">Menunggu verifikasi</option><option value="dipublikasikan">Dipublikasikan</option><option value="proses_klaim">Proses klaim</option><option value="siap_diambil">Siap diambil</option><option value="dikembalikan">Selesai / Dikembalikan</option><option value="ditolak">Ditolak</option><option value="diarsipkan">Diarsipkan</option></select></div>
     <div class="active-filters" id="activeFilters"></div>
   </section>
 
@@ -192,8 +194,8 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/nav.js?v=features-1"></script>
-  <script src="js/saved.js?v=2"></script><script src="js/beranda.js?v=features-1"></script>
+  <script src="js/nav.js?v=split-1"></script>
+  <script src="js/saved.js?v=2"></script><script src="js/beranda.js?v=split-1"></script>
   <script src="js/fx.js"></script>
 </body>
 </html>

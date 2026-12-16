@@ -174,3 +174,21 @@
 @media(min-width:861px){.fc-icon-rail,.admin-page>.fc-admin-rail{overflow-y:auto!important;scrollbar-width:none}.fc-rail-menu{flex-shrink:0;gap:4px!important}.fc-icon-rail .fc-rail-link{min-height:42px}.fc-rail-bottom{flex-shrink:0}}
 @media(max-width:860px){.fc-app-shell .fc-icon-rail.fc-mobile-open .fc-rail-menu{display:flex;flex-direction:column;gap:4px}.fc-mobile-open .fc-rail-menu .fc-rail-link:not(.fc-extra-link){display:none}.fc-mobile-open .fc-rail-bottom{margin-top:6px}}
 .fc-save[aria-pressed="true"]{background:var(--active-item);color:var(--heading)}
+
+/* Consistent selection: route links, admin tabs, opened tools and the create modal. */
+.fc-icon-rail .fc-rail-link.active,.fc-admin-rail .admin-menu-btn.active,
+.fc-rail-tool .bell-btn[aria-expanded="true"],:root[data-theme="dark"] .fc-rail-tool .theme-toggle,
+.fc-app-shell:has(#modalLaporan.active) #navBuat {
+ background:#C9A14C!important;color:#263027!important;text-shadow:none!important;
+}
+.fc-icon-rail .fc-rail-link.active svg,.fc-admin-rail .admin-menu-btn.active svg,.fc-rail-tool .bell-btn[aria-expanded="true"] svg,:root[data-theme="dark"] .fc-rail-tool .theme-toggle svg,.fc-app-shell:has(#modalLaporan.active) #navBuat svg{stroke:currentColor!important;color:inherit!important}
+.fc-icon-rail .fc-rail-link.active .fc-rail-usertext strong,.fc-icon-rail .fc-rail-link.active .fc-rail-usertext small{color:inherit}
+.fc-app-shell:has(#modalLaporan.active) .fc-icon-rail .fc-rail-link.active:not(#navBuat){background:transparent!important;color:var(--text-muted)!important;box-shadow:none!important}
+.fc-icon-rail .fc-rail-link:active,.fc-admin-rail .admin-menu-btn:active,.fc-rail-tool button:active{background:#C9A14C!important;color:#263027!important}
+.list-head.fc-report-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.fc-report-heading-copy{min-width:0;flex:1 1 300px}
+#statusFilterWrap{flex:0 1 240px;min-width:180px;margin:0 0 14px}
+#statusFilterWrap[hidden]{display:none!important}
+#statusFilterWrap label{font-size:12px;color:var(--text-muted);font-weight:600;display:block;margin-bottom:5px}
+#statusFilterWrap select{width:100%;max-width:100%;background:var(--surface);border:1px solid var(--border-color);border-radius:12px;padding:10px 12px;color:var(--text-dark)}
+@media(max-width:860px){.bottom-nav a.active svg,.bottom-nav .fc-mobile-menu-toggle.active svg,.bottom-nav .fc-mobile-menu-toggle[aria-expanded="true"] svg{background:#C9A14C;color:#263027!important;stroke:#263027!important;box-sizing:content-box;padding:6px;border-radius:10px}.fc-report-heading-copy{flex-basis:100%}#statusFilterWrap{flex:1 1 240px}}

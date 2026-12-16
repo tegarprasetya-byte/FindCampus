@@ -29,7 +29,7 @@ test('admin menu retains six original tabs and mobile controls',()=>{
   assert.equal((s.match(/class="fc-rail-icon"/g)||[]).length,7);
 });
 test('shell styles only on logged-in pages and desktop hover expands and reflows layout',()=>{
-  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=features-1/);
+  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=split-1/);
   for(const page of ['index.html','landing.html','masuk.html'])assert.doesNotMatch(read(page),/css\/app-shell.css/);
   const css=read('css/app-shell.css');
   assert.match(css,/\.fc-icon-rail:hover/);
@@ -66,3 +66,5 @@ test('sidebar and content share one width and synchronized transition',()=>{
  assert.match(css,/minmax\(min\(100%,280px\),1fr\)/);
  assert.match(read('js/nav.js'),/new ResizeObserver\(positionPanel\).observe\(rail\)/);
 });
+
+test('separate feature routes are individually active',()=>{for(const [p,label] of [['tersimpan.html','Tersimpan'],['cari-foto.html','Cari Foto'],['scan-qr.html','Scan QR']])assert.match(render(p),new RegExp('href="'+p+'" class="nav-item active fc-rail-link fc-extra-link" aria-label="'+label+'"'));assert.match(render('detail.html','?id=12&from=riwayat'),/class="nav-item active fc-rail-link" data-nav="riwayat"/);});

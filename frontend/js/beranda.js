@@ -347,7 +347,7 @@ function cardHtml(item, { riwayat = false } = {}) {
         <div class="pc-actions">
           ${aksi.join('')}
           ${!riwayat?saveButton(item.id_laporan):''}
-          <a class="pc-btn" href="detail.html?id=${item.id_laporan}">Lihat Detail</a>
+          <a class="pc-btn" href="detail.html?id=${item.id_laporan}${riwayat?'&from=riwayat':''}">Lihat Detail</a>
         </div>
       </div>
     </article>`;
