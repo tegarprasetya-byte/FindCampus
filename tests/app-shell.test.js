@@ -28,8 +28,8 @@ test('admin menu retains six original tabs and mobile controls',()=>{
   assert.match(s,/onclick="logout\(\)"/);
   assert.equal((s.match(/class="fc-rail-icon"/g)||[]).length,7);
 });
-test('shell styles only on logged-in pages and desktop hover expands without shifting layout',()=>{
-  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=2/);
+test('shell styles only on logged-in pages and desktop hover expands and reflows layout',()=>{
+  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=3/);
   for(const page of ['index.html','landing.html','masuk.html'])assert.doesNotMatch(read(page),/css\/app-shell.css/);
   const css=read('css/app-shell.css');
   assert.match(css,/\.fc-icon-rail:hover/);
@@ -51,4 +51,18 @@ test('account and utility buttons belong to sidebar, without a top brand',()=>{
  assert.ok(admin.indexOf('id="bellMount"')<admin.indexOf('</aside>'));
  assert.ok(admin.indexOf('id="themeMount"')<admin.indexOf('</aside>'));
  assert.match(admin,/id="adminAvatar"/);
+});
+
+test('sidebar and content share one width and synchronized transition',()=>{
+ const css=read('css/app-shell.css');
+ assert.match(css,/--fc-rail-current:var\(--fc-rail-width\)/);
+ assert.match(css,/\.fc-app-shell:has\(\.fc-icon-rail:hover,\.fc-icon-rail :focus-visible\)/);
+ assert.match(css,/\.admin-page:has\(\.fc-admin-rail:hover,\.fc-admin-rail :focus-visible\)/);
+ assert.match(css,/--fc-rail-current:var\(--fc-rail-open\)/);
+ assert.match(css,/padding-left:var\(--fc-content-offset\)/);
+ assert.match(css,/width:var\(--fc-rail-current\)!important/);
+ assert.match(css,/transition:padding-left var\(--fc-rail-duration\) var\(--fc-rail-ease\)/);
+ assert.match(css,/transition:width var\(--fc-rail-duration\) var\(--fc-rail-ease\)/);
+ assert.match(css,/minmax\(min\(100%,280px\),1fr\)/);
+ assert.match(read('js/nav.js'),/new ResizeObserver\(positionPanel\).observe\(rail\)/);
 });

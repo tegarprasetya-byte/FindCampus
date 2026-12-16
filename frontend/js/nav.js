@@ -164,7 +164,12 @@ function mountBell(container, { dark = false } = {}) {
     panel.style.top=Math.max(12,Math.min(rect.top,window.innerHeight-panel.offsetHeight-12))+'px';
   }
   function closePanel(){panel.classList.remove('open');btn.setAttribute('aria-expanded','false');}
-  if(inRail){window.addEventListener('resize',positionPanel);window.addEventListener('scroll',positionPanel,{passive:true});}
+  if(inRail){
+    window.addEventListener('resize',positionPanel);
+    window.addEventListener('scroll',positionPanel,{passive:true});
+    const rail=container.closest('.fc-icon-rail,.fc-admin-rail');
+    if(rail&&'ResizeObserver' in window)new ResizeObserver(positionPanel).observe(rail);
+  }
 
   let lastCount = null;
   function ring() { btn.classList.remove('ring'); void btn.offsetWidth; btn.classList.add('ring'); }

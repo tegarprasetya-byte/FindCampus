@@ -4,8 +4,19 @@
 .fc-admin-rail .admin-menu-btn{display:flex;align-items:center;gap:12px;text-align:left}
 .fc-admin-rail .fc-rail-label{display:inline}
 @media(min-width:861px){
-  :root{--fc-rail-width:72px;--fc-rail-open:248px;--fc-rail-gutter:14px}
-  .fc-app-shell,.admin-page{padding-left:calc(var(--fc-rail-width) + var(--fc-rail-gutter)*2)}
+  :root{--fc-rail-width:72px;--fc-rail-open:248px;--fc-rail-gutter:14px;--fc-rail-duration:360ms;--fc-rail-ease:cubic-bezier(.22,.68,.25,1)}
+  /* Both layout and rail use the same target width and timing.
+     No transform scaling: content actually reflows into the available space. */
+  .fc-app-shell,.admin-page{
+    --fc-rail-current:var(--fc-rail-width);
+    --fc-content-offset:calc(var(--fc-rail-current) + var(--fc-rail-gutter)*2);
+    padding-left:var(--fc-content-offset);
+    transition:padding-left var(--fc-rail-duration) var(--fc-rail-ease),opacity .15s ease;
+  }
+  .fc-app-shell:has(.fc-icon-rail:hover,.fc-icon-rail :focus-visible),
+  .admin-page:has(.fc-admin-rail:hover,.fc-admin-rail :focus-visible){
+    --fc-rail-current:var(--fc-rail-open);
+  }
   .fc-app-shell .fc-utility-bar{
     min-height:72px;padding:12px 30px;background:var(--bg-ice);
     color:var(--text-dark);box-shadow:none;border-bottom:1px solid var(--border-color);
@@ -20,16 +31,16 @@
   .fc-utility-bar .nav-skel .skeleton{background:var(--surface-2)}
   .fc-app-shell .fc-icon-rail,.admin-page > .fc-admin-rail{
     position:fixed;top:14px;bottom:14px;left:14px;
-    width:var(--fc-rail-width)!important;max-width:calc(100vw - 28px);
+    width:var(--fc-rail-current)!important;max-width:calc(100vw - 28px);
     display:flex;flex-direction:column;align-items:stretch;
     padding:10px!important;gap:22px!important;overflow:hidden;
     background:var(--surface)!important;color:var(--text-dark)!important;
     border:1px solid var(--border-color);border-radius:24px;
     box-shadow:0 8px 28px rgba(15,76,92,.07)!important;
-    z-index:90;transition:width .26s cubic-bezier(.22,1,.36,1),box-shadow .26s ease;
+    z-index:90;transition:width var(--fc-rail-duration) var(--fc-rail-ease),box-shadow var(--fc-rail-duration) var(--fc-rail-ease);
   }
   .fc-icon-rail:hover,.fc-icon-rail:has(:focus-visible),.fc-admin-rail:hover,.fc-admin-rail:has(:focus-visible){
-    width:var(--fc-rail-open)!important;box-shadow:8px 12px 36px rgba(15,76,92,.14)!important
+    box-shadow:8px 12px 36px rgba(15,76,92,.14)!important
   }
   .fc-rail-brand,.fc-admin-rail .brand-logo{
     display:flex;align-items:center;gap:14px;padding:4px 5px;min-height:48px;
@@ -53,11 +64,11 @@
   .fc-icon-rail .fc-rail-primary:hover{background:var(--blue-active);color:#fff}
   .fc-rail-label,.fc-admin-rail .brand-text{
     display:block!important;white-space:nowrap;opacity:0;transform:translateX(-7px);
-    transition:opacity .16s ease,transform .23s ease;pointer-events:none
+    transition:opacity 150ms ease,transform 240ms var(--fc-rail-ease);pointer-events:none
   }
   .fc-icon-rail:hover .fc-rail-label,.fc-icon-rail:has(:focus-visible) .fc-rail-label,
   .fc-admin-rail:hover :is(.fc-rail-label,.brand-text),.fc-admin-rail:has(:focus-visible) :is(.fc-rail-label,.brand-text){
-    opacity:1;transform:none
+    opacity:1;transform:none;transition-delay:95ms
   }
   .fc-rail-link:focus-visible,.fc-admin-rail button:focus-visible{outline:2px solid var(--blue-active);outline-offset:-2px}
   .fc-admin-rail .fc-admin-caption{display:none}
@@ -104,7 +115,14 @@
 .fc-app-shell .nav-search.show{transform:translateX(-50%)}
 .fc-mobile-menu-toggle{display:none}
 @media(min-width:861px){
- .fc-app-shell .nav-search{left:calc(50% + 50px);max-width:calc(100vw - 136px)}
+ .fc-app-shell .nav-search{left:calc(50% + var(--fc-content-offset)/2);max-width:calc(100vw - var(--fc-content-offset) - 36px);transition:left var(--fc-rail-duration) var(--fc-rail-ease),max-width var(--fc-rail-duration) var(--fc-rail-ease),opacity .25s ease,transform .25s ease,visibility .25s}
+ .fc-app-shell .grid-container{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+ .fc-app-shell .cat-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}
+ .fc-app-shell .hero-text,.fc-app-shell .hero-search,.fc-app-shell .chat-page .chat-room{min-width:0}
+ .fc-app-shell .chat-page .chat-layout{min-width:0}
+ .admin-page .chart-card{min-width:0}
+ .admin-page #tabContentLokasi>div{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))!important}
+ .admin-page #statGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important}
  .fc-app-shell .fc-icon-rail,.admin-page > .fc-admin-rail{z-index:450}
  .fc-rail-bottom{padding-top:10px;border-top:1px solid var(--border-color)}
  .fc-admin-rail #adminName{opacity:1;margin:0}
@@ -130,3 +148,21 @@
  .fc-admin-rail .fc-admin-account .fc-rail-usertext strong,.fc-admin-rail .fc-admin-account .fc-rail-usertext small{color:#fff}
 }
 @media(min-width:721px) and (max-width:860px){.admin-page>.fc-admin-rail{width:220px!important;padding:16px 12px!important;gap:12px!important}.admin-page>main{padding:20px!important}}
+
+/* Smaller desktops: adapt the content to the space remaining after expansion. */
+@media(min-width:861px) and (max-width:1150px){
+ .fc-app-shell .hero{margin-inline:24px!important}
+ .fc-app-shell .hero-text{padding:32px 16px 32px 24px;flex-basis:54%;max-width:54%}
+ .fc-app-shell .hero-visual{flex-basis:46%;max-width:46%}
+ .fc-app-shell .hero-text h2{font-size:clamp(25px,2.8vw,36px);overflow-wrap:break-word}
+ .fc-app-shell .hero-search{flex-wrap:wrap}
+ .fc-app-shell .hero-search input{flex:1 1 100%;width:100%}
+ .fc-app-shell .cat-strip,.fc-app-shell .grid-container,.fc-app-shell .dg{padding-inline:24px}
+ .fc-app-shell .list-head{padding-inline:24px!important}
+ .fc-app-shell .chat-page .chat-list-card{width:clamp(125px,20vw,220px)}
+ .fc-app-shell .dg{grid-template-columns:minmax(0,1fr)}
+ .admin-page .chart-row{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ .fc-app-shell,.admin-page,.fc-app-shell .nav-search{transition:none!important}
+}
