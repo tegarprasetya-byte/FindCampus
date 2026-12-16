@@ -819,3 +819,6 @@ test('manajemen laporan: buat, riwayat, detail, edit, tandai ditemukan, tolak ed
     assert.equal((await request('ditemukan/55','PUT')).status,400);
   } finally {globalThis.fetch=originalFetch;}
 });
+
+test('strong matching excludes own, hidden, same-type and weak reports',async()=>{const {strongMatches}=await import('./index.js');const base={id_laporan:1,id_user:1,jenis_laporan:'Hilang',id_kategori:2,id_lokasi:3,nama_barang:'dompet cokelat',waktu:'2026-12-01'};const good={...base,id_laporan:2,id_user:2,jenis_laporan:'Ditemukan',status:'dipublikasikan'};assert.deepEqual(strongMatches(base,[good,{...good,id_laporan:3,id_user:1},{...good,id_laporan:4,status:'menunggu_verifikasi'},{...good,id_laporan:5,jenis_laporan:'Hilang'},{...good,id_laporan:6,nama_barang:'payung',id_lokasi:9,waktu:'2026-10-01'}]).map(r=>r.id_laporan),[2]);});
+test('personal dashboard requires authentication',async()=>{const r=await worker.fetch(new Request('https://worker.test/api/dashboard/saya'),env);assert.equal(r.status,401);});

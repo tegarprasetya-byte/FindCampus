@@ -251,7 +251,31 @@ async function enrichReport(env,row){
  return {...reportShape(row),nama_kategori:category[0]?.nama_kategori||null,nama_lokasi:location[0]?.nama_lokasi||null,nama_pelapor:owner[0]?.nama||null};
 }
 
-export default {async fetch(request,env){
+// Match only public opposite-type reports belonging to different users.
+export function strongMatches(base,candidates){
+ return candidates.filter(r=>['dipublikasikan','proses_klaim'].includes(r.status)&&r.jenis_laporan!==base.jenis_laporan&&Number(r.id_user)!==Number(base.id_user)&&Number(r.id_kategori)===Number(base.id_kategori)).map(r=>({...r,skor:similarityScore(base,r)})).filter(r=>r.skor>=75).sort((a,b)=>b.skor-a.skor||b.id_laporan-a.id_laporan).slice(0,5);
+}
+async function matchCandidates(env,base){
+ const opposite=base.jenis_laporan==='Hilang'?'Ditemukan':'Hilang';
+ return strongMatches(base,await rows(env,'laporan?select=*&jenis_laporan=eq.'+opposite+'&status=in.(dipublikasikan,proses_klaim)&id_kategori=eq.'+Number(base.id_kategori)+'&id_user=neq.'+Number(base.id_user)+'&order=id_laporan.desc&limit=200'));
+}
+async function notifyMatches(env,id){
+ const base=(await rows(env,'laporan?select=*&id_laporan=eq.'+Number(id)+'&limit=1'))[0];
+ if(!base||!['dipublikasikan','proses_klaim'].includes(base.status))return;
+ for(const other of await matchCandidates(env,base)){
+  for(const [mine,match] of [[base,other],[other,base]]){
+   const title='Smart Matching #'+mine.id_laporan;
+   const existing=await rows(env,'notifikasi?select=id_notifikasi&id_user=eq.'+Number(mine.id_user)+'&id_laporan=eq.'+Number(match.id_laporan)+'&judul=eq.'+encodeURIComponent(title)+'&limit=1');
+   if(!existing.length)await insertNotifications(env,[{id_user:mine.id_user,id_laporan:match.id_laporan,judul:title,pesan:'Laporan "'+match.nama_barang+'" mungkin cocok dengan "'+mine.nama_barang+'". Periksa detail sebelum mengajukan klaim.'}]);
+  }
+ }
+}
+function queueMatches(env,id,ctx){
+ const task=notifyMatches(env,id).catch(e=>console.error('Smart Matching failed',String(e.message||e)));
+ if(ctx?.waitUntil)ctx.waitUntil(task);
+ else return task;
+}
+export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin'),corsHeaders=cors(origin,env);
  if(corsHeaders===null)return json({success:false,message:'Origin tidak diizinkan.'},403);
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...corsHeaders,'access-control-max-age':'86400'}});
@@ -385,6 +409,21 @@ export default {async fetch(request,env){
    if(user)item.klaim_saya=(await rows(env,'klaim?select=status_klaim&id_laporan=eq.'+detailMatch[1]+'&id_user=eq.'+user.id_user+'&order=id_klaim.desc&limit=1'))[0]?.status_klaim||null;
    return send({success:true,data:item});
   }
+  if(path==='/api/dashboard/saya'&&method==='GET'){
+   const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const uid=Number(user.id_user),own='&id_user=eq.'+uid;
+   const [active,returned,claims,recent,bases]=await Promise.all([
+    countRows(env,'laporan?select=id_laporan'+own+'&status=in.(menunggu_verifikasi,dipublikasikan,proses_klaim,siap_diambil)'),
+    countRows(env,'laporan?select=id_laporan'+own+'&status=eq.dikembalikan'),
+    countRows(env,'klaim?select=id_klaim'+own+'&status_klaim=in.(menunggu,diterima)'),
+    rows(env,'laporan?select=*'+own+'&order=id_laporan.desc&limit=6'),
+    rows(env,'laporan?select=*'+own+'&status=in.(dipublikasikan,proses_klaim)&order=id_laporan.desc&limit=10')
+   ]);
+   const groups=await Promise.all(bases.map(async b=>(await matchCandidates(env,b)).map(r=>({base:b,match:r}))));
+   const pairs=groups.flat().sort((a,b)=>b.match.skor-a.match.skor);
+   const matches=await Promise.all(pairs.slice(0,10).map(async p=>({laporan_saya:{id_laporan:p.base.id_laporan,nama_barang:p.base.nama_barang},kandidat:await enrichReport(env,p.match)})));
+   return send({success:true,data:{aktif:active,selesai:returned,klaim:claims,potensi_cocok:pairs.length,laporan:await Promise.all(recent.map(r=>enrichReport(env,r))),matches}});
+  }
   if(path==='/api/laporan/riwayat-saya'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+'&order=id_laporan.desc&limit=100');
@@ -404,6 +443,7 @@ export default {async fetch(request,env){
     if(lost)await db(env,'verifikasi',{method:'POST',headers:{'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify({id_laporan:reportId,status_verifikasi:'disetujui',catatan:'Tayang otomatis (laporan hilang)'})});
     const admins=await rows(env,"users?select=id_user&role=eq.admin&status_akun=eq.aktif");
     await insertNotifications(env,admins.map(a=>({id_user:a.id_user,judul:lost?'Laporan hilang baru tayang':'Laporan baru menunggu verifikasi',pesan:(user.nama||'Pengguna')+' membuat laporan "'+name+'".',id_laporan:reportId})));
+    if(lost&&ctx?.waitUntil)queueMatches(env,reportId,ctx);
     return send({success:true,message:lost?'Laporan berhasil dibuat dan langsung dipublikasikan.':'Laporan berhasil dibuat dan sedang menunggu verifikasi dari Admin.',data:{id_laporan:reportId,nama_barang:name,status}},201);
    }catch(e){await storageDelete(env,'findcampus-public-media',keys).catch(()=>{});throw e;}
   }
@@ -438,6 +478,7 @@ export default {async fetch(request,env){
    try{changed=await rows(env,target,{method:'PATCH',headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(patch)});}
    catch(e){if(e.code==='23503')return send({success:false,message:'Kategori atau lokasi tidak valid.'},400);throw e;}
    if(!Array.isArray(changed)||!changed.length)return send({success:false,message:'Laporan berubah atau tidak tersedia. Muat ulang halaman.'},409);
+   if(hilangAktif&&ctx?.waitUntil)queueMatches(env,id,ctx);
    return send({success:true,message:hilangAktif?'Laporan barang hilang berhasil diperbarui dan tetap dipublikasikan.':'Laporan berhasil diperbarui.'});
   }
   const reportCancel=path.match(/^\/api\/laporan\/cancel\/(\d+)$/);
@@ -556,6 +597,7 @@ export default {async fetch(request,env){
    if(!['setujui','tolak'].includes(decision))return send({success:false,message:'Tindakan harus setujui atau tolak.'},400);
    if(decision==='tolak'&&!reason)return send({success:false,message:'Alasan penolakan wajib diisi.'},400);
    await atomicTransition(env,'report_verify',{id_laporan:id,id_admin:Number(user.id_user),tindakan:decision,alasan_tolak:reason});
+   if(decision==='setujui'&&ctx?.waitUntil)queueMatches(env,id,ctx);
    return send({success:true,message:decision==='setujui'?'Laporan #'+id+' disetujui dan dipublikasikan.':'Laporan #'+id+' ditolak.'});
   }
     if(path==='/api/admin/users'&&method==='GET'){

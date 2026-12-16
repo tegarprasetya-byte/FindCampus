@@ -19,7 +19,7 @@ function renderNavbar() {
   if (!nav) return;
   const page = location.pathname.split('/').pop() || 'index.html';
   const tab = new URLSearchParams(location.search).get('tab');
-  const active = page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '';
+  const active = page === 'dashboard.html' ? 'dashboard' : page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '';
   const cls = (k) => `nav-item${active === k ? ' active' : ''}`;
   document.body.classList.add('fc-app-shell');
   nav.classList.add('fc-utility-bar');
@@ -29,6 +29,7 @@ function renderNavbar() {
     <div class="fc-icon-rail" role="group" aria-label="Menu utama">
       <div class="fc-rail-brand"><img src="img/logo-icon-sm.jpg" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
       <div class="fc-rail-menu">
+        <a href="dashboard.html" class="${cls('dashboard')} fc-rail-link" aria-label="Dashboard"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="fc-rail-label">Dashboard</span></a>
         <a href="beranda.html" class="${cls('beranda')} fc-rail-link" data-nav="beranda" aria-label="Beranda"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="fc-rail-label">Beranda</span></a>
         <a href="beranda.html?tab=riwayat" class="${cls('riwayat')} fc-rail-link" data-nav="riwayat" aria-label="Laporan Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="fc-rail-label">Laporan Saya</span></a>
         <a href="chat.html" class="${cls('chat')} fc-rail-link" data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
@@ -127,6 +128,7 @@ function mountBottomNav() {
     <a href="beranda.html?tab=riwayat" class="${tab === 'riwayat' ? 'active' : ''}">${icon('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')}Laporan</a>
     <a href="beranda.html?buat=1" class="plus"><span class="pl">${icon('<path d="M12 5v14M5 12h14"/>')}</span>Buat</a>
     <a href="chat.html" class="${page === 'chat.html' ? 'active' : ''}">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Chat</a>`;
+  nav.insertAdjacentHTML('afterbegin', `<a href="dashboard.html" class="${page==='dashboard.html'?'active':''}">${icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}Dasbor</a>`);
   nav.insertAdjacentHTML('beforeend', `<button type="button" class="fc-mobile-menu-toggle" aria-label="Menu akun" aria-expanded="false">${icon('<path d="M4 6h16M4 12h16M4 18h16"/>')}Menu</button>`);
   document.body.appendChild(nav);
   const toggle=nav.querySelector('.fc-mobile-menu-toggle'),rail=document.querySelector('.fc-icon-rail');
