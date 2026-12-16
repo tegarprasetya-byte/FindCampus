@@ -13,14 +13,20 @@ const NAV_SEARCH_HTML = `
       <button type="submit" class="ns-go">Cari</button>
     </form>`;
 
+// Pages canonicalizes .html links to clean URLs. Support both forms.
+function fcPageName(path=location.pathname){
+  const name=String(path).replace(/\/+$/,'').split('/').pop()||'index';
+  return name.endsWith('.html')?name:name+'.html';
+}
 // ---------- Navbar: satu sumber markup agar SAMA di semua halaman ----------
 function renderNavbar() {
   const nav = document.querySelector('.navbar');
   if (!nav) return;
-  const page = location.pathname.split('/').pop() || 'index.html';
+  const page = fcPageName();
   const tab = new URLSearchParams(location.search).get('tab');
   const active = ({'tersimpan.html':'saved','cari-foto.html':'visual','scan-qr.html':'pickup'})[page] || (page === 'detail.html' ? (['riwayat','saved','visual','pickup'].includes(new URLSearchParams(location.search).get('from')) ? new URLSearchParams(location.search).get('from') : 'beranda') : page === 'dashboard.html' ? 'dashboard' : page === 'chat.html' ? 'chat' : page === 'beranda.html' ? (tab === 'riwayat' ? 'riwayat' : 'beranda') : '');
   const cls = (k) => `nav-item${active === k ? ' active' : ''}`;
+  const current = k => active === k ? 'aria-current="page"' : '';
   document.body.classList.add('fc-app-shell');
   nav.classList.add('fc-utility-bar');
   nav.setAttribute('aria-label','Navigasi FindCampus');
@@ -29,13 +35,13 @@ function renderNavbar() {
     <div class="fc-icon-rail" role="group" aria-label="Menu utama">
       <div class="fc-rail-brand"><img src="img/logo-warm.webp" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
       <div class="fc-rail-menu">
-        <a href="dashboard.html" class="${cls('dashboard')} fc-rail-link" aria-label="Dashboard"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="fc-rail-label">Dashboard</span></a>
-        <a href="beranda.html" class="${cls('beranda')} fc-rail-link" data-nav="beranda" aria-label="Beranda"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="fc-rail-label">Beranda</span></a>
-        <a href="beranda.html?tab=riwayat" class="${cls('riwayat')} fc-rail-link" data-nav="riwayat" aria-label="Laporan Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="fc-rail-label">Laporan Saya</span></a>
-        <a href="chat.html" class="${cls('chat')} fc-rail-link" data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
-        <a href="tersimpan.html" class="${cls('saved')} fc-rail-link fc-extra-link" aria-label="Tersimpan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span class="fc-rail-label">Tersimpan</span></a>
-        <a href="cari-foto.html" class="${cls('visual')} fc-rail-link fc-extra-link" aria-label="Cari Foto"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m4 17 5-4 4 4 4-6 4 4"/></svg><span class="fc-rail-label">Cari Foto</span></a>
-        <a href="scan-qr.html" class="${cls('pickup')} fc-rail-link fc-extra-link" aria-label="Scan QR"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-7z"/></svg><span class="fc-rail-label">Scan QR</span></a>
+        <a href="dashboard.html" class="${cls('dashboard')} fc-rail-link" ${current('dashboard')} aria-label="Dashboard"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="fc-rail-label">Dashboard</span></a>
+        <a href="beranda.html" class="${cls('beranda')} fc-rail-link" ${current('beranda')} data-nav="beranda" aria-label="Beranda"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span class="fc-rail-label">Beranda</span></a>
+        <a href="beranda.html?tab=riwayat" class="${cls('riwayat')} fc-rail-link" ${current('riwayat')} data-nav="riwayat" aria-label="Laporan Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span class="fc-rail-label">Laporan Saya</span></a>
+        <a href="chat.html" class="${cls('chat')} fc-rail-link" ${current('chat')} data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
+        <a href="tersimpan.html" class="${cls('saved')} fc-rail-link fc-extra-link" ${current('saved')} aria-label="Tersimpan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span class="fc-rail-label">Tersimpan</span></a>
+        <a href="cari-foto.html" class="${cls('visual')} fc-rail-link fc-extra-link" ${current('visual')} aria-label="Cari Foto"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="2"/><path d="m4 17 5-4 4 4 4-6 4 4"/></svg><span class="fc-rail-label">Cari Foto</span></a>
+        <a href="scan-qr.html" class="${cls('pickup')} fc-rail-link fc-extra-link" ${current('pickup')} aria-label="Scan QR"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h4v4h-7z"/></svg><span class="fc-rail-label">Scan QR</span></a>
         <a href="beranda.html?buat=1" class="btn-yellow fc-rail-link fc-rail-primary" id="navBuat" aria-label="Buat Laporan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fc-rail-label">Buat Laporan</span></a>
       </div>
       <div class="fc-rail-bottom" id="navLinks">
@@ -112,7 +118,7 @@ function mountUserMenu() {
   if(theme&&!theme.querySelector('button'))mountThemeToggle(theme);
   const peran={mahasiswa:'Mahasiswa',dosen:'Dosen / Tenaga Pendidik',admin:'Admin'}[currentUser.tipe]||'Pengguna';
   account.innerHTML=`
-    <a href="profil.html" class="fc-rail-link fc-rail-profile ${location.pathname.endsWith('profil.html')?'active':''}" aria-label="Profil Saya"><span class="avatar-circle">${avatarCircleInner(currentUser)}</span><span class="fc-rail-label fc-rail-usertext"><strong>${escapeHtml(currentUser.nama||'')}</strong><small>${escapeHtml(peran)}</small></span></a>
+    <a href="profil.html" class="fc-rail-link fc-rail-profile ${fcPageName()==='profil.html'?'active':''}" aria-label="Profil Saya" ${fcPageName()==='profil.html'?'aria-current="page"':''}><span class="avatar-circle">${avatarCircleInner(currentUser)}</span><span class="fc-rail-label fc-rail-usertext"><strong>${escapeHtml(currentUser.nama||'')}</strong><small>${escapeHtml(peran)}</small></span></a>
     <button type="button" class="fc-rail-link fc-rail-logout" aria-label="Keluar"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="fc-rail-label">Keluar</span></button>`;
   account.querySelector('.fc-rail-logout').onclick=logout;
   mountBottomNav();
@@ -121,7 +127,7 @@ function mountUserMenu() {
 // ---------- Menu bawah untuk layar HP ----------
 function mountBottomNav() {
   if (document.querySelector('.bottom-nav')) return;
-  const page = location.pathname.split('/').pop() || 'index.html';
+  const page = fcPageName();
   const tab = new URLSearchParams(location.search).get('tab');
   const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const nav = document.createElement('nav');

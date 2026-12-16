@@ -100,7 +100,15 @@ function switchTab(tabName) {
   currentTab = tabName;
   const isRiwayat = tabName === 'riwayat';
 
-  document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === (isRiwayat ? 'riwayat' : 'beranda')));
+  document.querySelectorAll('[data-nav]').forEach(a=>{
+    const selected=a.dataset.nav === (isRiwayat ? 'riwayat' : 'beranda');
+    a.classList.toggle('active',selected);
+    if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.bottom-nav a').forEach(a=>{
+    const href=a.getAttribute('href');
+    if(href==='beranda.html'||href==='beranda.html?tab=riwayat')a.classList.toggle('active',href===(isRiwayat?'beranda.html?tab=riwayat':'beranda.html'));
+  });
   document.getElementById('heroBox').style.display = isRiwayat ? 'none' : 'flex';
   document.getElementById('catStrip').style.display = isRiwayat ? 'none' : '';
   document.getElementById('activeFilters').style.display = isRiwayat ? 'none' : '';
