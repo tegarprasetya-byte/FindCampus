@@ -7,7 +7,7 @@
   <script>document.documentElement.dataset.theme=localStorage.getItem("theme")||"";</script>
   <link rel="icon" type="image/jpeg" href="img/favicon.jpg">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/app-shell.css?v=1">
+  <link rel="stylesheet" href="css/app-shell.css?v=2">
 </head>
 <body class="admin-page" style="display: flex; min-height: 100vh; background-color: var(--bg-ice);">
 
@@ -28,13 +28,16 @@
     </nav>
 
     <div style="margin-top: auto; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 16px;">
-      <p id="adminName" style="font-size:12px; color:rgba(255,255,255,.7); margin-bottom:10px;"></p>
+      <div class="fc-admin-tools">
+        <span id="bellMount" class="fc-rail-tool"></span>
+        <span id="themeMount" class="fc-rail-tool"></span>
+        <div class="fc-admin-account"><span id="adminAvatar" class="avatar-circle">A</span><span class="fc-rail-label fc-rail-usertext"><strong id="adminName"></strong><small>Administrator</small></span></div>
+      </div>
       <button class="btn-yellow" style="width: 100%; justify-content: center;" aria-label="Keluar" onclick="logout()"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg><span class="fc-rail-label">Keluar</span></button>
     </div>
   </aside>
 
   <main style="flex: 1; padding: 36px 48px; overflow-y: auto; min-width:0;">
-    <div style="display:flex; justify-content:flex-end; align-items:center; gap:14px; margin-bottom: 8px;"><span id="themeMount"></span><span id="bellMount"></span></div>
 
     <!-- DASHBOARD -->
     <section id="tabContentStats">
@@ -145,8 +148,8 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/nav.js?v=shell-1"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/nav.js?v=shell-2"></script>
+  <script src="js/admin.js?v=shell-2"></script>
   <script src="js/fx.js"></script>
 </body>
 </html>

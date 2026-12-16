@@ -80,3 +80,53 @@
 }
 @media(max-width:560px){.fc-app-shell .nav-links{gap:4px}}
 @media(prefers-reduced-motion:reduce){.fc-icon-rail,.fc-admin-rail,.fc-rail-label{transition:none!important}}
+
+/* Sidebar-only navigation; nav remains a zero-height event delegation root. */
+.fc-app-shell .fc-utility-bar,:root[data-theme="dark"] .fc-app-shell .fc-utility-bar{position:static;display:block;height:0;min-height:0;padding:0;margin:0;border:0;background:transparent;box-shadow:none;flex:0 0 0;z-index:auto}
+.fc-app-shell .fc-utility-bar.scrolled{box-shadow:none}
+.fc-rail-bottom,.fc-admin-tools,#railAccount{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fc-rail-bottom{margin-top:auto}
+.fc-rail-tool{display:block;min-width:0}
+.fc-rail-tool .bell-btn,.fc-rail-tool .theme-toggle,.fc-admin-account{display:flex;align-items:center;justify-content:flex-start;gap:15px;width:100%;min-width:0;min-height:44px;padding:0 14px;background:transparent;border:0;border-radius:13px;color:var(--text-muted)!important;text-align:left;font:600 13px/1.2 Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.fc-rail-tool .bell-btn svg,.fc-rail-tool [data-theme-icon]{flex:0 0 22px;width:22px;display:grid;place-items:center}
+.fc-rail-tool .bell-badge{left:27px;right:auto;top:4px}
+.fc-rail-tool .bell-btn:hover,.fc-rail-tool .theme-toggle:hover{background:var(--hover);color:var(--heading)!important;transform:none}
+.fc-icon-rail .fc-rail-profile,.fc-admin-account{padding:0 7px!important;gap:12px;min-height:48px}
+.fc-rail-profile .avatar-circle,.fc-admin-account .avatar-circle{width:36px;height:36px;flex:0 0 36px}
+.fc-rail-usertext{min-width:0;flex:1}
+.fc-rail-usertext strong,.fc-rail-usertext small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:155px}
+.fc-rail-usertext strong{font-size:13px;color:var(--heading)}
+.fc-rail-usertext small{font-size:11px;color:var(--text-muted);margin-top:4px}
+.fc-icon-rail .fc-rail-logout,.fc-admin-rail > div:last-child > .btn-yellow{color:var(--danger)}
+.fc-icon-rail .fc-rail-logout:hover,.fc-admin-rail > div:last-child > .btn-yellow:hover{background:var(--hover);color:var(--danger)}
+.fc-rail-bell-panel{position:fixed!important;right:auto!important;bottom:auto!important;max-height:min(420px,calc(100dvh - 24px));z-index:980;overflow:auto}
+.fc-app-shell .nav-search{position:fixed;top:12px;left:50%;transform:translate(-50%,-8px);width:min(460px,calc(100vw - 36px));margin:0;z-index:400;box-shadow:0 4px 18px rgba(15,76,92,.12)}
+.fc-app-shell .nav-search.show{transform:translateX(-50%)}
+.fc-mobile-menu-toggle{display:none}
+@media(min-width:861px){
+ .fc-app-shell .nav-search{left:calc(50% + 50px);max-width:calc(100vw - 136px)}
+ .fc-app-shell .fc-icon-rail,.admin-page > .fc-admin-rail{z-index:450}
+ .fc-rail-bottom{padding-top:10px;border-top:1px solid var(--border-color)}
+ .fc-admin-rail #adminName{opacity:1;margin:0}
+ .fc-admin-rail > div:last-child{padding-top:10px!important}
+ .fc-admin-account{cursor:default}
+ .fc-rail-tool .theme-toggle{overflow:hidden}
+ .fc-app-shell .fc-icon-rail{gap:14px!important}
+}
+@media(min-width:861px) and (max-height:750px){
+ .fc-app-shell .fc-icon-rail,.admin-page > .fc-admin-rail{gap:8px!important;overflow-y:auto;scrollbar-width:none}
+ .fc-rail-menu,#adminNav,.fc-rail-bottom,.fc-admin-tools,#railAccount{gap:3px!important}
+ .fc-icon-rail .fc-rail-link,.fc-admin-rail .admin-menu-btn,.fc-rail-tool .bell-btn,.fc-rail-tool .theme-toggle{min-height:40px}
+}
+@media(max-width:860px){
+ .fc-app-shell .fc-icon-rail.fc-mobile-open{display:flex!important;position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));width:min(280px,calc(100vw - 24px));max-height:calc(100dvh - 100px);flex-direction:column;background:var(--surface);border:1px solid var(--border-color);border-radius:20px;padding:12px;z-index:450;box-shadow:0 12px 32px rgba(15,76,92,.2);overflow-y:auto}
+ .fc-app-shell .fc-icon-rail .fc-rail-brand,.fc-app-shell .fc-icon-rail .fc-rail-menu{display:none}
+ .fc-icon-rail .fc-rail-label,.fc-admin-rail .fc-rail-label{display:block;opacity:1;transform:none}
+ .fc-icon-rail .fc-rail-link{display:flex;align-items:center;gap:15px;width:100%;min-height:44px;padding:0 14px;border:0;border-radius:13px;background:transparent;text-align:left;color:var(--text-muted);text-decoration:none;font-size:13px;font-weight:600}
+ .fc-icon-rail .fc-rail-link.active{background:var(--active-item);color:var(--heading)}
+ .fc-icon-rail .fc-rail-logout{color:var(--danger)}
+ .fc-mobile-menu-toggle{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;padding:4px 0;color:var(--text-muted);border:0;background:transparent;min-height:44px}
+ .fc-admin-rail .fc-rail-tool .bell-btn,.fc-admin-rail .fc-rail-tool .theme-toggle{color:#fff!important}
+ .fc-admin-rail .fc-admin-account .fc-rail-usertext strong,.fc-admin-rail .fc-admin-account .fc-rail-usertext small{color:#fff}
+}
+@media(min-width:721px) and (max-width:860px){.admin-page>.fc-admin-rail{width:220px!important;padding:16px 12px!important;gap:12px!important}.admin-page>main{padding:20px!important}}

@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   } catch (e) { return; }
 
   document.getElementById('adminName').innerText = currentUser.nama;
+  document.getElementById('adminAvatar').innerHTML=avatarCircleInner(currentUser);
   mountThemeToggle(document.getElementById('themeMount'), { dark: true });
   mountBell(document.getElementById('bellMount'), { dark: true });
   const refresh = () => {

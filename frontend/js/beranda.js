@@ -279,7 +279,7 @@ function updateNavSearch() {
 (function initNavSearch() {
   const target = document.getElementById('heroSearch');
   if (target && 'IntersectionObserver' in window) {
-    const navH = document.querySelector('.navbar')?.offsetHeight || 72;
+    const navH = document.querySelector('.navbar')?.offsetHeight || 0;
     new IntersectionObserver(([en]) => { heroSearchVisible = en.isIntersecting; updateNavSearch(); },
       { rootMargin: `-${navH}px 0px 0px 0px`, threshold: 0 }).observe(target);
   }

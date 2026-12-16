@@ -25,7 +25,6 @@ function renderNavbar() {
   nav.classList.add('fc-utility-bar');
   nav.setAttribute('aria-label','Navigasi FindCampus');
   nav.innerHTML = `
-    <a href="beranda.html" class="brand-logo fc-top-brand" aria-label="FindCampus"><span class="brand-mark"><img src="img/logo-icon.jpg" alt=""></span><span class="brand-text"><b>Find</b>Campus</span></a>
     ${page === 'beranda.html' ? NAV_SEARCH_HTML : ''}
     <div class="fc-icon-rail" role="group" aria-label="Menu utama">
       <div class="fc-rail-brand"><img src="img/logo-icon-sm.jpg" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
@@ -35,13 +34,12 @@ function renderNavbar() {
         <a href="chat.html" class="${cls('chat')} fc-rail-link" data-nav="chat" aria-label="Chat"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/></svg><span class="fc-rail-label">Chat</span></a>
         <a href="beranda.html?buat=1" class="btn-yellow fc-rail-link fc-rail-primary" id="navBuat" aria-label="Buat Laporan"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="fc-rail-label">Buat Laporan</span></a>
       </div>
-      <div class="fc-rail-bottom">
-        <a href="profil.html" class="fc-rail-link ${page === 'profil.html' ? 'active' : ''}" aria-label="Profil Saya"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg><span class="fc-rail-label">Profil Saya</span></a>
+      <div class="fc-rail-bottom" id="navLinks">
+        <span id="bellMount" class="fc-rail-tool"></span>
+        <span id="themeMount" class="fc-rail-tool"></span>
+        <span class="nav-skel"><i class="skeleton circle"></i></span>
+        <div id="railAccount"></div>
       </div>
-    </div>
-    <div class="nav-links" id="navLinks">
-      <span id="bellMount"></span>
-      <span class="nav-skel"><i class="skeleton circle"></i><i class="skeleton pill"></i></span>
     </div>`;
 }
 renderNavbar();
@@ -87,9 +85,10 @@ function mountThemeToggle(container, { dark = false } = {}) {
   if (!container) return;
   const b = document.createElement('button');
   b.className = 'theme-toggle';
+  b.type='button'; b.setAttribute('aria-label','Ganti mode warna');
   b.title = 'Ganti tema';
   if (dark) b.style.color = 'var(--heading)';
-  b.innerHTML = `<span data-theme-icon>${isDark() ? ICON_SUN : ICON_MOON}</span>`;
+  b.innerHTML = `<span data-theme-icon>${isDark() ? ICON_SUN : ICON_MOON}</span>${container.classList.contains('fc-rail-tool') ? '<span class="fc-rail-label" data-theme-label>'+(isDark() ? 'Mode Terang' : 'Mode Gelap')+'</span>' : ''}`;
   b.onclick = toggleTheme;
   container.appendChild(b);
 }
@@ -102,47 +101,22 @@ function avatarCircleInner(u) {
     : escapeHtml((u.nama || '?').trim().charAt(0).toUpperCase());
 }
 function mountUserMenu() {
-  const nav = document.querySelector('.nav-links');
-  if (!nav || !currentUser) return;
+  const nav=document.getElementById('navLinks'), account=document.getElementById('railAccount');
+  if(!nav||!account||!currentUser)return;
   nav.querySelector('.nav-skel')?.remove();
-
-  mountThemeToggle(nav);
-
-  const wrap = document.createElement('div');
-  wrap.className = 'user-menu';
-  const peran = { mahasiswa: 'Mahasiswa', dosen: 'Dosen / Tenaga Pendidik', admin: 'Admin' }[currentUser.tipe];
-  wrap.innerHTML = `
-    <button class="avatar-btn" aria-haspopup="true">
-      <div class="avatar-circle">${avatarCircleInner(currentUser)}</div>
-      <span class="nm">${escapeHtml(currentUser.nama)}</span>
-    </button>
-    <div class="user-dropdown">
-      <div class="ud-head"><b>${escapeHtml(currentUser.nama)}</b><small>${escapeHtml(currentUser.email || '')}</small><br><small>${escapeHtml(peran)}</small></div>
-      <a class="ud-item" href="profil.html">👤 Profil Saya</a>
-      <a class="ud-item" href="beranda.html">🏠 Beranda</a>
-      <a class="ud-item" href="beranda.html?tab=riwayat">📄 Laporan Saya</a>
-      <a class="ud-item" href="chat.html">💬 Chat</a>
-      <button class="ud-item" data-act="theme">🌓 <span data-theme-label>${isDark() ? 'Mode Terang' : 'Mode Gelap'}</span></button>
-      <button class="ud-item danger" data-act="logout">🚪 Keluar</button>
-    </div>`;
-  nav.appendChild(wrap);
-
-  const dd = wrap.querySelector('.user-dropdown');
-  wrap.querySelector('.avatar-btn').onclick = (e) => { e.stopPropagation(); dd.classList.toggle('open'); };
-  dd.onclick = (e) => {
-    e.stopPropagation();
-    const act = e.target.closest('[data-act]')?.dataset.act;
-    if (act === 'logout') logout();
-    if (act === 'theme') toggleTheme();
-  };
-  document.addEventListener('click', () => dd.classList.remove('open'));
-
+  const theme=document.getElementById('themeMount');
+  if(theme&&!theme.querySelector('button'))mountThemeToggle(theme);
+  const peran={mahasiswa:'Mahasiswa',dosen:'Dosen / Tenaga Pendidik',admin:'Admin'}[currentUser.tipe]||'Pengguna';
+  account.innerHTML=`
+    <a href="profil.html" class="fc-rail-link fc-rail-profile ${location.pathname.endsWith('profil.html')?'active':''}" aria-label="Profil Saya"><span class="avatar-circle">${avatarCircleInner(currentUser)}</span><span class="fc-rail-label fc-rail-usertext"><strong>${escapeHtml(currentUser.nama||'')}</strong><small>${escapeHtml(peran)}</small></span></a>
+    <button type="button" class="fc-rail-link fc-rail-logout" aria-label="Keluar"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span class="fc-rail-label">Keluar</span></button>`;
+  account.querySelector('.fc-rail-logout').onclick=logout;
   mountBottomNav();
 }
 
 // ---------- Menu bawah untuk layar HP ----------
 function mountBottomNav() {
-  if (document.querySelector('.bottom-nav') || currentUser?.tipe === 'admin') return;
+  if (document.querySelector('.bottom-nav')) return;
   const page = location.pathname.split('/').pop() || 'index.html';
   const tab = new URLSearchParams(location.search).get('tab');
   const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -153,7 +127,13 @@ function mountBottomNav() {
     <a href="beranda.html?tab=riwayat" class="${tab === 'riwayat' ? 'active' : ''}">${icon('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')}Laporan</a>
     <a href="beranda.html?buat=1" class="plus"><span class="pl">${icon('<path d="M12 5v14M5 12h14"/>')}</span>Buat</a>
     <a href="chat.html" class="${page === 'chat.html' ? 'active' : ''}">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Chat</a>`;
+  nav.insertAdjacentHTML('beforeend', `<button type="button" class="fc-mobile-menu-toggle" aria-label="Menu akun" aria-expanded="false">${icon('<path d="M4 6h16M4 12h16M4 18h16"/>')}Menu</button>`);
   document.body.appendChild(nav);
+  const toggle=nav.querySelector('.fc-mobile-menu-toggle'),rail=document.querySelector('.fc-icon-rail');
+  const close=()=>{rail.classList.remove('fc-mobile-open');toggle.setAttribute('aria-expanded','false');};
+  toggle.onclick=()=>{const open=rail.classList.toggle('fc-mobile-open');toggle.setAttribute('aria-expanded',String(open));};
+  document.addEventListener('click',e=>{if(!rail.contains(e.target)&&!toggle.contains(e.target)&&!e.target.closest('.fc-rail-bell-panel'))close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
 }
 
 // Lonceng notifikasi. `container` = elemen tempat lonceng dipasang.
@@ -162,9 +142,10 @@ function mountBell(container, { dark = false } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'bell-wrap';
   wrap.innerHTML = `
-    <button class="bell-btn" title="Notifikasi" style="${dark ? 'color:#013056' : ''}">
+    <button type="button" class="bell-btn" title="Notifikasi" aria-label="Notifikasi" aria-expanded="false" style="${dark ? 'color:var(--heading)' : ''}">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       <span class="bell-badge"></span>
+      ${container.classList.contains('fc-rail-tool') ? '<span class="fc-rail-label">Notifikasi</span>' : ''}
     </button>
     <div class="bell-panel"></div>`;
   container.appendChild(wrap);
@@ -172,6 +153,18 @@ function mountBell(container, { dark = false } = {}) {
   const btn = wrap.querySelector('.bell-btn');
   const badge = wrap.querySelector('.bell-badge');
   const panel = wrap.querySelector('.bell-panel');
+  const inRail=container.classList.contains('fc-rail-tool');
+  if(inRail){panel.classList.add('fc-rail-bell-panel');document.body.appendChild(panel);}
+  function positionPanel(){
+    if(!inRail||!panel.classList.contains('open'))return;
+    const rect=btn.getBoundingClientRect(),rail=container.closest('.fc-icon-rail,.fc-admin-rail');
+    const width=Math.min(340,window.innerWidth-24);
+    const left=window.innerWidth>860?Math.min(window.innerWidth-width-12,(rail?.getBoundingClientRect().right||rect.right)+12):Math.max(12,window.innerWidth-width-12);
+    panel.style.width=width+'px';panel.style.left=Math.max(12,left)+'px';
+    panel.style.top=Math.max(12,Math.min(rect.top,window.innerHeight-panel.offsetHeight-12))+'px';
+  }
+  function closePanel(){panel.classList.remove('open');btn.setAttribute('aria-expanded','false');}
+  if(inRail){window.addEventListener('resize',positionPanel);window.addEventListener('scroll',positionPanel,{passive:true});}
 
   let lastCount = null;
   function ring() { btn.classList.remove('ring'); void btn.offsetWidth; btn.classList.add('ring'); }
@@ -202,9 +195,12 @@ function mountBell(container, { dark = false } = {}) {
   btn.onclick = async (e) => {
     e.stopPropagation();
     const open = panel.classList.toggle('open');
+    btn.setAttribute('aria-expanded',String(open));
     if (open) {
       panel.innerHTML = '<div class="bell-head"><span>Notifikasi</span></div>' + Array.from({ length: 3 }, () => '<div class="bell-item"><div class="skeleton" style="height:13px;width:55%;margin-bottom:8px"></div><div class="skeleton" style="height:11px;width:90%"></div></div>').join('');
+      positionPanel();
       await refresh(true);
+      positionPanel();
     }
   };
   panel.onclick = async (e) => {
@@ -221,7 +217,8 @@ function mountBell(container, { dark = false } = {}) {
     else if (idLap) location.href = `detail.html?id=${idLap}`;
     else refresh(true);
   };
-  document.addEventListener('click', () => panel.classList.remove('open'));
+  document.addEventListener('click',closePanel);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel();});
 
   refresh();
   setInterval(refresh, 20000);
