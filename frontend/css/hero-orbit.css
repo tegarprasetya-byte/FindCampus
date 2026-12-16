@@ -18,9 +18,9 @@
 .fc-callout-left .fc-callout-icon { color: #b45309; background: var(--lp-peach); }
 .fc-callout b { display: block; color: var(--lp-head); font-size: 14px; line-height: 1.3; }
 .fc-callout p { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--lp-muted); }
-.fc-front-track { --travel: min(34vw, 330px); --arc: 76px; --card-w: 208px; position: absolute; z-index: 3; width: min(88%, 840px); height: 220px; left: 50%; top: 9%; transform: translateX(-50%); overflow: visible; }
+.fc-front-track { --travel: min(34vw, 330px); --arc: 48px; --card-w: 208px; position: absolute; z-index: 3; width: min(88%, 840px); height: 220px; left: 50%; top: 9%; transform: translateX(-50%); overflow: visible; }
 .fc-front-curve { position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: var(--lp-line); opacity: .62; }
-.fc-orbit-card { position: absolute; left: 50%; top: 48%; width: var(--card-w); height: 116px; display: flex; gap: 10px; align-items: center; padding: 14px 12px; border: 0; background: transparent; color: var(--lp-head); transform: translate(-50%,-50%); overflow: visible; backface-visibility: hidden; isolation: isolate; }
+.fc-orbit-card { position: absolute; left: 50%; top: 48%; width: var(--card-w); height: 140px; display: flex; gap: 10px; align-items: center; padding: 14px 12px; border: 0; background: transparent; color: var(--lp-head); transform: translate(-50%,-50%); overflow: visible; backface-visibility: hidden; isolation: isolate; }
 /* SVG melengkung adalah permukaan kartu; tidak ada kotak persegi di belakangnya. */
 .fc-ribbon-surface { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; }
 .fc-ribbon-surface path { fill: var(--lp-card); stroke: var(--lp-line); stroke-width: 1.5; stroke-linejoin: round; }
@@ -33,9 +33,9 @@
 .fc-report-status.lost { background: #ffe5df; color: #a13124; }
 .fc-report-status.found { background: #dcf5e6; color: #19643f; }
 /* Fallback tanpa JavaScript: tiga kartu, semuanya di depan. */
-.fc-orbit-1 { transform: translate(-50%,-50%) translateX(calc(-.74 * var(--travel))) translateY(14px) rotate(-12deg) scale(.75,.9); }
+.fc-orbit-1 { transform: translate(-50%,-50%) translateX(calc(-.74 * var(--travel))) translateY(14px) scaleX(.75); }
 .fc-orbit-2 { transform: translate(-50%,-50%) translateY(calc(-1 * var(--arc))); }
-.fc-orbit-3 { transform: translate(-50%,-50%) translateX(calc(.74 * var(--travel))) translateY(14px) rotate(12deg) scale(.75,.9); }
+.fc-orbit-3 { transform: translate(-50%,-50%) translateX(calc(.74 * var(--travel))) translateY(14px) scaleX(.75); }
 .fc-orbit-4 { opacity: 0; visibility: hidden; }
 /* Tidak ada backdrop-filter atau rotasi Y: mencegah artefak lapisan GPU. */
 .fc-hero-stage.fc-moving .fc-orbit-card { will-change: transform, opacity; }
@@ -51,7 +51,7 @@
   .fc-callout-right { top: 14%; }
   .fc-callout b { font-size: 12px; }
   .fc-callout p { font-size: 10px; }
-  .fc-front-track { --travel: min(34vw,260px); --arc: 62px; --card-w: 174px; }
+  .fc-front-track { --travel: min(34vw,260px); --arc: 34px; --card-w: 174px; }
   .fc-student { width: min(420px,65%); }
 }
 @media (max-width: 600px) {
@@ -65,8 +65,8 @@
   .fc-hero-stage { height: clamp(280px,77vw,360px); margin-top: 16px; }
   .fc-callout { display: none; }
   .fc-student { width: min(320px,78%); }
-  .fc-front-track { --travel: 37vw; --arc: 36px; --card-w: 126px; width: 100%; height: 146px; top: 14%; }
-  .fc-orbit-card { gap: 6px; height: 86px; padding: 8px 7px; }
+  .fc-front-track { --travel: 37vw; --arc: 22px; --card-w: 126px; width: 100%; height: 146px; top: 14%; }
+  .fc-orbit-card { gap: 6px; height: 104px; padding: 8px 7px; }
   .fc-report-thumb { flex-basis: 34px; width: 34px; height: 34px; border-radius: 8px; }
   .fc-report-thumb svg { width: 30px; height: 30px; }
   .fc-report-text b { font-size: 10px; }
@@ -92,3 +92,9 @@
 }
 @keyframes fcHeadlineRise { from { transform: translateY(112%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes fcHeroFade { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* A shallow shared cylindrical band, not four individually tilted cards. */
+.fc-front-track { top: 18%; }
+.fc-ribbon-surface { filter: drop-shadow(0 5px 10px var(--lp-shadow)); }
+.fc-ribbon-surface path { stroke-width: 1; }
+@media (max-width:600px) { .fc-front-track { top: 20%; } }

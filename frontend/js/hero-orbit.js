@@ -4,37 +4,62 @@
   const duration = 24000;
   const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
   const smooth = n => { const t = clamp(n, 0, 1); return t*t*(3-2*t); };
+  // All panels are segments of ONE projected cylinder, not individually rotated rectangles.
+  // The camera sees the front half only. The upper and lower edges use the same projection.
+  const limit = 1.28;
+  function project(angle, travel, arc) {
+    return {x:travel*Math.sin(angle),y:-(arc+18)*Math.cos(angle)+18};
+  }
   function orbitFrame(phase, travel, arc) {
     phase = ((phase % 1) + 1) % 1;
-    // 22% siklus sepenuhnya tersembunyi. Tidak ada kartu di bagian belakang.
-    if (phase >= .78) return {visible:false, opacity:0, x:0, y:0, tilt:0, scaleX:1, scaleY:1, depth:0};
-    const p = phase / .78;
-    const angle = (p - .5) * Math.PI;
-    const depth = Math.cos(angle);
-    const x = Math.sin(angle) * travel;
-    const y = 42 - (42 + arc) * depth;
-    const opacity = smooth(p / .16) * smooth((1-p) / .16);
-    return {visible:opacity > .001, opacity, x, y, tilt:Math.sin(angle)*20,
-      scaleX:.48+.52*depth, scaleY:.8+.2*depth, depth};
+    if (phase >= .78) return {visible:false, opacity:0, x:0,y:0,angle:0,depth:0};
+    const p=phase/.78, angle=(p-.5)*2*limit;
+    const q=project(angle,travel,arc);
+    const opacity=smooth(p/.18)*smooth((1-p)/.18);
+    return {visible:opacity>.001,opacity,x:q.x,y:q.y,angle,depth:Math.cos(angle)};
   }
-  // Bidang kartu melengkung, dengan tepi kiri/kanan berubah mengikuti sudut orbit.
-  // Kurva atas dan bawah mempunyai kelengkungan yang sama agar menyerupai pita.
-  function ribbonPath(bend, skew) {
-    bend = clamp(bend, 8, 24);
-    skew = clamp(skew, -9, 9);
-    const left = 12+bend+skew, right = 12+bend-skew;
-    const control = 24-(left+right)/2;
-    const h = 70, r = 9;
-    const n = v => Number(v.toFixed(2));
-    return 'M 2 '+n(left+r)+' Q 2 '+n(left)+' 12 '+n(left)
-      +' Q 104 '+n(control)+' 196 '+n(right)
-      +' Q 206 '+n(right)+' 206 '+n(right+r)
-      +' L 206 '+n(right+h-r)+' Q 206 '+n(right+h)+' 196 '+n(right+h)
-      +' Q 104 '+n(control+h)+' 12 '+n(left+h)
-      +' Q 2 '+n(left+h)+' 2 '+n(left+h-r)+' Z';
+  // Sample the continuous cylinder at both edges of each panel. SVG coordinates
+  // are normalized to the panel's actual projected width; no extra rotation or skew.
+  function ribbonGeometry(angle,travel,arc,nominalWidth,panelHeight,contentHeight) {
+    const half=Math.min(.40,nominalWidth/(2*travel));
+    const a=Math.max(-Math.PI/2,angle-half), b=Math.min(Math.PI/2,angle+half);
+    const left=project(a,travel,arc), right=project(b,travel,arc);
+    const mid=project(angle,travel,arc);
+    const width=Math.max(1,right.x-left.x);
+    const dx=(left.x+right.x)/2-mid.x;
+    const scaleX=width/nominalWidth;
+    const samples=[];
+    for(let i=0;i<=16;i++){
+      const p=project(a+(b-a)*i/16,travel,arc);
+      samples.push({x:(p.x-left.x)/width*nominalWidth,y:panelHeight/2+p.y-mid.y});
+    }
+    const n=v=>Number(v.toFixed(2));
+    const pt=(p,y)=>n(p.x)+' '+n(p.y+y);
+    const halfH=contentHeight/2;
+    const top=samples.map(p=>pt(p,-halfH));
+    const bottom=[...samples].reverse().map(p=>pt(p,halfH));
+    // Corners rounded along the same projected surface using short quadratic joins.
+    const first=samples[0],last=samples[samples.length-1];
+    const r=Math.min(7,nominalWidth*.035);
+    const topInner=samples.slice(1,-1).map(p=>pt(p,-halfH));
+    const botInner=samples.slice(1,-1).reverse().map(p=>pt(p,halfH));
+    const d='M '+n(first.x+r)+' '+n(first.y-halfH)
+      +' L '+topInner.join(' L ')
+      +' L '+n(last.x-r)+' '+n(last.y-halfH)
+      +' Q '+top[top.length-1]+' '+n(last.x)+' '+n(last.y-halfH+r)
+      +' L '+n(last.x)+' '+n(last.y+halfH-r)
+      +' Q '+bottom[0]+' '+n(last.x-r)+' '+n(last.y+halfH)
+      +' L '+botInner.join(' L ')
+      +' L '+n(first.x+r)+' '+n(first.y+halfH)
+      +' Q '+bottom[bottom.length-1]+' '+n(first.x)+' '+n(first.y+halfH-r)
+      +' L '+n(first.x)+' '+n(first.y-halfH+r)
+      +' Q '+top[0]+' '+n(first.x+r)+' '+n(first.y-halfH)+' Z';
+    return {d,dx,scaleX,width,angle,centerY:mid.y,
+      // Text remains readable and moves with the local surface instead of independently tilting.
+      thumbY:project(angle-half*.46,travel,arc).y-mid.y,
+      copyY:project(angle+half*.25,travel,arc).y-mid.y};
   }
-  // Export fungsi geometri murni untuk tes Node.js.
-  if (typeof module === 'object' && module.exports) { module.exports = {orbitFrame,ribbonPath}; return; }
+  if(typeof module==='object'&&module.exports){module.exports={orbitFrame,ribbonGeometry,project};return;}
   const stage = document.querySelector('.fc-hero-stage');
   if (!stage) return;
   const track = stage.querySelector('.fc-front-track');
@@ -52,40 +77,45 @@
   }
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   let paused = false, visible = true, request = 0, last = null, elapsed = 0;
-  let travel = 300, arc = 76;
-  function measure() {
-    const w = track.clientWidth;
-    travel = Math.min(330, w * .42);
-    arc = w < 420 ? 42 : w < 680 ? 72 : 88;
-    // Garis dekoratif mengikuti persis pusat bidang kartu, hanya separuh depan.
+  let travel=300,arc=45,nominalWidth=208,panelHeight=140,contentHeight=78;
+  function measure(){
+    const w=track.clientWidth,h=track.clientHeight;
+    nominalWidth=cards[0].offsetWidth||208;
+    panelHeight=cards[0].offsetHeight||140;
+    contentHeight=w<420?62:78;
+    travel=Math.max(75,Math.min(345,w*.43));
+    arc=w<420?22:w<680?34:48;
     if(guidePath){
-      const h=track.clientHeight;
       const pts=[];
-      for(let i=0;i<=32;i++){
-        const a=(i/32-.5)*Math.PI;
-        pts.push((w/2+Math.sin(a)*travel).toFixed(2)+' '+(h*.48+42-(42+arc)*Math.cos(a)).toFixed(2));
+      for(let i=0;i<=48;i++){
+        const q=project(-limit+2*limit*i/48,travel,arc);
+        pts.push((w/2+q.x).toFixed(2)+' '+(h*.48+q.y).toFixed(2));
       }
       guide.setAttribute('viewBox','0 0 '+w+' '+h);
       guidePath.setAttribute('d','M '+pts.join(' L '));
     }
+    surfaces.forEach(s=>{if(s)s.ownerSVGElement.setAttribute('viewBox','0 0 '+nominalWidth+' '+panelHeight);});
   }
-  function paint() {
-    cards.forEach((card,i) => {
-      const f = orbitFrame(elapsed / duration + i/cards.length + .13, travel, arc);
-      card.dataset.off = String(!f.visible);
-      card.style.opacity = f.visible ? f.opacity.toFixed(4) : '0';
-      card.style.visibility = f.visible ? 'visible' : 'hidden';
-      card.style.zIndex = String(10+Math.round(f.depth*100));
-      if (f.visible) {
-        const side = travel ? f.x/travel : 0;
-        // Semakin ke pinggir, permukaan lebih membungkus dan asimetris.
-        const bend = 12 + (1-f.depth)*12;
-        const skew = -side*8;
-        if (surfaces[i]) surfaces[i].setAttribute('d',ribbonPath(bend,skew));
-        card.style.setProperty('--fc-thumb-y',(bend*.12+skew*.36).toFixed(2)+'px');
-        card.style.setProperty('--fc-copy-y',(-bend*.08-skew*.18).toFixed(2)+'px');
-        card.style.transform = 'translate(-50%,-50%) translate('+f.x.toFixed(2)+'px,'+f.y.toFixed(2)+'px) rotate('+f.tilt.toFixed(2)+'deg) scale('+f.scaleX.toFixed(4)+','+f.scaleY.toFixed(4)+')';
-      }
+  function renderCard(card,i,f){
+    card.dataset.off=String(!f.visible);
+    card.style.opacity=f.visible?f.opacity.toFixed(4):'0';
+    card.style.visibility=f.visible?'visible':'hidden';
+    if(!f.visible)return;
+    const g=ribbonGeometry(f.angle,travel,arc,nominalWidth,panelHeight,contentHeight);
+    if(surfaces[i])surfaces[i].setAttribute('d',g.d);
+    card.style.zIndex=String(10+Math.round(f.depth*100));
+    card.style.setProperty('--fc-thumb-y',g.thumbY.toFixed(2)+'px');
+    card.style.setProperty('--fc-copy-y',g.copyY.toFixed(2)+'px');
+    card.style.transform='translate(-50%,-50%) translate('+ (f.x+g.dx).toFixed(2)+'px,'+f.y.toFixed(2)+'px) scaleX('+g.scaleX.toFixed(4)+')';
+  }
+  function paint(){
+    cards.forEach((card,i)=>renderCard(card,i,orbitFrame(elapsed/duration+i/cards.length+.13,travel,arc)));
+  }
+  function staticPaint(){
+    [-.72,0,.72,null].forEach((angle,i)=>{
+      if(angle===null){renderCard(cards[i],i,{visible:false,opacity:0});return;}
+      const q=project(angle,travel,arc);
+      renderCard(cards[i],i,{visible:true,opacity:1,angle,x:q.x,y:q.y,depth:Math.cos(angle)});
     });
   }
   function tick(now) {
@@ -100,7 +130,7 @@
     button.setAttribute('aria-pressed', String(paused));
     button.textContent = paused ? 'Putar animasi' : 'Jeda animasi';
     if (media.matches) {
-      cards.forEach((card,i)=>{card.removeAttribute('data-off');card.removeAttribute('style');if(surfaces[i])surfaces[i].setAttribute('d',ribbonPath(16,0));});
+      measure(); staticPaint();
       return;
     }
     measure(); paint();
@@ -108,7 +138,7 @@
   }
   button.addEventListener('click',()=>{paused=!paused;sync();});
   document.addEventListener('visibilitychange',sync);
-  window.addEventListener('resize',()=>{measure();if(!media.matches)paint();},{passive:true});
+  window.addEventListener('resize',()=>{measure();if(media.matches)staticPaint();else paint();},{passive:true});
   if(media.addEventListener)media.addEventListener('change',sync);else if(media.addListener)media.addListener(sync);
   if ('IntersectionObserver' in window) {
     const observer=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync();});

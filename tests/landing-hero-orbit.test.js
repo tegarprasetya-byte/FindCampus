@@ -53,12 +53,23 @@ test('orbit stays on front arc, fades continuously and hides reset',()=>{
   }
 });
 
-test('each report card has a genuinely curved surface and dynamically changing shape',()=>{
-  const {ribbonPath}=require('../frontend/js/hero-orbit.js');
-  const front=ribbonPath(12,0),side=ribbonPath(24,8);
-  assert.notEqual(front,side);
-  assert.match(front,/Q 104 /);
-  assert.doesNotMatch(side,/NaN|Infinity/);
+test('cards are projected from one shared cylinder with consistent width and curvature',()=>{
+  const {ribbonGeometry,project}=require('../frontend/js/hero-orbit.js');
+  const front=ribbonGeometry(0,300,48,208,140,78);
+  const left=ribbonGeometry(-.85,300,48,208,140,78);
+  const right=ribbonGeometry(.85,300,48,208,140,78);
+  assert.ok(front.width>left.width);
+  assert.ok(Math.abs(left.width-right.width)<.001);
+  assert.ok(Math.abs(left.dx+right.dx)<.001);
+  assert.notEqual(front.d,left.d);
+  assert.match(front.d,/^M .* Q .* Z$/);
+  assert.doesNotMatch(left.d,/NaN|Infinity/);
+  assert.equal(project(0,300,48).y,-48);
+  for(const travel of [120,200,330]) for(let i=0;i<=100;i++){
+    const g=ribbonGeometry(-1.28+2.56*i/100,travel,48,208,140,78);
+    assert.ok(g.width>0&&g.scaleX>0&&g.scaleX<=1.001);
+    assert.doesNotMatch(g.d,/NaN|Infinity/);
+  }
   for(const p of ['index.html','landing.html']){
     const s=read(p);
     assert.equal((s.match(/class="fc-ribbon-surface"/g)||[]).length,4);
