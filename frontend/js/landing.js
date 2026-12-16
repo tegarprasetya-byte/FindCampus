@@ -139,7 +139,7 @@
       });
       el.classList.add('lp-split');
     }
-    const heads = [...document.querySelectorAll('.lp-hero h1, .lp-h2, .lp-fcta h2, .lp-faq-title')];
+    const heads = [...document.querySelectorAll('.lp-hero:not(.fc-hero) h1, .lp-h2, .lp-fcta h2, .lp-faq-title')];
     heads.forEach(splitWords);
     const ioMask = 'IntersectionObserver' in window
       ? new IntersectionObserver((entries) => entries.forEach((en) => {

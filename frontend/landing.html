@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/hero-orbit.css?v=1">
 </head>
 <body class="lp-home">
   <div class="lp-pt" aria-hidden="true"><div class="lp-pt-brand"><img src="img/logo-icon-sm.jpg" width="52" height="52" alt=""><span><b>Find</b>Campus</span></div></div>
@@ -45,72 +46,38 @@
 
   <main>
     <!-- ===== HERO ===== -->
-    <section class="lp-hero" id="beranda">
-      <div class="lp-wrap lp-hero-grid">
-        <div class="lp-hero-text">
-          <h1>Barang hilang di kampus? Laporkan, lalu temukan kembali.</h1>
+    <section class="lp-hero fc-hero" id="beranda">
+      <div class="lp-wrap fc-hero-wrap">
+        <div class="lp-hero-text fc-hero-text">
+          <h1>Barang hilang di kampus?<span>Laporkan, lalu temukan kembali.</span></h1>
           <p>FindCampus mempertemukan pemilik dan penemu barang di lingkungan Unila lewat laporan terverifikasi dan chat langsung.</p>
           <div class="lp-hero-actions">
-            <a class="lp-btn dark" href="beranda.html?buat=1">Buat Laporan</a>
+            <a class="lp-btn dark" href="beranda.html?buat=1">Buat Laporan <svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></a>
             <a class="lp-ghost" href="beranda.html"><span class="lp-circ"><svg class="ico" aria-hidden="true"><use href="#i-arr-r"/></svg></span>Lihat Daftar Laporan</a>
           </div>
         </div>
-
-        <div class="lp-caps" aria-hidden="true">
-          <svg class="lp-curve" viewBox="0 0 320 220" preserveAspectRatio="none"><path d="M6 196C40 70 190 14 314 96"/></svg>
-
-          <div class="cap c1" data-parallax="64">
-            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
-              <defs><linearGradient id="gC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E8A90"/><stop offset="1" stop-color="#0B3B47"/></linearGradient></defs>
-              <rect width="160" height="400" fill="url(#gC1)"/>
-              <circle cx="124" cy="86" r="48" fill="#fff" opacity=".08"/><circle cx="26" cy="334" r="64" fill="#fff" opacity=".06"/>
-              <ellipse cx="80" cy="262" rx="54" ry="8" fill="#000" opacity=".2"/>
-              <rect x="28" y="168" width="104" height="82" rx="16" fill="#F2A365"/>
-              <path d="M28 190h104" stroke="#D9803F" stroke-width="3"/>
-              <rect x="88" y="198" width="52" height="32" rx="11" fill="#FBD5B0"/>
-              <circle cx="106" cy="214" r="5.5" fill="#0F4C5C"/>
-              <path d="M40 168c0-12 10-20 22-20h30" fill="none" stroke="#F2A365" stroke-width="7" stroke-linecap="round" opacity=".55"/>
-            </svg>
-            <img class="lp-photo" src="img/foto-hero-1.jpg" alt="" width="640" height="1066">
+        <div class="fc-hero-stage">
+          <div class="fc-scene" aria-hidden="true">
+            <div class="fc-halo"></div>
+            <div class="fc-callout fc-callout-left">
+              <span class="fc-callout-icon"><svg class="ico"><use href="#i-fileplus"/></svg></span>
+              <b>Laporkan dengan cepat</b><p>Buat laporan barang hilang atau temuan dalam hitungan menit.</p>
+            </div>
+            <div class="fc-callout fc-callout-right">
+              <span class="fc-callout-icon"><svg class="ico"><use href="#i-chat"/></svg></span>
+              <b>Terhubung langsung</b><p>Komunikasi dengan pemilik atau penemu barang.</p>
+            </div>
+            <img class="fc-student" src="img/hero-student.webp" width="300" height="260" alt="" fetchpriority="high">
+            <div class="fc-front-track">
+              <svg class="fc-front-curve" viewBox="0 0 760 220" preserveAspectRatio="none"><path d="M12 204 Q380 -132 748 204" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+            <div class="fc-orbit-card fc-orbit-1"><span class="fc-report-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M23 15v-3a9 9 0 0 1 18 0v3" fill="none" stroke="#354c53" stroke-width="4"/><rect x="15" y="14" width="34" height="43" rx="10" fill="#253d44"/><path d="M22 29h20v18H22z" fill="#52666a"/><path d="M20 29h24M25 35h14" fill="none" stroke="#a9bcbd" stroke-width="2" stroke-linecap="round"/><path d="M12 23v23m40-23v23" stroke="#354c53" stroke-width="4" stroke-linecap="round"/></svg></span><span class="fc-report-text"><b>Tas Hitam</b><small>Fakultas Teknik</small><span class="fc-report-status lost">Hilang</span></span></div>
+            <div class="fc-orbit-card fc-orbit-2"><span class="fc-report-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="15" width="46" height="36" rx="8" fill="#9c603c"/><path d="M11 21h40M11 45h40" stroke="#c68c5f" stroke-width="2" stroke-dasharray="3 2"/><rect x="36" y="27" width="22" height="15" rx="5" fill="#c18759"/><circle cx="44" cy="34.5" r="2.5" fill="#f2d4a6"/></svg></span><span class="fc-report-text"><b>Dompet Cokelat</b><small>Gedung L1C</small><span class="fc-report-status lost">Hilang</span></span></div>
+            <div class="fc-orbit-card fc-orbit-3"><span class="fc-report-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="11" y="10" width="42" height="33" rx="4" fill="#30464f"/><rect x="15" y="14" width="34" height="25" rx="1" fill="#a3c6cc"/><path d="M11 45h42l6 8H5z" fill="#a5b4b8"/><path d="M27 48h10" stroke="#647c84" stroke-width="2"/></svg></span><span class="fc-report-text"><b>Laptop</b><small>Perpustakaan</small><span class="fc-report-status found">Temuan</span></span></div>
+            <div class="fc-orbit-card fc-orbit-4"><span class="fc-report-thumb"><svg viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(34 32 32)"><circle cx="32" cy="16" r="11" stroke="#687e85" stroke-width="7" fill="none"/><path d="M32 27v26h8v-6h-5v-6h5v-5h-5V27" fill="#687e85"/><rect x="23" y="44" width="9" height="15" rx="3" fill="#f6a25c"/></g></svg></span><span class="fc-report-text"><b>Kunci Motor</b><small>Parkiran FEB</small><span class="fc-report-status found">Temuan</span></span></div>
+            </div>
           </div>
-          <div class="cap c2" data-parallax="-48">
-            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
-              <defs><linearGradient id="gC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7F3F1"/><stop offset="1" stop-color="#BCDCDC"/></linearGradient></defs>
-              <rect width="160" height="400" fill="url(#gC2)"/>
-              <circle cx="40" cy="92" r="50" fill="#fff" opacity=".5"/>
-              <ellipse cx="80" cy="268" rx="58" ry="8" fill="#0F4C5C" opacity=".12"/>
-              <g transform="translate(80 196) rotate(-8)">
-                <rect x="-60" y="-40" width="120" height="80" rx="12" fill="#fff"/>
-                <path d="M-60 -28a12 12 0 0 1 12-12h96a12 12 0 0 1 12 12v8h-120z" fill="#0F4C5C"/>
-                <circle cx="-34" cy="2" r="8" fill="#BCDCDC"/><path d="M-48 30a14 14 0 0 1 28 0z" fill="#BCDCDC"/>
-                <rect x="-12" y="-6" width="56" height="6" rx="3" fill="#D3DEDF"/><rect x="-12" y="8" width="40" height="6" rx="3" fill="#D3DEDF"/><rect x="-12" y="22" width="26" height="6" rx="3" fill="#F2A365"/>
-              </g>
-              <g transform="translate(116 276)"><circle r="21" fill="#fff" fill-opacity=".55" stroke="#0F4C5C" stroke-width="7"/><path d="M15 15l22 22" stroke="#0F4C5C" stroke-width="8" stroke-linecap="round"/></g>
-            </svg>
-            <img class="lp-photo" src="img/foto-hero-2.jpg" alt="" width="640" height="1066">
-          </div>
-          <div class="cap c3" data-parallax="86">
-            <svg viewBox="0 0 160 400" preserveAspectRatio="xMidYMid slice">
-              <defs><linearGradient id="gC3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FDE9D8"/><stop offset="1" stop-color="#F6C49C"/></linearGradient></defs>
-              <rect width="160" height="400" fill="url(#gC3)"/>
-              <circle cx="128" cy="320" r="56" fill="#fff" opacity=".35"/>
-              <ellipse cx="80" cy="282" rx="40" ry="7" fill="#0F4C5C" opacity=".12"/>
-              <g transform="translate(80 196) rotate(32)">
-                <circle cx="0" cy="-62" r="26" fill="none" stroke="#0F4C5C" stroke-width="12"/>
-                <rect x="-6" y="-36" width="12" height="104" rx="6" fill="#0F4C5C"/>
-                <rect x="6" y="36" width="22" height="9" rx="4.5" fill="#0F4C5C"/><rect x="6" y="54" width="15" height="9" rx="4.5" fill="#0F4C5C"/>
-              </g>
-              <rect x="42" y="228" width="34" height="46" rx="9" fill="#F97316" transform="rotate(-10 59 251)"/>
-              <circle cx="59" cy="240" r="4" fill="#FDE9D8"/>
-            </svg>
-            <img class="lp-photo" src="img/foto-hero-3.jpg" alt="" width="640" height="1066">
-          </div>
-
-          <div class="lp-float">
-            <span class="th"><svg class="ico"><use href="#i-bag"/></svg></span>
-            <div><b>Dompet Cokelat</b><span>Gedung L1C, hari ini</span></div>
-            <span class="badge badge-proses">Diproses</span>
-          </div>
+          <div class="fc-stage-caption">Ilustrasi laporan barang</div>
+          <button class="fc-motion-toggle" type="button" aria-pressed="false" hidden>Jeda animasi</button>
         </div>
       </div>
     </section>
@@ -379,6 +346,7 @@
     </div>
   </footer>
   <script src="js/config.js"></script>
-  <script src="js/landing.js"></script>
+  <script src="js/landing.js?v=hero-1"></script>
+  <script src="js/hero-orbit.js?v=1"></script>
 </body>
 </html>
