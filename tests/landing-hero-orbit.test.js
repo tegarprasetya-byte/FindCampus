@@ -53,27 +53,24 @@ test('orbit stays on front arc, fades continuously and hides reset',()=>{
   }
 });
 
-test('cards are projected from one shared cylinder with consistent width and curvature',()=>{
-  const {ribbonGeometry,project}=require('../frontend/js/hero-orbit.js');
-  const front=ribbonGeometry(0,300,48,208,140,78);
-  const left=ribbonGeometry(-.85,300,48,208,140,78);
-  const right=ribbonGeometry(.85,300,48,208,140,78);
-  assert.ok(front.width>left.width);
-  assert.ok(Math.abs(left.width-right.width)<.001);
-  assert.ok(Math.abs(left.dx+right.dx)<.001);
-  assert.notEqual(front.d,left.d);
-  assert.match(front.d,/^M .* Q .* Z$/);
-  assert.doesNotMatch(left.d,/NaN|Infinity/);
+test('whole card texture bends continuously with one front cylinder projection',()=>{
+  const {stripGeometry,project}=require('../frontend/js/hero-orbit.js');
   assert.equal(project(0,300,48).y,-48);
-  for(const travel of [120,200,330]) for(let i=0;i<=100;i++){
-    const g=ribbonGeometry(-1.28+2.56*i/100,travel,48,208,140,78);
-    assert.ok(g.width>0&&g.scaleX>0&&g.scaleX<=1.001);
-    assert.doesNotMatch(g.d,/NaN|Infinity/);
+  for(const a of [-.8,0,.8]){
+    let prior=null;
+    for(let i=0;i<64;i++){
+      const g=stripGeometry(a,300,60,35,.34,i/64,(i+1)/64,82);
+      assert.ok(g&&g.x1>g.x0&&g.h0>0&&g.h1>0);
+      if(prior){
+        assert.ok(Math.abs(prior.x1-g.x0)<1e-8);
+        assert.ok(Math.abs(prior.y1-g.y0)<1e-8);
+        assert.ok(Math.abs(prior.h1-g.h0)<1e-8);
+      }
+      prior=g;
+    }
   }
-  for(const p of ['index.html','landing.html']){
-    const s=read(p);
-    assert.equal((s.match(/class="fc-ribbon-surface"/g)||[]).length,4);
-    assert.match(s,/data-hd-src="img\/hero-student-hd.webp"/);
-  }
-  assert.match(read('css/hero-orbit.css'),/background: transparent; color: var\(--lp-head\)/);
+  assert.equal(stripGeometry(1.58,300,60,0,.34,.75,1,82),null);
+  assert.match(read('js/hero-orbit.js'),/ctx.drawImage\(tex/);
+  assert.match(read('css/hero-orbit.css'),/fc-cylinder-ready .fc-orbit-card/);
+  for(const p of ['index.html','landing.html'])assert.match(read(p),/data-hd-src="img\/hero-student-hd.webp"/);
 });
