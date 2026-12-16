@@ -1,0 +1,64 @@
+name: MySQL ngrok checks
+on:
+  push:
+    branches:
+      - deploy/ngrok
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: findcampus-ci-only
+          MYSQL_ROOT_HOST: "%"
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASS: findcampus-ci-only
+      DB_NAME: findcampus_ci
+      DB_SSL: "false"
+      JWT_SECRET: ci-only-not-a-production-secret-123456789
+      PORT: 3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Unit tests
+        run: npm test
+      - name: Install dependencies
+        run: npm ci
+      - name: Initialize temporary database
+        run: |
+          npm run setup
+          npm run demo:accounts
+          npm run admin:password > /dev/null
+      - name: Run local ngrok-mode API smoke test
+        run: |
+          npm run start:ngrok > /tmp/findcampus-ci.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/smoke-ngrok.js
+      - name: Show server logs on failure
+        if: failure()
+        run: cat /tmp/findcampus-ci.log 2>/dev/null || true
