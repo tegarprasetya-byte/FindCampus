@@ -37,3 +37,32 @@
 @keyframes svc-ring{0%,100%{transform:rotate(0)}15%{transform:rotate(13deg)}32%{transform:rotate(-12deg)}49%{transform:rotate(8deg)}66%{transform:rotate(-5deg)}82%{transform:rotate(2deg)}}
 @keyframes svc-clock{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 @keyframes svc-lid{0%,100%{transform:translateY(0)}35%,60%{transform:translateY(-3px)}}
+
+/* Tips: animate the existing illustrations without changing card layout. */
+.lp-tip:focus-visible{outline:2px solid var(--lp-or);outline-offset:-3px}
+.lp-tip .tip-field,.lp-tip .tip-photo,.lp-tip .tip-pin-ripple,.lp-tip .tip-pin-badge-copy,.lp-tip .tip-proof-scan,.lp-tip .tip-proof-chip{opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .lp-tip:is(:hover,:focus-visible) .tip-field{animation:tip-field-in .4s ease both}
+ .lp-tip:is(:hover,:focus-visible) .tip-field-one{animation-delay:.16s}
+ .lp-tip:is(:hover,:focus-visible) .tip-field-two{animation-delay:.55s}
+ .lp-tip:is(:hover,:focus-visible) .tip-photo{transform-box:fill-box;transform-origin:center;animation:tip-photo-in .42s cubic-bezier(.2,.8,.2,1.2) calc(.85s + var(--step)*.16s) both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin{transform-box:fill-box;transform-origin:center bottom;animation:tip-pin-drop .85s cubic-bezier(.2,.8,.2,1) both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin-shadow{transform-box:fill-box;transform-origin:center;animation:tip-shadow .85s ease both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin-ripple{transform-box:fill-box;transform-origin:center;animation:tip-ripple .85s ease .52s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin-check{animation:tip-draw .45s ease .65s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin-badge{transform-box:fill-box;transform-origin:center;animation:tip-badge .45s ease .8s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-pin-badge-copy{animation:svc-show .25s ease .95s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-shield{transform-box:fill-box;transform-origin:center;animation:tip-shield-verify .55s ease .75s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-proof-scan{animation:tip-scan .8s ease both}
+ .lp-tip:is(:hover,:focus-visible) .tip-proof-check{animation:tip-draw .45s ease .8s both}
+ .lp-tip:is(:hover,:focus-visible) .tip-proof-chip{animation:tip-field-in .35s ease calc(.4s + var(--step)*.35s) both}
+}
+@keyframes tip-field-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes tip-photo-in{from{opacity:0;transform:translateY(8px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes tip-pin-drop{0%{transform:translateY(-18px)}58%{transform:translateY(0) scale(1.05,.94)}77%{transform:translateY(-7px) scale(.98,1.03)}100%{transform:none}}
+@keyframes tip-shadow{0%{transform:scale(.72);opacity:.5}58%{transform:scale(1.12);opacity:1}100%{transform:none;opacity:1}}
+@keyframes tip-ripple{0%{transform:scale(.65);opacity:.85}100%{transform:scale(1.28,1.6);opacity:0}}
+@keyframes tip-draw{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes tip-badge{0%{transform:scale(.85)}55%{transform:scale(1.22)}100%{transform:none}}
+@keyframes tip-shield-verify{0%,100%{transform:none}50%{transform:scale(1.12)}}
+@keyframes tip-scan{0%{opacity:0;transform:translateY(-30px)}15%{opacity:.9}85%{opacity:.9}100%{opacity:0;transform:translateY(35px)}}
