@@ -8,7 +8,7 @@ test('both landing routes contain no decorative spark symbols or uses', () => {
   for (const page of ['index.html','landing.html']) {
     const html=read(page);
     assert.doesNotMatch(html, /i-spark|lp-spark/);
-    assert.match(html, /<h1>/);
+    assert.match(html, /<h1(?:\s[^>]*)?>/);
   }
   assert.doesNotMatch(read('css/landing.css'), /\.lp-spark\b/);
 });
