@@ -142,7 +142,7 @@ body { background-color: var(--bg-ice); color: var(--text-dark); min-height: 100
 .data-table th { padding: 12px; color: var(--text-muted); border-bottom: 2px solid var(--bg-ice); font-weight: 600; }
 .data-table td { padding: 12px; border-bottom: 1px solid var(--bg-ice); vertical-align: top; }
 .link-btn { color: var(--blue-active); font-weight: 600; text-decoration: none; font-size: 13px; }
-.link-btn:hover { text-decoration: underline; }
+.link-btn:hover { text-decoration: none; }
 
 /* ============ HALAMAN LOGIN (sesuai desain Figma) ============ */
 .login-page { display: flex; min-height: 100vh; background: var(--bg-ice); }
@@ -517,7 +517,7 @@ a, button, .card-item, .form-control { transition: all .2s ease; }
 .otp-actions { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; color: #94a3b8; }
 .link-like { background: none; border: none; color: var(--blue-active); font-weight: 700; font-size: 13.5px; cursor: pointer; }
 .link-like:disabled { color: #94a3b8; cursor: not-allowed; font-weight: 600; }
-.link-like:not(:disabled):hover { text-decoration: underline; }
+.link-like:not(:disabled):hover { text-decoration: none; }
 
 /* =====================================================
    INTERAKSI & ANIMASI HALUS
@@ -824,7 +824,7 @@ p.is-skel, h2.is-skel { width: fit-content; max-width: 100%; margin-bottom: 4px;
 .ir-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
 .dg-hr { border: none; border-top: 1px solid var(--border-color); margin: 20px 0 16px; }
 .dg-desc { line-height: 1.65; color: var(--text-dark); white-space: pre-wrap; font-size: 15px; }
-.abuse-link { background: none; border: none; padding: 0; margin: 10px 0 20px; color: var(--text-muted); font-size: 13px; text-decoration: underline; cursor: pointer; }
+.abuse-link { background: none; border: none; padding: 0; margin: 10px 0 20px; color: var(--text-muted); font-size: 13px; text-decoration: none; cursor: pointer; }
 .abuse-link:hover { color: var(--danger); }
 
 .aksi-box { display: flex; flex-direction: column; gap: 12px; }
@@ -1448,7 +1448,7 @@ body:has(.chat-page) {
 .avatar-circle { overflow: hidden; }
 .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pf-link { color: var(--heading); font-weight: 600; text-decoration: none; }
-.pf-link:hover { text-decoration: underline; }
+.pf-link:hover { text-decoration: none; }
 
 .pf-page { background: var(--bg-ice); min-height: calc(100vh - 70px); padding-bottom: 64px; }
 
@@ -1488,7 +1488,7 @@ body:has(.chat-page) {
 .pf-sub { color: var(--text-muted); font-size: 14px; margin: 4px 0 8px; }
 .pf-h-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .pf-all { font-size: 14px; font-weight: 600; color: var(--heading); text-decoration: none; white-space: nowrap; padding-top: 4px; }
-.pf-all:hover { text-decoration: underline; }
+.pf-all:hover { text-decoration: none; }
 .pf-empty { color: var(--text-muted); font-size: 14px; padding: 18px 0 6px; }
 .pf-empty a { color: var(--heading); font-weight: 600; }
 
@@ -1548,7 +1548,7 @@ body:has(.chat-page) {
 .pf-thumb { width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: var(--active-item); flex-shrink: 0; display: grid; place-items: center; color: var(--blue-active); }
 .pf-thumb.sm { width: 62px; height: 62px; }
 .pf-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pf-act:hover strong, .pf-row:hover strong { text-decoration: underline; }
+.pf-act:hover strong, .pf-row:hover strong { text-decoration: none; }
 
 /* --- Riwayat --- */
 .pf-row { position: relative; display: grid; grid-template-columns: 72px 1fr auto; gap: 16px; align-items: center; padding: 14px 8px; margin: 0 -8px; border-radius: 14px; text-decoration: none; color: inherit; transition: background-color .2s ease; }
@@ -1702,3 +1702,8 @@ button.upload-dropzone { display: block; width: 100%; font: inherit; color: inhe
 :root[data-theme="dark"] .role-tab{color:var(--text-dark)}
 :root[data-theme="dark"] .role-tab.active{color:var(--on-accent)}
 :root[data-theme="dark"] .info-box{background:#374437!important;color:#D7DFBF!important}
+
+/* Consistent clean text links; preserve keyboard focus visibility. */
+a,.abuse-link,.link-btn,.link-like,.pf-link,.pf-all{ text-decoration:none; }
+a:hover,a:focus,a:active,.abuse-link:hover,.abuse-link:focus,.link-btn:hover,.link-like:hover,.pf-link:hover,.pf-all:hover{ text-decoration:none; }
+a:focus-visible,.abuse-link:focus-visible,.link-btn:focus-visible,.link-like:focus-visible{outline:2px solid var(--accent-yellow);outline-offset:3px;}

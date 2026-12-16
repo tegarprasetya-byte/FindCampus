@@ -218,11 +218,11 @@ function tambahTombolSerahTerima(d) {
     b.textContent = `Menunggu Konfirmasi ${penemu ? 'Pemilik' : 'Penemu'}`;
     info.innerText = 'Konfirmasi Anda sudah tercatat. Laporan selesai setelah pihak lain juga mengonfirmasi.';
   } else {
-    b.textContent = penemu ? 'Konfirmasi: Barang Sudah Diserahkan' : 'Konfirmasi: Barang Sudah Saya Terima';
+    b.textContent = penemu ? 'Konfirmasi manual: Sudah Diserahkan' : 'Konfirmasi manual: Sudah Diterima';
     b.onclick = () => konfirmasiSerahTerima(b);
     info.innerText = penemu
-      ? 'Klaim pemilik telah diterima Admin. Serahkan barang (koordinasikan lewat chat), lalu tekan tombol di atas.'
-      : 'Klaim Anda diterima. Ambil barang dari penemu (koordinasikan lewat chat), lalu tekan tombol di atas setelah barang di tangan Anda.';
+      ? 'Klaim diterima Admin. Buat QR di menu Scan QR ketika menyerahkan barang. Jika pemilik memindai QR, laporan langsung selesai. Konfirmasi manual adalah alternatif.'
+      : 'Klaim Anda diterima. Pindai QR penemu atau masukkan kode manual setelah barang diterima untuk langsung menyelesaikan laporan. Konfirmasi manual adalah alternatif.';
   }
   document.getElementById('sidebarAksi').prepend(b);
 }

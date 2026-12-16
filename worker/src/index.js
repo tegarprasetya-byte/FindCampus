@@ -510,11 +510,8 @@ export default {async fetch(request,env,ctx){
     if(rateLimit(request,'qr-scan:'+uid,10,60000))return send({success:false,message:'Terlalu banyak percobaan.'},429);
     const body=await request.json().catch(()=>({})),m=String(body.code||'').match(/^FC1:(\d+):([a-f0-9]{32})$/);
     if(!m||Number(m[1])!==id)return send({success:false,message:'Kode QR tidak valid.'},400);
-    const hash=await digestToken(m[2]),now=new Date().toISOString();
-    const changed=await rows(env,'serah_terima_qr?'+key+'&token_hash=eq.'+hash+'&used_at=is.null&expires_at=gt.'+encodeURIComponent(now),{method:'PATCH',...writeJSON({used_at:now})});
-    if(!changed.length)return send({success:false,message:'Kode salah, kedaluwarsa atau sudah dipakai.'},400);
-    await insertNotifications(env,[{id_user:a.other,id_laporan:id,judul:'QR pengambilan terverifikasi',pesan:'Pemilik telah memindai QR. Konfirmasikan serah terima setelah barang benar-benar diserahkan.'}]).catch(()=>{});
-    return send({success:true,message:'QR terverifikasi. Kedua pihak tetap harus mengonfirmasi serah terima.'});
+    const result=await rows(env,'rpc/findcampus_complete_pickup_qr',{method:'POST',...writeJSON({p_report_id:id,p_actor_id:uid,p_token_hash:await digestToken(m[2])})});
+    return send({success:true,message:'QR berhasil diverifikasi. Barang resmi dikembalikan.',data:result});
    }
    return send({success:false,message:'Aksi pengambilan tidak tersedia.'},405);
   }

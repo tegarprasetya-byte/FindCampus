@@ -845,3 +845,20 @@ test('saved IDs are restricted to authenticated user and QR generation rejects n
   assert.equal(qr.status,403);
  }finally{globalThis.fetch=originalFetch;}
 });
+
+test('valid pickup QR delegates completion to a single atomic RPC',async()=>{
+ const originalFetch=globalThis.fetch,workerEnv={...env,JWT_SECRET:'test-jwt-secret-at-least-32-characters-long'};
+ try{
+  const token=await adminBearerToken(workerEnv,originalFetch);let rpc=0;
+  globalThis.fetch=async(url,init={})=>{
+   const u=new URL(url),table=u.pathname.split('/').pop(),json=d=>new Response(JSON.stringify(d),{status:200});
+   if(table==='users')return json([{id_user:901,nama:'Uji',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]);
+   if(table==='laporan')return json([{id_laporan:55,id_user:2,status:'siap_diambil',jenis_laporan:'Ditemukan'}]);
+   if(table==='klaim')return json([{id_klaim:10,id_user:901}]);
+   if(table==='findcampus_complete_pickup_qr'){rpc++;assert.equal(init.method,'POST');const body=JSON.parse(init.body);assert.equal(body.p_report_id,55);assert.equal(body.p_actor_id,901);assert.match(body.p_token_hash,/^[0-9a-f]{64}$/);return json({success:true,selesai:true,id_laporan:55,status:'dikembalikan'});}
+   throw Error('Unexpected '+table);
+  };
+  const response=await worker.fetch(new Request('https://worker.test/api/pengambilan/55/scan',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({code:'FC1:55:0123456789abcdef0123456789abcdef'})}),workerEnv);
+  assert.equal(response.status,200);assert.equal((await response.json()).data.status,'dikembalikan');assert.equal(rpc,1);
+ }finally{globalThis.fetch=originalFetch;}
+});
