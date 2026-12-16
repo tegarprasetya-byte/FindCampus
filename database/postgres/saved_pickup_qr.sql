@@ -1,0 +1,13 @@
+begin;
+create table if not exists public.barang_tersimpan (id_user integer not null references public.users(id_user) on delete cascade,id_laporan integer not null references public.laporan(id_laporan) on delete cascade,created_at timestamptz not null default now(),primary key(id_user,id_laporan));
+create table if not exists public.jadwal_pengambilan (id_laporan integer primary key references public.laporan(id_laporan) on delete cascade,id_klaim integer not null references public.klaim(id_klaim) on delete cascade,diusulkan_oleh integer not null references public.users(id_user),waktu timestamptz not null,tempat varchar(255) not null check(length(trim(tempat))>0),status text not null check(status in ('menunggu','disetujui','ditolak')),revisi integer not null default 1 check(revisi>0),updated_at timestamptz not null default now());
+create table if not exists public.serah_terima_qr (id_laporan integer primary key references public.laporan(id_laporan) on delete cascade,id_klaim integer not null references public.klaim(id_klaim) on delete cascade,token_hash text not null check(length(token_hash)=64),expires_at timestamptz not null,used_at timestamptz);
+alter table public.barang_tersimpan enable row level security;
+alter table public.jadwal_pengambilan enable row level security;
+alter table public.serah_terima_qr enable row level security;
+revoke all on public.barang_tersimpan,public.jadwal_pengambilan,public.serah_terima_qr from public,anon,authenticated;
+grant select,insert,update,delete on public.barang_tersimpan,public.jadwal_pengambilan,public.serah_terima_qr to service_role;
+create index if not exists barang_tersimpan_laporan_idx on public.barang_tersimpan(id_laporan);
+create index if not exists jadwal_pengambilan_klaim_idx on public.jadwal_pengambilan(id_klaim);
+create index if not exists serah_terima_qr_klaim_idx on public.serah_terima_qr(id_klaim);
+commit;

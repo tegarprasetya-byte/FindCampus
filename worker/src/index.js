@@ -221,9 +221,12 @@ async function reportDetail(env,id,user){
  const data=await rows(env,'laporan?select=*&id_laporan=eq.'+id+'&limit=1');
  const row=data[0];if(!row)return null;
  const isOwner=Number(row.id_user)===Number(user?.id_user),isAdmin=user?.tipe==='admin';
- if(!['dipublikasikan','proses_klaim'].includes(row.status)&&!isOwner&&!isAdmin)return null;
+ const handoff=['siap_diambil','dikembalikan'].includes(row.status)&&row.jenis_laporan==='Ditemukan';
+ const accepted=handoff&&user?(await rows(env,'klaim?select=id_klaim,id_user&id_laporan=eq.'+id+'&status_klaim=eq.diterima&limit=1'))[0]:null;
+ const isClaimant=accepted&&Number(accepted.id_user)===Number(user?.id_user);
+ if(!['dipublikasikan','proses_klaim'].includes(row.status)&&!isOwner&&!isAdmin&&!isClaimant)return null;
  const item=await enrichReport(env,row);item.is_owner=isOwner;item.klaim_saya=null;item.jumlah_klaim=await countRows(env,'klaim?select=id_klaim&id_laporan=eq.'+id);
- item.konfirmasi_penemu=Boolean(row.konfirmasi_penemu);item.konfirmasi_pemilik=Boolean(row.konfirmasi_pemilik);item.peran_serah_terima=null;
+ item.konfirmasi_penemu=Boolean(row.konfirmasi_penemu);item.konfirmasi_pemilik=Boolean(row.konfirmasi_pemilik);item.peran_serah_terima=accepted?(isOwner?'penemu':isClaimant?'pemilik':null):null;
  if(!isOwner&&!isAdmin)delete item.alasan_tolak;
  return item;
 }
@@ -274,6 +277,29 @@ function queueMatches(env,id,ctx){
  const task=notifyMatches(env,id).catch(e=>console.error('Smart Matching failed',String(e.message||e)));
  if(ctx?.waitUntil)ctx.waitUntil(task);
  else return task;
+}
+const writeJSON=body=>({headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(body)});
+const publicStatuses='in.(dipublikasikan,proses_klaim)';
+async function pickupAccess(env,id,uid){
+ const report=(await rows(env,'laporan?select=id_laporan,id_user,nama_barang,status,jenis_laporan,konfirmasi_penemu,konfirmasi_pemilik&id_laporan=eq.'+id+'&limit=1'))[0];
+ if(!report||report.status!=='siap_diambil'||report.jenis_laporan!=='Ditemukan')return null;
+ const claim=(await rows(env,'klaim?select=id_klaim,id_user&id_laporan=eq.'+id+'&status_klaim=eq.diterima&limit=1'))[0];
+ if(!claim||![Number(report.id_user),Number(claim.id_user)].includes(uid))return null;
+ return {report,claim,role:Number(report.id_user)===uid?'penemu':'pemilik',other:Number(report.id_user)===uid?claim.id_user:report.id_user};
+}
+async function pickupData(env,id,access){
+ const [s,q]=await Promise.all([rows(env,'jadwal_pengambilan?select=id_laporan,id_klaim,diusulkan_oleh,waktu,tempat,status,revisi&id_laporan=eq.'+id+'&id_klaim=eq.'+access.claim.id_klaim),rows(env,'serah_terima_qr?select=expires_at,used_at&id_laporan=eq.'+id+'&id_klaim=eq.'+access.claim.id_klaim)]);
+ return {id_laporan:id,nama_barang:access.report.nama_barang,role:access.role,jadwal:s[0]||null,qr:q[0]||null,konfirmasi_penemu:access.report.konfirmasi_penemu,konfirmasi_pemilik:access.report.konfirmasi_pemilik};
+}
+const digestToken=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
+export function visualLabelScore(a,b){
+ const labels=new Map(b.map(x=>[String(x.label),Number(x.score)||0]));
+ return a.reduce((n,x)=>n+Math.min(Number(x.score)||0,labels.get(String(x.label))||0),0);
+}
+async function classifyImage(env,bytes){
+ const result=await env.AI.run('@cf/microsoft/resnet-50',{image:Array.from(bytes)});
+ if(!Array.isArray(result))throw Error('AI_RESPONSE_INVALID');
+ return result.slice(0,10);
 }
 export default {async fetch(request,env,ctx){
  const url=new URL(request.url),origin=request.headers.get('Origin'),corsHeaders=cors(origin,env);
@@ -409,6 +435,107 @@ export default {async fetch(request,env,ctx){
    if(user)item.klaim_saya=(await rows(env,'klaim?select=status_klaim&id_laporan=eq.'+detailMatch[1]+'&id_user=eq.'+user.id_user+'&order=id_klaim.desc&limit=1'))[0]?.status_klaim||null;
    return send({success:true,data:item});
   }
+
+  if(path==='/api/tersimpan'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const saved=await rows(env,'barang_tersimpan?select=id_laporan&id_user=eq.'+actor.id_user+'&order=created_at.desc&limit=100');
+   const ids=saved.map(x=>Number(x.id_laporan));
+   const visible=ids.length?await rows(env,'laporan?select=*&status='+publicStatuses+'&id_laporan=in.('+ids.join(',')+')'):[];
+   const data=await Promise.all(visible.slice(0,12).map(r=>enrichReport(env,r)));
+   // The list returns all visible IDs, not just the first page of enriched cards.
+   return send({success:true,data,ids,visible_ids:visible.map(r=>Number(r.id_laporan))});
+  }
+  const saveMatch=path.match(/^\/api\/tersimpan\/(\d+)$/);
+  if(saveMatch&&['PUT','DELETE'].includes(method)){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(saveMatch[1]),uid=Number(actor.id_user);
+   if(method==='DELETE'){await db(env,'barang_tersimpan?id_user=eq.'+uid+'&id_laporan=eq.'+id,{method:'DELETE'});return send({success:true});}
+   const report=(await rows(env,'laporan?select=id_laporan&id_laporan=eq.'+id+'&status='+publicStatuses+'&limit=1'))[0];
+   if(!report)return send({success:false,message:'Laporan tidak tersedia.'},404);
+   if(await countRows(env,'barang_tersimpan?select=id_laporan&id_user=eq.'+uid)>=100)return send({success:false,message:'Maksimal 100 barang tersimpan.'},400);
+   await db(env,'barang_tersimpan?on_conflict=id_user,id_laporan',{method:'POST',headers:{'content-type':'application/json',prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({id_user:uid,id_laporan:id})});
+   return send({success:true});
+  }
+  if(path==='/api/pengambilan'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const uid=Number(actor.id_user);
+   const [mine,claims]=await Promise.all([rows(env,'laporan?select=id_laporan&id_user=eq.'+uid+'&status=eq.siap_diambil&limit=50'),rows(env,'klaim?select=id_laporan&id_user=eq.'+uid+'&status_klaim=eq.diterima&limit=50')]);
+   const ids=[...new Set([...mine,...claims].map(x=>Number(x.id_laporan)))].slice(0,10);
+   const data=(await Promise.all(ids.map(async id=>{const a=await pickupAccess(env,id,uid);return a?pickupData(env,id,a):null;}))).filter(Boolean);
+   return send({success:true,data});
+  }
+  const pickup=path.match(/^\/api\/pengambilan\/(\d+)(?:\/(jadwal|qr|scan))?$/);
+  if(pickup){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const id=Number(pickup[1]),uid=Number(actor.id_user),action=pickup[2],a=await pickupAccess(env,id,uid);
+   if(!a)return send({success:false,message:'Hanya penemu dan pemilik dengan klaim diterima yang dapat mengakses pengambilan.'},403);
+   if(!action&&method==='GET')return send({success:true,data:await pickupData(env,id,a)});
+   const key='id_laporan=eq.'+id+'&id_klaim=eq.'+a.claim.id_klaim;
+   if(action==='jadwal'&&method==='PUT'){
+    const body=await request.json().catch(()=>({})),current=(await rows(env,'jadwal_pengambilan?select=*&'+key))[0];
+    let changed;
+    if(body.aksi==='usul'){
+     const waktu=new Date(body.waktu),tempat=String(body.tempat||'').trim();
+     if(!Number.isFinite(waktu.getTime())||waktu.getTime()<=Date.now()||waktu.getTime()>Date.now()+90*86400000||!tempat||tempat.length>255)return send({success:false,message:'Pilih waktu mendatang (maksimal 90 hari) dan tempat yang valid.'},400);
+     const patch={diusulkan_oleh:uid,waktu:waktu.toISOString(),tempat,status:'menunggu',updated_at:new Date().toISOString()};
+     if(current){
+      if(Number(body.revisi)!==current.revisi)return send({success:false,message:'Jadwal telah berubah. Muat ulang.'},409);
+      changed=await rows(env,'jadwal_pengambilan?'+key+'&revisi=eq.'+current.revisi,{method:'PATCH',...writeJSON({...patch,revisi:current.revisi+1})});
+     }else{
+      changed=await rows(env,'jadwal_pengambilan',{method:'POST',...writeJSON({...patch,id_laporan:id,id_klaim:a.claim.id_klaim})});
+     }
+    }else if(['setujui','tolak'].includes(body.aksi)){
+     if(!current||current.status!=='menunggu'||Number(current.diusulkan_oleh)===uid||Number(body.revisi)!==current.revisi)return send({success:false,message:'Hanya pihak penerima usulan dapat merespons jadwal terbaru.'},409);
+     if(body.aksi==='setujui'&&new Date(current.waktu).getTime()<=Date.now())return send({success:false,message:'Waktu sudah lewat. Ajukan jadwal baru.'},400);
+     changed=await rows(env,'jadwal_pengambilan?'+key+'&revisi=eq.'+current.revisi+'&status=eq.menunggu',{method:'PATCH',...writeJSON({status:body.aksi==='setujui'?'disetujui':'ditolak',revisi:current.revisi+1,updated_at:new Date().toISOString()})});
+    }else return send({success:false,message:'Aksi jadwal tidak valid.'},400);
+    if(!changed?.length)return send({success:false,message:'Jadwal telah berubah. Muat ulang.'},409);
+    await insertNotifications(env,[{id_user:a.other,id_laporan:id,judul:'Jadwal pengambilan',pesan:'Jadwal '+a.report.nama_barang+' telah '+(body.aksi==='usul'?'diusulkan':body.aksi==='setujui'?'disetujui':'ditolak')+'. Buka menu Pengambilan.'}]).catch(()=>{});
+    return send({success:true,data:changed[0]});
+   }
+   if(action==='qr'&&method==='POST'){
+    if(a.role!=='penemu')return send({success:false,message:'Hanya penemu yang dapat membuat QR.'},403);
+    const old=(await rows(env,'serah_terima_qr?select=used_at&'+key))[0];
+    if(old?.used_at)return send({success:false,message:'QR sudah diverifikasi.'},409);
+    const token=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+    const expires_at=new Date(Date.now()+10*60000).toISOString(),hash=await digestToken(token);
+    if(old){const changed=await rows(env,'serah_terima_qr?'+key+'&used_at=is.null',{method:'PATCH',...writeJSON({token_hash:hash,expires_at})});if(!changed.length)return send({success:false,message:'QR sudah digunakan.'},409);}
+    else await db(env,'serah_terima_qr',{method:'POST',...writeJSON({id_laporan:id,id_klaim:a.claim.id_klaim,token_hash:hash,expires_at})});
+    return send({success:true,data:{code:'FC1:'+id+':'+token,expires_at}});
+   }
+   if(action==='scan'&&method==='POST'){
+    if(a.role!=='pemilik')return send({success:false,message:'Hanya pemilik terverifikasi yang dapat memindai QR.'},403);
+    if(rateLimit(request,'qr-scan:'+uid,10,60000))return send({success:false,message:'Terlalu banyak percobaan.'},429);
+    const body=await request.json().catch(()=>({})),m=String(body.code||'').match(/^FC1:(\d+):([a-f0-9]{32})$/);
+    if(!m||Number(m[1])!==id)return send({success:false,message:'Kode QR tidak valid.'},400);
+    const hash=await digestToken(m[2]),now=new Date().toISOString();
+    const changed=await rows(env,'serah_terima_qr?'+key+'&token_hash=eq.'+hash+'&used_at=is.null&expires_at=gt.'+encodeURIComponent(now),{method:'PATCH',...writeJSON({used_at:now})});
+    if(!changed.length)return send({success:false,message:'Kode salah, kedaluwarsa atau sudah dipakai.'},400);
+    await insertNotifications(env,[{id_user:a.other,id_laporan:id,judul:'QR pengambilan terverifikasi',pesan:'Pemilik telah memindai QR. Konfirmasikan serah terima setelah barang benar-benar diserahkan.'}]).catch(()=>{});
+    return send({success:true,message:'QR terverifikasi. Kedua pihak tetap harus mengonfirmasi serah terima.'});
+   }
+   return send({success:false,message:'Aksi pengambilan tidak tersedia.'},405);
+  }
+  if(path==='/api/visual-search'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   if(!env.AI)return send({success:false,message:'Model pencarian visual belum tersedia.'},503);
+   if(rateLimit(request,'visual:'+actor.id_user,2,60000))return send({success:false,message:'Maksimal dua pencarian per menit.'},429);
+   if(Number(request.headers.get('content-length')||0)>1100000)return send({success:false,message:'Foto terlalu besar.'},413);
+   const form=await request.formData(),file=form.get('foto'),cat=Number(form.get('kategori')||0);
+   if(!file||typeof file.arrayBuffer!=='function'||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>1000000)return send({success:false,message:'Pilih foto JPG/PNG/WebP maksimal 1 MB.'},400);
+   const candidates=await rows(env,'laporan?select=*&status='+publicStatuses+'&foto=not.is.null'+(Number.isInteger(cat)&&cat>0?'&id_kategori=eq.'+cat:'')+'&order=id_laporan.desc&limit=6');
+   const labels=await classifyImage(env,new Uint8Array(await file.arrayBuffer()));
+   const results=await Promise.all(candidates.map(async r=>{
+    try{
+     const photo=publicPhoto(splitPhotos(r.foto)[0]);if(!photo)return null;
+     const response=await fetch(photo);if(!response.ok||!/^image\/(jpeg|png|webp)/.test(response.headers.get('content-type')||'')||Number(response.headers.get('content-length')||0)>2000000)return null;
+     const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>2000000)return null;
+     const score=visualLabelScore(labels,await classifyImage(env,bytes));return score>.025?{...await enrichReport(env,r),visual_score:Math.min(100,Math.round(score*100))}:null;
+    }catch{return null;}
+   }));
+   return send({success:true,data:results.filter(Boolean).sort((a,b)=>b.visual_score-a.visual_score),dibandingkan:candidates.length});
+  }
+
   if(path==='/api/dashboard/saya'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
    const uid=Number(user.id_user),own='&id_user=eq.'+uid;
@@ -426,7 +553,8 @@ export default {async fetch(request,env,ctx){
   }
   if(path==='/api/laporan/riwayat-saya'&&method==='GET'){
    const user=await requireUser(request,env);if(!user)return send({success:false,message:'Tidak terautentikasi.'},401);
-   const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+'&order=id_laporan.desc&limit=100');
+   const status=url.searchParams.get('status');const filter=['menunggu_verifikasi','dipublikasikan','proses_klaim','siap_diambil','dikembalikan','ditolak','diarsipkan'].includes(status)?'&status=eq.'+status:'';
+   const data=await rows(env,'laporan?select=*&id_user=eq.'+user.id_user+filter+'&order=id_laporan.desc&limit=100');
    return send({success:true,data:await Promise.all(data.map(row=>enrichReport(env,row)))});
   }
   if(path==='/api/laporan/create'&&method==='POST'){

@@ -19,3 +19,9 @@ workers_dev = true
 
 # Required secrets are configured with: wrangler secret put JWT_SECRET
 # and wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+
+[ai]
+binding = "AI"
+
+[env.staging.ai]
+binding = "AI"
