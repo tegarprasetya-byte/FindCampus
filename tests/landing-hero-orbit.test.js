@@ -23,9 +23,32 @@ test('portrait file and animation assets exist',()=>{
   assert.equal(img.toString('ascii',0,4),'RIFF');
   assert.equal(img.toString('ascii',8,12),'WEBP');
   assert.equal(img.readUInt32LE(4)+8,img.length);
-  assert.match(read('css/hero-orbit.css'),/@keyframes fcFrontArc/);
-  assert.match(read('css/hero-orbit.css'),/80%,100%[^}]*opacity: 0/);
+  assert.match(read('css/hero-orbit.css'),/@keyframes fcHeadlineRise/);
+  assert.doesNotMatch(read('css/hero-orbit.css'),/backdrop-filter\s*:/);
+  assert.match(read('index.html'),/fc-headline-line strong/);
   assert.match(read('css/hero-orbit.css'),/prefers-reduced-motion: reduce/);
   new vm.Script(read('js/hero-orbit.js'));
   new vm.Script(read('js/landing.js'));
+});
+
+test('orbit stays on front arc, fades continuously and hides reset',()=>{
+  const {orbitFrame}=require('../frontend/js/hero-orbit.js');
+  const center=orbitFrame(.39,300,76);
+  assert.ok(Math.abs(center.x)<.01);
+  assert.equal(center.y,-76);
+  assert.equal(center.opacity,1);
+  assert.equal(orbitFrame(.9,300,76).visible,false);
+  assert.equal(orbitFrame(0,300,76).visible,false);
+  assert.equal(orbitFrame(.78,300,76).opacity,0);
+  let prior=null;
+  for(let i=0;i<10000;i++){
+    const f=orbitFrame(i/10000,300,76);
+    assert.ok(f.opacity>=0&&f.opacity<=1);
+    assert.ok(Math.abs(f.x)<=300.001);
+    if(prior&&prior.visible&&f.visible){
+      assert.ok(Math.abs(f.x-prior.x)<1);
+      assert.ok(Math.abs(f.opacity-prior.opacity)<.01);
+    }
+    prior=f;
+  }
 });
