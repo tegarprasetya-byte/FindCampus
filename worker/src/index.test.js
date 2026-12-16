@@ -825,3 +825,23 @@ test('personal dashboard requires authentication',async()=>{const r=await worker
 
 test('new protected routes reject unauthenticated requests',async()=>{for(const p of ['/api/tersimpan','/api/pengambilan','/api/pengambilan/1']){const r=await worker.fetch(new Request('https://worker.test'+p),env);assert.equal(r.status,401);}const r=await worker.fetch(new Request('https://worker.test/api/visual-search',{method:'POST'}),env);assert.equal(r.status,401);});
 test('visual score compares overlapping neural classification labels',async()=>{const {visualLabelScore}=await import('./index.js');assert.equal(visualLabelScore([{label:'wallet',score:.8}],[{label:'wallet',score:.6}]),.6);assert.equal(visualLabelScore([{label:'wallet',score:.8}],[{label:'shoe',score:.6}]),0);});
+
+test('saved IDs are restricted to authenticated user and QR generation rejects nonparticipants',async()=>{
+ const originalFetch=globalThis.fetch,workerEnv={...env,JWT_SECRET:'test-jwt-secret-at-least-32-characters-long'};
+ try{
+  const token=await adminBearerToken(workerEnv,originalFetch);
+  globalThis.fetch=async(url,init={})=>{
+   const u=new URL(url),table=u.pathname.split('/').pop(),json=d=>new Response(JSON.stringify(d),{status:200});
+   if(table==='users')return json([{id_user:901,nama:'Uji',role:'mahasiswa',status_akun:'aktif',status_verifikasi:'terverifikasi'}]);
+   if(table==='barang_tersimpan'){assert.equal(u.searchParams.get('id_user'),'eq.901');return json([{id_laporan:55}]);}
+   if(table==='laporan')return json([{id_laporan:55,id_user:1,status:'siap_diambil',jenis_laporan:'Ditemukan'}]);
+   if(table==='klaim')return json([{id_klaim:10,id_user:2}]);
+   throw Error('Unexpected '+table);
+  };
+  const headers={Authorization:'Bearer '+token};
+  const saved=await worker.fetch(new Request('https://worker.test/api/tersimpan?ids=1',{headers}),workerEnv);
+  assert.equal(saved.status,200);assert.deepEqual((await saved.json()).ids,[55]);
+  const qr=await worker.fetch(new Request('https://worker.test/api/pengambilan/55/qr',{headers,method:'POST'}),workerEnv);
+  assert.equal(qr.status,403);
+ }finally{globalThis.fetch=originalFetch;}
+});

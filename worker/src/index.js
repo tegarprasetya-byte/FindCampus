@@ -440,10 +440,12 @@ export default {async fetch(request,env,ctx){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const saved=await rows(env,'barang_tersimpan?select=id_laporan&id_user=eq.'+actor.id_user+'&order=created_at.desc&limit=100');
    const ids=saved.map(x=>Number(x.id_laporan));
+   if(url.searchParams.get('ids')==='1')return send({success:true,ids});
    const visible=ids.length?await rows(env,'laporan?select=*&status='+publicStatuses+'&id_laporan=in.('+ids.join(',')+')'):[];
-   const data=await Promise.all(visible.slice(0,12).map(r=>enrichReport(env,r)));
-   // The list returns all visible IDs, not just the first page of enriched cards.
-   return send({success:true,data,ids,visible_ids:visible.map(r=>Number(r.id_laporan))});
+   visible.sort((a,b)=>ids.indexOf(Number(a.id_laporan))-ids.indexOf(Number(b.id_laporan)));
+   const pages=Math.max(1,Math.ceil(visible.length/12)),page=Math.min(pages,Math.max(1,Math.trunc(Number(url.searchParams.get('page'))||1)));
+   const data=await Promise.all(visible.slice((page-1)*12,page*12).map(r=>enrichReport(env,r)));
+   return send({success:true,data,ids,visible_ids:visible.map(r=>Number(r.id_laporan)),page,pages});
   }
   const saveMatch=path.match(/^\/api\/tersimpan\/(\d+)$/);
   if(saveMatch&&['PUT','DELETE'].includes(method)){

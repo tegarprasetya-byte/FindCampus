@@ -56,6 +56,7 @@ async function loadDetail() {
     setupGallery(d.fotos.map((f) => f.nama_file));
     renderTimeline(d, isHilang);
 
+    document.getElementById('btnSerahTerima')?.remove();
     configureActions(d, isHilang);
     const extra=document.getElementById('detailExtras');
     extra.innerHTML=(['dipublikasikan','proses_klaim'].includes(d.status)?saveButton(d.id_laporan):'')+(d.peran_serah_terima&&d.status==='siap_diambil'?'<a class="btn-outline" href="tools.html?tab=pickup&id='+Number(d.id_laporan)+'">Jadwal & Scan QR</a>':'');

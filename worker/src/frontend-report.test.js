@@ -20,6 +20,7 @@ test('edit form renders only for active own lost reports and reads Worker time c
   };
   const report={id_laporan:55,is_owner:true,jenis:'hilang',status:'dipublikasikan',nama_barang:'Dompet',id_kategori:1,id_lokasi:2,detail_lokasi:'Lantai 1',deskripsi:'Awal',waktu:'2020-01-01T01:00:00.000Z'};
   const context=vm.createContext({console,document:{getElementById:get,addEventListener(){},querySelector(){return null;},querySelectorAll(){return [];}},window:{addEventListener(){}},escapeHtml:x=>String(x??''),formatTanggal:x=>String(x??''),statusBadge:x=>x,toast:(...args)=>messages.push(args),setLoading(){},apiFetch:async(path,opts)=>{calls.push({path,opts});return path.includes('/detail/')?{data:report}:{message:'Sukses',data:[]};}});
+  vm.runInContext(read('js/saved.js'),context);
   vm.runInContext(read('js/beranda.js'),context);
   vm.runInContext('cardFoto = () => ""; switchTab = () => {};',context);
   for(const [kind,status,own,allowed] of [['hilang','dipublikasikan',true,true],['hilang','dipublikasikan',false,false],['temuan','dipublikasikan',true,false],['hilang','dikembalikan',true,false],['hilang','diarsipkan',true,false]]){
