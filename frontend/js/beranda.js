@@ -214,6 +214,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   closeFilterPanel();
   if (document.getElementById('modalLaporan').classList.contains('active')) closeModalLaporan();
+  if (document.getElementById('modalEditLaporan').classList.contains('active')) closeEditLaporan();
 });
 window.addEventListener('resize', closeFilterPanel);
 window.addEventListener('scroll', () => { if (filterAnchor) openFilterPanel(filterAnchor); }, { passive: true });
@@ -324,6 +325,7 @@ function cardHtml(item, { riwayat = false } = {}) {
   const status = riwayat ? item.status : (item.status === 'proses_klaim' ? item.status : '');
   const aksi = [];
   if (riwayat && hilang && item.status === 'dipublikasikan') {
+    aksi.push(`<button class="btn-outline btn-sm" onclick="openEditLaporan(${item.id_laporan})">Edit Laporan</button>`);
     aksi.push(`<button class="btn-yellow btn-sm" onclick="tandaiDitemukan(${item.id_laporan})">Sudah Ditemukan</button>`);
   }
   if (riwayat && ['menunggu_verifikasi', 'ditolak'].includes(item.status)) {
@@ -486,4 +488,67 @@ document.getElementById('formBuatLaporan').addEventListener('submit', async (e) 
   } finally {
     setLoading(btn, false);
   }
+});
+
+let editLaporanId = null;
+let editLaporanLoading = false;
+let editLaporanSaving = false;
+
+function editLocalWib(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : new Date(date.getTime() + 7 * 60 * 60000).toISOString().slice(0, 19);
+}
+async function openEditLaporan(id) {
+  if (editLaporanLoading || editLaporanSaving) return;
+  editLaporanLoading = true;
+  try {
+    const { data: item } = await apiFetch(`/laporan/detail/${id}`);
+    if (!item.is_owner || item.jenis !== 'hilang' || item.status !== 'dipublikasikan') {
+      throw new Error('Hanya pemilik laporan barang hilang yang masih aktif dapat mengedit laporan ini.');
+    }
+    const el = key => document.getElementById(key);
+    el('editKategori').innerHTML = el('lapKategori').innerHTML;
+    el('editLokasi').innerHTML = el('lapLokasi').innerHTML;
+    el('editNama').value = item.nama_barang;
+    el('editKategori').value = item.id_kategori;
+    el('editLokasi').value = item.id_lokasi;
+    el('editDetailLokasi').value = item.detail_lokasi || '';
+    el('editDeskripsi').value = item.deskripsi;
+    el('editWaktu').max = editLocalWib(new Date());
+    el('editWaktu').value = editLocalWib(item.waktu_kejadian ?? item.waktu);
+    editLaporanId = id;
+    el('modalEditLaporan').classList.add('active');
+    el('editNama').focus();
+  } catch (err) { toast(err.message, 'error'); }
+  finally { editLaporanLoading = false; }
+}
+function closeEditLaporan() {
+  if (editLaporanSaving) return;
+  document.getElementById('modalEditLaporan').classList.remove('active');
+  editLaporanId = null;
+}
+document.getElementById('formEditLaporan').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (editLaporanId === null || editLaporanSaving) return;
+  const el = key => document.getElementById(key);
+  const btn = el('btnSimpanEdit');
+  const body = {
+    nama_barang: el('editNama').value.trim(),
+    id_kategori: el('editKategori').value,
+    id_lokasi: el('editLokasi').value,
+    detail_lokasi: el('editDetailLokasi').value.trim(),
+    waktu_kejadian: el('editWaktu').value + '+07:00',
+    deskripsi: el('editDeskripsi').value.trim()
+  };
+  editLaporanSaving = true;
+  setLoading(btn, true);
+  try {
+    const res = await apiFetch(`/laporan/update/${editLaporanId}`, { method: 'PUT', body: JSON.stringify(body) });
+    toast(res.message, 'success');
+    editLaporanSaving = false;
+    closeEditLaporan();
+    switchTab('riwayat');
+  } catch (err) { toast(err.message, 'error'); }
+  finally { editLaporanSaving = false; setLoading(btn, false); }
 });

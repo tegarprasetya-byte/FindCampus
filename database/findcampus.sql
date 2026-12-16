@@ -206,3 +206,8 @@ INSERT INTO `lokasi` (`nama_lokasi`) VALUES
 -- Akun admin: admin@unila.ac.id / AdminFindCampus2026!
 INSERT INTO `user` (`nama`, `email`, `password`, `role`, `email_terverifikasi`, `status_verifikasi`, `status_akun`) VALUES
 ('Administrator FindCampus', 'admin@unila.ac.id', '$2b$10$N49uJtXGvjZg6E/ty01hOezCnyVuUc/Abo5eqPVDiRv.0/xHI5Vnu', 'admin', 1, 'terverifikasi', 'aktif');
+
+-- Akun demo fiktif (khusus pengujian, bukan akun produksi).
+INSERT INTO `user` (`nama`, `email`, `password`, `role`, `email_terverifikasi`, `status_verifikasi`, `status_akun`) VALUES
+('Demo Mahasiswa 1', 'demo1@findcampus.example', '$2b$12$BfLLoddKeMS/vtkh48ozO.CR4jgH/JhqBIoQ0sDBgHeTYUmlKOhGS', 'mahasiswa', 1, 'terverifikasi', 'aktif'),
+('Demo Mahasiswa 2', 'demo2@findcampus.example', '$2b$12$Jo1uv5cjc8rGC0PJFydECO360aPwUBsYYWhZp/0xkHIZwFlty8MYq', 'mahasiswa', 1, 'terverifikasi', 'aktif');

@@ -1,4 +1,4 @@
-# FindIT Campus - Lost & Found Universitas Lampung
+# FindCampus — Lost & Found Universitas Lampung (MySQL + Ngrok)
 
 Web Lost & Found kampus: lapor barang hilang/temuan, verifikasi Admin, klaim kepemilikan, chat real-time, notifikasi, arsip otomatis 3 bulan.
 
@@ -38,17 +38,29 @@ Pendaftaran memakai kode OTP 6 digit yang dikirim ke email kampus (`@students.un
   ```
 - Bila `SMTP_USER`/`SMTP_PASS` dikosongkan, kode OTP **dicetak di terminal server** (mode pengembangan) sehingga bisa dites tanpa email.
 
+## Akun dummy mahasiswa
+
+| Akun | Email | Password |
+| --- | --- | --- |
+| Demo Mahasiswa 1 | demo1@findcampus.example | FC-Demo1!26 |
+| Demo Mahasiswa 2 | demo2@findcampus.example | FC-Demo2!26 |
+
+Akun fiktif ini otomatis tersedia pada database baru setelah `npm run setup` atau impor SQL pada database baru. Untuk database lama, jalankan `npm run demo:accounts` (tidak menimpa akun yang sudah ada). Keduanya aktif dan terverifikasi; gunakan menu Masuk biasa. Tidak dapat menerima email/OTP. Jangan gunakan data asli saat demo publik; nonaktifkan akun demo sesudah pengujian.
+
 ## Akun admin bawaan
-`admin@unila.ac.id` / `AdminFindCampus2026!`  (masuk lewat form MASUK, tab mana pun)
+Email admin: `admin@unila.ac.id`. Untuk ngrok, wajib jalankan `npm run admin:password` jika masih menggunakan password bawaan. Simpan hasilnya secara pribadi.
 
 ## Alur login
 - **MASUK** (halaman utama): cukup Email + Password.
 - **Daftar Akun** (popup): pilih peran, isi Nama Lengkap, Email kampus, Password (min. 6 karakter), unggah foto kartu identitas, lalu masukkan **kode OTP** yang dikirim ke email. Setelah mendaftar akun **belum bisa dipakai masuk** sampai Admin memverifikasi kartu identitas di menu *Kelola Pengguna* (Verifikasi kartu). Akun yang ditolak juga tidak bisa masuk.
-- **Masuk sebagai Admin** (popup): khusus akun Admin. Akun bawaan: `admin@unila.ac.id` / `AdminFindCampus2026!`.
+- **Masuk sebagai Admin** (popup): khusus akun Admin. Gunakan `admin@unila.ac.id` dengan password admin yang sudah dibuat secara lokal.
 - Kartu identitas & bukti klaim disimpan di folder `private/` (tidak bisa diakses publik, hanya lewat Admin).
 
 ## Alur sistem
-Pengguna buat laporan -> Admin setujui/tolak -> tampil di Beranda -> (barang temuan) pengguna lain ajukan klaim + bukti -> Admin terima/tolak -> status *dikembalikan*. Notifikasi (ikon lonceng) dikirim di tiap langkah. Chat real-time dengan pelapor dari halaman detail.
+Laporan hilang langsung tampil di Beranda; laporan temuan menunggu verifikasi Admin. Pemilik laporan hilang aktif dapat membuka Laporan Saya → Edit Laporan, mengubah nama, kategori, lokasi, detail lokasi, waktu WIB dan deskripsi. Foto dan status publikasi tetap. Laporan temuan yang sudah tayang, laporan selesai/diarsipkan dan milik orang lain tidak dapat diedit. Pemilik laporan hilang dapat memilih Sudah Ditemukan. Untuk barang temuan: pengguna lain mengajukan klaim + bukti → Admin memeriksa → konfirmasi serah terima kedua pihak → status *dikembalikan*. Notifikasi (ikon lonceng) dikirim di tiap langkah. Chat real-time dengan pelapor dari halaman detail.
 
 ## Gambar hero (opsional)
 Hero beranda memakai ilustrasi kampus bawaan. Untuk memakai foto sendiri (misalnya foto kampus Unila), simpan file dengan nama `hero.jpg` (atau `hero.png` / `hero.webp`) di folder `frontend/img/`. Foto otomatis menggantikan ilustrasi dan memudar halus ke sisi kiri.
+
+## Pengujian
+Jalankan `npm test` untuk pengujian logika edit laporan dan integrasi frontend secara simulasi. Uji juga login, unggah foto, pencarian, klaim, chat dan serah terima melalui Laragon + ngrok pada mesin lokal. Branch ini menggunakan MySQL, bukan Supabase, dan tidak membutuhkan Cloudflare.

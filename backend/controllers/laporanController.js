@@ -149,7 +149,7 @@ exports.getLaporanDetail = async (req, res) => {
   try {
     const [rows] = await db.query(
       `SELECT l.id_laporan, l.id_user, l.nama_barang, l.jenis_laporan AS jenis, l.deskripsi, l.foto, l.detail_lokasi,
-              l.waktu AS waktu_kejadian, l.status, l.alasan_tolak, l.id_kategori, l.tanggal_laporan, l.tanggal_publikasi,
+              l.waktu AS waktu_kejadian, l.status, l.alasan_tolak, l.id_kategori, l.id_lokasi, l.tanggal_laporan, l.tanggal_publikasi,
               l.konfirmasi_penemu, l.konfirmasi_pemilik,
               k.nama_kategori, loc.nama_lokasi, u.nama AS nama_pelapor, u.role AS peran_pelapor
        FROM laporan l
@@ -256,39 +256,71 @@ exports.getSaranMirip = async (req, res) => {
   }
 };
 
-// 6. UBAH LAPORAN (hanya pemilik, selama belum dipublikasikan)
+// 6. UBAH LAPORAN (pemilik: pending/ditolak atau barang hilang aktif)
 exports.updateLaporan = async (req, res) => {
   const { id } = req.params;
-  const { nama_barang, id_kategori, id_lokasi, detail_lokasi, waktu_kejadian, deskripsi } = req.body;
-
+  const body = req.body || {};
   try {
-    const [rows] = await db.query('SELECT id_user, status FROM laporan WHERE id_laporan = ?', [id]);
-    if (rows.length === 0) return res.status(404).json({ success: false, message: 'Laporan tidak ditemukan.' });
-    if (rows[0].id_user !== req.user.id_user) return res.status(403).json({ success: false, message: 'Anda bukan pemilik laporan ini.' });
-    if (!['menunggu_verifikasi', 'ditolak'].includes(rows[0].status)) {
-      return res.status(400).json({ success: false, message: 'Laporan yang sudah dipublikasikan tidak dapat diubah.' });
+    const [rows] = await db.query(
+      'SELECT id_user, status, jenis_laporan FROM laporan WHERE id_laporan = ?', [id]
+    );
+    const report = rows[0];
+    if (!report) return res.status(404).json({ success: false, message: 'Laporan tidak ditemukan.' });
+    if (report.id_user !== req.user.id_user) return res.status(403).json({ success: false, message: 'Anda bukan pemilik laporan ini.' });
+    const activeLost = report.status === 'dipublikasikan' && report.jenis_laporan === 'Hilang';
+    if (!activeLost && !['menunggu_verifikasi', 'ditolak'].includes(report.status)) {
+      return res.status(400).json({ success: false, message: 'Laporan ini tidak dapat diubah.' });
     }
 
     const sets = [];
     const params = [];
-    const add = (col, val) => { if (val !== undefined && val !== '') { sets.push(`${col} = ?`); params.push(val); } };
-    add('nama_barang', nama_barang && nama_barang.trim());
-    add('id_kategori', id_kategori);
-    add('id_lokasi', id_lokasi);
-    add('detail_lokasi', detail_lokasi && detail_lokasi.trim());
-    add('deskripsi', deskripsi && deskripsi.trim());
-    if (waktu_kejadian) {
-      const waktu = toMysqlDateTime(waktu_kejadian);
-      if (!waktu) return res.status(400).json({ success: false, message: 'Format waktu kejadian tidak valid.' });
+    const add = (col, value) => { sets.push(col + ' = ?'); params.push(value); };
+    // Semua field utama wajib diisi untuk edit laporan aktif; laporan pending/ditolak
+    // tetap mendukung pembaruan sebagian seperti sebelumnya.
+    for (const [field, max, required] of [
+      ['nama_barang', 150, true], ['detail_lokasi', 255, false], ['deskripsi', 5000, true]
+    ]) {
+      if (body[field] === undefined && !(activeLost && required)) continue;
+      if (typeof body[field] !== 'string' || body[field].trim().length > max || (required && !body[field].trim())) {
+        return res.status(400).json({ success: false, message: 'Isi ' + field + ' dengan benar.' });
+      }
+      add(field, body[field].trim() || null);
+    }
+    for (const field of ['id_kategori', 'id_lokasi']) {
+      if (body[field] === undefined && !activeLost) continue;
+      const value = Number(body[field]);
+      if (!Number.isSafeInteger(value) || value < 1) {
+        return res.status(400).json({ success: false, message: 'Kategori atau lokasi tidak valid.' });
+      }
+      add(field, value);
+    }
+    if (body.waktu_kejadian !== undefined || activeLost) {
+      const raw = body.waktu_kejadian;
+      const validFormat = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\+07:00)?$/.test(raw);
+      const local = validFormat ? raw.replace(/\+07:00$/, '') : '';
+      const date = new Date(local + '+07:00');
+      const normalized = Number.isNaN(date.getTime()) ? '' :
+        new Date(date.getTime() + 7 * 60 * 60000).toISOString().slice(0, local.length);
+      const waktu = normalized === local && date.getTime() <= Date.now() ? toMysqlDateTime(local) : null;
+      if (!waktu) return res.status(400).json({ success: false, message: 'Format waktu kejadian tidak valid atau melebihi waktu sekarang.' });
       add('waktu', waktu);
     }
-    if (sets.length === 0) return res.status(400).json({ success: false, message: 'Tidak ada data yang diubah.' });
+    if (!sets.length) return res.status(400).json({ success: false, message: 'Tidak ada data yang diubah.' });
 
-    // Laporan yang pernah ditolak diajukan ulang ke antrean verifikasi
-    sets.push("status = 'menunggu_verifikasi'", 'alasan_tolak = NULL');
-    await db.query(`UPDATE laporan SET ${sets.join(', ')} WHERE id_laporan = ?`, [...params, id]);
+    // Edit aktif mempertahankan status, foto, tanggal publikasi dan catatan verifikasi.
+    // Edit laporan pending/ditolak mengajukan ulang seperti perilaku sebelumnya.
+    if (!activeLost) sets.push("status = 'menunggu_verifikasi'", 'alasan_tolak = NULL');
+    const [result] = await db.query(
+      'UPDATE laporan SET ' + sets.join(', ') +
+      ' WHERE id_laporan = ? AND id_user = ? AND status = ? AND jenis_laporan = ?',
+      [...params, id, req.user.id_user, report.status, report.jenis_laporan]
+    );
+    if (!result.affectedRows) return res.status(409).json({ success: false, message: 'Status laporan berubah. Muat ulang dan coba lagi.' });
     return res.status(200).json({ success: true, message: 'Laporan berhasil diperbarui.' });
   } catch (error) {
+    if (error.code === 'ER_NO_REFERENCED_ROW_2') {
+      return res.status(400).json({ success: false, message: 'Kategori atau lokasi tidak valid.' });
+    }
     console.error('[Laporan Error] Update:', error);
     return res.status(500).json({ success: false, message: 'Gagal memperbarui laporan.' });
   }
