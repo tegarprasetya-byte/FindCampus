@@ -62,8 +62,8 @@
   function color(name,fallback){return getComputedStyle(stage).getPropertyValue(name).trim()||fallback;}
   function makeTextures(){
     const scale=2;
-    const ink=color('--lp-head','#12383f'),muted=color('--lp-muted','#52676c');
-    const paper=color('--lp-card','#ffffff'),mint=color('--lp-mint2','#eaf4f2'),line=color('--lp-line','#dce8e8');
+    const ink=color('--lp-head','#343E36'),muted=color('--lp-muted','#62695C');
+    const paper=color('--lp-card','#FFFCF6'),mint=color('--lp-mint2','#F1EBDD'),line=color('--lp-line','#D8D0C0');
     textures=cards.map((card,i)=>{
       const variant=card.dataset.variant;
       const [bw,bh]=sizes[variant]||sizes.medium;

@@ -1,23 +1,23 @@
 /* Halaman depan FindCampus.
    Gaya mengikuti gambar referensi (template agency): font geometris Poppins, gambar bentuk kapsul,
    strip pil, kartu geser, baris langkah, section gelap, lingkaran fitur, footer CTA.
-   Palet tetap FindCampus: teal/navy sistem + satu aksen oranye. Tanpa foto: semua visual berupa ilustrasi SVG.
+   Palet Warm Sand: pasir, krem, hijau arang, emas. Tanpa foto: semua visual berupa ilustrasi SVG.
    Slot foto opsional ada di .cap (img/foto-hero-1.jpg dst.); kalau file belum ada, ilustrasi tetap tampil. */
 
 .lp-home {
-  --lp-bg:#F5F9F8; --lp-card:#FFFFFF; --lp-ink:#0F4C5C; --lp-btn:#0F4C5C; --lp-deep:#0B3B47;
-  --lp-mint:#D9ECEE; --lp-mint2:#EAF4F2; --lp-peach:#FCE3CF; --lp-sage:#DCEFE6; --lp-teal2:#C9E4E3;
-  --lp-head:#12383F; --lp-text:#2D4A50; --lp-muted:#5C7377; --lp-line:#D3E1E2; --lp-acc:#197278;
-  --lp-or:#F97316; --lp-or-soft:#F2A365; --lp-pink:#FBCFE8; --lp-soft:rgba(15,76,92,.14);
-  --lp-glow:rgba(160,224,214,.55); --lp-shadow:rgba(11,59,71,.12);
+  --lp-bg:#EAE3D6; --lp-card:#FFFCF6; --lp-ink:#343E36; --lp-btn:#343E36; --lp-deep:#252F28;
+  --lp-mint:#E4DCC4; --lp-mint2:#F1EBDD; --lp-peach:#F0E0C2; --lp-sage:#E0E6D6; --lp-teal2:#D9DFCA;
+  --lp-head:#343E36; --lp-text:#343E36; --lp-muted:#62695C; --lp-line:#D8D0C0; --lp-acc:#596B58;
+  --lp-or:#C9A14C; --lp-or-soft:#D5B77A; --lp-pink:#FBCFE8; --lp-soft:rgba(52,62,54,.14);
+  --lp-glow:rgba(214,190,132,.55); --lp-shadow:rgba(37,47,40,.12);
   --r-md:20px; --r-lg:28px;
   background: var(--lp-bg); color: var(--lp-text);
 }
 :root[data-theme="dark"] .lp-home {
-  --lp-bg:#091518; --lp-card:#112227; --lp-ink:#1E8A90; --lp-btn:#197278; --lp-deep:#06161A;
-  --lp-mint:#15303A; --lp-mint2:#0F2328; --lp-peach:#33271C; --lp-sage:#15302A; --lp-teal2:#17343A;
-  --lp-head:#E6F1F2; --lp-text:#B9CDD0; --lp-muted:#8FA8AC; --lp-line:#203A42; --lp-acc:#5EEAD4;
-  --lp-soft:rgba(255,255,255,.14); --lp-glow:rgba(25,114,120,.35); --lp-shadow:rgba(0,0,0,.4);
+  --lp-bg:#1D241F; --lp-card:#2A342C; --lp-ink:#D7DFBF; --lp-btn:#596B58; --lp-deep:#1A211C;
+  --lp-mint:#3B4939; --lp-mint2:#29352B; --lp-peach:#483A24; --lp-sage:#344436; --lp-teal2:#40503D;
+  --lp-head:#F0EBDD; --lp-text:#D7DACC; --lp-muted:#B6BBAA; --lp-line:#495348; --lp-acc:#E5C778;
+  --lp-soft:rgba(255,255,255,.14); --lp-glow:rgba(89,107,88,.35); --lp-shadow:rgba(0,0,0,.4);
 }
 .lp-home, .lp-home * { font-family: 'Poppins', 'Inter', system-ui, sans-serif; }
 html { scroll-padding-top: 88px; }
@@ -35,7 +35,7 @@ html { scroll-padding-top: 88px; }
 .lp-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
 .lp-btn.sm { min-height: 42px; padding: 0 24px; font-size: 13.5px; }
 .lp-btn.dark { background: var(--lp-btn); color: #fff; }
-.lp-btn.light { background: #fff; color: #0F4C5C; }
+.lp-btn.light { background: #fff; color: #343E36; }
 .lp-btn .ico { width: 18px; height: 18px; }
 .lp-ghost { display: inline-flex; align-items: center; gap: 12px; color: var(--lp-head); font-size: 14.5px; font-weight: 600; text-decoration: none; }
 .lp-circ { width: 46px; height: 46px; border-radius: 50%; background: var(--lp-mint); display: grid; place-items: center; transition: background .2s, color .2s; }
@@ -317,7 +317,7 @@ html { scroll-padding-top: 88px; }
 .lp-pt { display: none; }
 .lp-anim .lp-pt { display: flex; position: fixed; inset: 0; z-index: 9999; align-items: center; justify-content: center; background: var(--lp-deep);
   border-radius: 0 0 50% 50% / 0 0 12vh 12vh; animation: lpPtOut .9s cubic-bezier(.76, 0, .24, 1) .45s forwards; }
-.lp-pt-brand { display: flex; align-items: center; gap: 14px; color: #5EEAD4; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
+.lp-pt-brand { display: flex; align-items: center; gap: 14px; color: #E5C778; font-size: 26px; font-weight: 600; letter-spacing: -.01em; }
 .lp-pt-brand img { border-radius: 14px; }
 .lp-pt-brand b { color: #fff; font-weight: 700; }
 .lp-pt.leave { animation: lpPtIn .6s cubic-bezier(.76, 0, .24, 1) forwards; border-radius: 50% 50% 0 0 / 12vh 12vh 0 0; }
@@ -351,3 +351,7 @@ html { scroll-padding-top: 88px; }
   .lp-links { max-height: calc(100dvh - 66px); overflow-y: auto; }
   .lp-links a { min-height: 44px; }
 }
+
+/* Warm Sand surfaces and accent. */
+.lp-btn.light{background:#FFFCF6;color:#343E36}
+.lp-home{background-color:var(--lp-bg)}

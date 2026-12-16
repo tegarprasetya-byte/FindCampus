@@ -29,7 +29,7 @@ test('admin menu retains six original tabs and mobile controls',()=>{
   assert.equal((s.match(/class="fc-rail-icon"/g)||[]).length,7);
 });
 test('shell styles only on logged-in pages and desktop hover expands and reflows layout',()=>{
-  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=3/);
+  for(const page of ['beranda.html','chat.html','detail.html','profil.html','admin.html'])assert.match(read(page),/css\/app-shell.css\?v=warm-sand-1/);
   for(const page of ['index.html','landing.html','masuk.html'])assert.doesNotMatch(read(page),/css\/app-shell.css/);
   const css=read('css/app-shell.css');
   assert.match(css,/\.fc-icon-rail:hover/);

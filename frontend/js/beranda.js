@@ -313,7 +313,7 @@ function showSkeleton(n = 6) {
 
 function emptyState(judul, teks, tombol = true) {
   return `<div class="empty-card">
-    <svg width="96" height="96" viewBox="0 0 96 96" fill="none"><circle cx="48" cy="48" r="44" fill="var(--surface-2)"/><rect x="26" y="34" width="44" height="34" rx="6" fill="var(--surface)" stroke="#1563A3" stroke-width="3"/><path d="M26 44h44" stroke="#1563A3" stroke-width="3"/><circle cx="62" cy="62" r="11" fill="#F7E439" stroke="#013056" stroke-width="3"/><path d="M70 70l8 8" stroke="#013056" stroke-width="3" stroke-linecap="round"/></svg>
+    <svg width="96" height="96" viewBox="0 0 96 96" fill="none"><circle cx="48" cy="48" r="44" fill="var(--surface-2)"/><rect x="26" y="34" width="44" height="34" rx="6" fill="var(--surface)" stroke="#78866F" stroke-width="3"/><path d="M26 44h44" stroke="#78866F" stroke-width="3"/><circle cx="62" cy="62" r="11" fill="#C9A14C" stroke="#343E36" stroke-width="3"/><path d="M70 70l8 8" stroke="#343E36" stroke-width="3" stroke-linecap="round"/></svg>
     <h4>${judul}</h4><p>${teks}</p>
     ${tombol ? '<button class="btn-yellow" onclick="openModalLaporan()">+ Buat Laporan</button>' : ''}
   </div>`;
