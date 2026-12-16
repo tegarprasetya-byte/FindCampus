@@ -14,8 +14,8 @@ test('both landing entrypoints share new hero and retain CTA routes',()=>{
     assert.match(s,/href="beranda.html"/);
     assert.match(s,/href="masuk.html"/);
     assert.match(hero(s),/img\/hero-student-hd.webp/);
-    assert.equal((hero(s).match(/class="fc-orbit-card /g)||[]).length,4);
-    assert.doesNotMatch(hero(s),/lp-caps|i-spark/);
+    assert.equal((hero(s).match(/class="fc-orbit-card /g)||[]).length,8);
+    assert.doesNotMatch(hero(s),/lp-caps|i-spark|fc-stage-caption|fc-motion-toggle|fc-report-thumb[^>]*>\s*<svg/);
   }
 });
 test('portrait file and animation assets exist',()=>{
@@ -77,4 +77,17 @@ test('whole card texture bends continuously with one front cylinder projection',
   assert.match(read('js/hero-orbit.js'),/ctx.drawImage\(tex/);
   assert.match(read('css/hero-orbit.css'),/fc-cylinder-ready .fc-orbit-card/);
   for(const p of ['index.html','landing.html'])assert.match(read(p),/src="img\/hero-student-hd.webp"/);
+});
+
+test('local demo photo atlas and eight varied cards are present',()=>{
+  const img=fs.readFileSync(path.join(root,'img','hero-demo-items.webp'));
+  assert.equal(img.toString('ascii',0,4),'RIFF');
+  assert.equal(img.toString('ascii',8,12),'WEBP');
+  assert.equal(img.readUInt32LE(4)+8,img.length);
+  const html=read('index.html');
+  assert.equal((html.match(/data-photo="[0-7]"/g)||[]).length,8);
+  assert.equal(new Set([...html.matchAll(/data-variant="([^"]+)"/g)].map(m=>m[1])).size,5);
+  assert.match(html,/data-photo-src="img\/hero-demo-items.webp"/);
+  assert.doesNotMatch(read('js/hero-orbit.js'),/fc-motion-toggle/);
+  assert.match(read('js/hero-orbit.js'),/drawImage\(atlas/);
 });

@@ -41,10 +41,6 @@
 .fc-hero-stage.fc-moving .fc-orbit-card { will-change: transform, opacity; }
 .fc-hero-stage.fc-moving .fc-orbit-card .fc-ribbon-surface { pointer-events: none; }
 .fc-hero-stage.fc-moving .fc-orbit-card[data-off="true"] { visibility: hidden; opacity: 0; }
-.fc-stage-caption, .fc-motion-toggle { position: absolute; z-index: 5; bottom: 12px; font-size: 10px; color: var(--lp-muted); background: var(--lp-card); border-radius: 99px; padding: 6px 11px; border: 1px solid var(--lp-line); }
-.fc-stage-caption { left: 0; }
-.fc-motion-toggle { right: 0; min-height: 36px; font-weight: 600; color: var(--lp-head); }
-.fc-motion-toggle[hidden] { display: none; }
 @media (max-width: 900px) {
   .lp-home .fc-hero { padding-top: 28px; }
   .fc-callout { width: 136px; padding: 12px; top: 8%; }
@@ -72,11 +68,8 @@
   .fc-report-text b { font-size: 10px; }
   .fc-report-text small { font-size: 8px; }
   .fc-report-status { font-size: 8px; padding: 2px 5px; }
-  .fc-stage-caption,.fc-motion-toggle { font-size: 9px; padding: 5px 8px; bottom: 8px; }
-  .fc-motion-toggle { min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fc-motion-toggle { display: none; }
   .lp-anim .fc-hero-text > p,.lp-anim .fc-hero .lp-hero-actions { animation: none; }
 }
 
@@ -106,3 +99,12 @@
 .fc-cylinder-ready .fc-orbit-card,.fc-cylinder-ready .fc-front-curve { visibility:hidden; opacity:0; }
 @media(max-width:900px){.fc-front-track{height:260px;}}
 @media(max-width:600px){.fc-front-track{top:6%;height:215px;width:100%;}}
+
+/* Photo-based static fallback; canvas takes over only when the local atlas loads. */
+.fc-front-track { height: 330px; top: 8%; }
+.fc-orbit-card { background: var(--lp-card); border: 1px solid var(--lp-line); border-radius: 14px; height: 78px; box-shadow: 0 8px 20px var(--lp-shadow); overflow: hidden; }
+.fc-report-thumb { background-image:url('../img/hero-demo-items.webp'); background-size:400% 200%; background-repeat:no-repeat; }
+.fc-orbit-card:nth-child(n+4){visibility:hidden;opacity:0;}
+.fc-cylinder-ready .fc-orbit-card { visibility:hidden;opacity:0; }
+@media(max-width:900px){.fc-front-track{height:300px;}}
+@media(max-width:600px){.fc-front-track{height:235px;top:4%;}.fc-orbit-card{height:64px;}}
