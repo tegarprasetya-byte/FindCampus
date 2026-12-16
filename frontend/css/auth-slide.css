@@ -1,0 +1,71 @@
+/* Standalone authentication UI; existing API and modal styles stay intact. */
+.fc-auth-page{min-height:100vh;background:var(--bg-ice);color:var(--text-dark);padding:24px clamp(16px,4vw,60px) 16px}
+.fc-auth-top{max-width:1120px;margin:0 auto 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fc-auth-brand{display:inline-flex;align-items:center;gap:10px;color:var(--heading);font-size:20px;font-weight:800;letter-spacing:-.6px;text-decoration:none}
+.fc-auth-brand img{object-fit:cover;border-radius:10px}
+.fc-auth-home{color:var(--text-muted);font-size:13px;font-weight:600;text-decoration:none}
+.fc-auth-home:hover,.fc-auth-text-button:hover{color:var(--accent-yellow-hover)}
+.fc-auth-main{max-width:1120px;margin:auto}
+.fc-auth-shell{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;min-height:650px;overflow:hidden;isolation:isolate;background:var(--surface);border:1px solid var(--border-color);border-radius:30px;box-shadow:0 24px 70px rgba(52,62,54,.12)}
+.fc-auth-pane{grid-row:1;display:flex;align-items:center;justify-content:center;min-width:0;padding:40px clamp(24px,4.4vw,64px);transition:opacity .36s ease,transform .65s cubic-bezier(.65,0,.2,1),visibility .65s;overflow-wrap:anywhere}
+.fc-auth-login{grid-column:1;opacity:1;transform:none;visibility:visible}
+.fc-auth-register{grid-column:2;opacity:0;transform:translateX(-25px);visibility:hidden;pointer-events:none}
+.fc-auth-shell[data-mode="register"] .fc-auth-login{opacity:0;transform:translateX(25px);visibility:hidden;pointer-events:none}
+.fc-auth-shell[data-mode="register"] .fc-auth-register{opacity:1;transform:none;visibility:visible;pointer-events:auto}
+.fc-auth-form{width:100%;max-width:410px}
+.fc-auth-kicker{display:block;color:var(--text-muted);font-weight:700;letter-spacing:1.8px;font-size:10px;margin:0 0 10px}
+.fc-auth-form .login-title,.fc-auth-form .lp-title{font-size:clamp(27px,3vw,36px);line-height:1.12;letter-spacing:-1.3px;color:var(--heading);font-weight:800;margin:0 0 8px;text-align:left}
+.fc-auth-form .login-sub{color:var(--text-muted);font-size:13px;line-height:1.55;margin:0 0 20px}
+.fc-auth-form .login-label{font-size:13px;font-weight:600;color:var(--heading);margin:12px 0 6px}
+.fc-auth-form .login-input{height:46px;border-radius:12px;padding:0 14px;background:var(--bg-ice);border:1px solid var(--border-color);box-shadow:none;color:var(--text-dark);font-size:14px}
+.fc-auth-form .login-btn{height:47px;border-radius:12px;font-size:14px;font-weight:700;letter-spacing:.2px;background:var(--primary-navy);color:#fff;margin-top:15px;box-shadow:none}
+.fc-auth-form .login-btn:hover{background:var(--blue-active)}
+.fc-auth-form .login-forgot{margin:9px 0;text-align:right}
+.fc-auth-form .link-like,.fc-auth-text-button{color:var(--heading);font-size:12px;font-weight:600}
+.fc-auth-divider{display:flex;align-items:center;gap:12px;color:var(--text-muted);font-size:12px;margin:20px 0 15px}
+.fc-auth-divider:before,.fc-auth-divider:after{content:"";height:1px;flex:1;background:var(--border-color)}
+.fc-auth-form .alt-btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;border-radius:12px;border:1px solid var(--border-color);background:var(--surface);color:var(--heading);font-size:13px;font-weight:600;box-shadow:none}
+.fc-auth-switch-text{text-align:center;color:var(--text-muted);font-size:12px;margin:18px 0 0;line-height:1.6}
+.fc-auth-text-button{background:none;border:0;cursor:pointer;padding:3px;font-weight:700}
+.fc-auth-form .role-tabs{display:flex;gap:8px;margin:12px 0 10px;flex-wrap:nowrap}
+.fc-auth-form .role-tab{flex:1;min-width:0;height:auto;min-height:40px;padding:8px 10px;border-radius:10px;font-size:12px;box-shadow:none;white-space:normal}
+.fc-auth-form .role-tab.active{background:var(--primary-navy);color:white}
+.fc-auth-form .login-drop{min-height:66px;height:auto;border-radius:12px;padding:10px;background:var(--surface-2);font-size:11px;color:var(--text-muted);overflow-wrap:anywhere}
+.fc-auth-form .login-drop img{height:44px;width:44px}
+.fc-auth-form .login-msg{font-size:12px;margin-top:10px;padding:9px 11px;border-radius:10px}
+.fc-auth-form .daftar-otp,.fc-auth-form .daftar-sukses{text-align:center}
+.fc-auth-cover{position:absolute;top:0;bottom:0;left:50%;width:50%;z-index:2;overflow:hidden;background:#343E36;color:#FFFCF6;border-radius:120px 28px 28px 120px;display:flex;align-items:center;justify-content:center;padding:48px 44px;transition:transform .68s cubic-bezier(.65,0,.2,1),border-radius .68s cubic-bezier(.65,0,.2,1)}
+.fc-auth-shell[data-mode="register"] .fc-auth-cover{transform:translateX(-100%);border-radius:28px 120px 120px 28px}
+.fc-auth-cover-content{position:relative;z-index:1;text-align:center;max-width:350px}
+.fc-auth-cover-logo{display:block;margin:0 auto 24px;border-radius:18px;object-fit:cover;box-shadow:0 8px 30px rgba(0,0,0,.12)}
+.fc-auth-cover-kicker{font-size:9px;letter-spacing:1.5px;font-weight:700;color:#D6B366}
+.fc-auth-cover h2{font-size:clamp(28px,3.5vw,44px);letter-spacing:-1.8px;line-height:1.12;margin:13px 0 14px;color:#FFFCF6}
+.fc-auth-cover p{font-size:14px;line-height:1.7;color:#EAE3D6;margin:0 auto 25px;max-width:290px}
+.fc-auth-cover-btn{border:1px solid #D6B366;background:transparent;color:#F3DEAA;border-radius:12px;min-height:46px;padding:12px 24px;font-weight:700;font-size:13px;cursor:pointer}
+.fc-auth-cover-btn:hover{background:#D6B366;color:#343E36}
+.fc-auth-cover-btn span{margin:0 4px}
+.fc-auth-cover-foot{position:absolute;bottom:25px;left:20px;right:20px;text-align:center;font-size:11px;color:#C3CCBD}
+.fc-auth-cover-art{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.fc-auth-cover-art i{position:absolute;border:1px solid rgba(214,179,102,.22);width:440px;height:440px;border-radius:50%;right:-240px;top:-180px}
+.fc-auth-cover-art i:nth-child(2){width:530px;height:530px;right:-285px;top:-225px}
+.fc-auth-cover-art i:nth-child(3){width:270px;height:270px;left:-150px;bottom:-130px;right:auto;top:auto}
+.fc-auth-footer{text-align:center;color:var(--text-muted);font-size:12px;margin:18px 0 0}
+.fc-auth-page button:focus-visible,.fc-auth-page a:focus-visible{outline:2px solid #C9A14C;outline-offset:3px}
+@media(max-width:800px){
+ .fc-auth-page{padding:16px 12px}
+ .fc-auth-top{margin:0 6px 16px}.fc-auth-brand{font-size:18px}.fc-auth-home{font-size:11px}
+ .fc-auth-shell{display:flex;flex-direction:column;min-height:0;border-radius:22px}
+ .fc-auth-cover{position:relative;left:auto;top:auto;bottom:auto;width:100%;order:-1;padding:25px 20px;border-radius:20px 20px 60px 60px;transition:border-radius .45s ease}
+ .fc-auth-shell[data-mode="register"] .fc-auth-cover{transform:none;border-radius:20px 20px 36px 36px}
+ .fc-auth-cover-logo{width:44px;height:44px;border-radius:11px;margin-bottom:9px}
+ .fc-auth-cover-kicker{font-size:8px}
+ .fc-auth-cover h2{font-size:25px;letter-spacing:-.7px;margin:6px 0}
+ .fc-auth-cover p{font-size:12px;margin-bottom:12px}
+ .fc-auth-cover-btn{min-height:40px;padding:9px 17px;font-size:12px}
+ .fc-auth-cover-foot{display:none}
+ .fc-auth-pane{padding:27px 22px 32px;transition:none}
+ .fc-auth-register,.fc-auth-shell[data-mode="register"] .fc-auth-login{display:none}
+ .fc-auth-shell[data-mode="register"] .fc-auth-register{display:flex}
+ .fc-auth-form{max-width:480px}
+}
+@media(prefers-reduced-motion:reduce){.fc-auth-pane,.fc-auth-cover{transition:none!important}}

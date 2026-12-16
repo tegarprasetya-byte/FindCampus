@@ -15,8 +15,35 @@ function goHome(user, delay = 300) {
   setTimeout(() => { location.href = user.tipe === 'admin' ? 'admin.html' : 'beranda.html'; }, delay);
 }
 
+// ================= PANEL MASUK / DAFTAR =================
+function setAuthMode(mode, focus = true) {
+  const register = mode === 'register';
+  const shell = $('authShell');
+  shell.dataset.mode = register ? 'register' : 'login';
+  const loginPane = $('authLoginPane');
+  const registerPane = $('modalDaftar');
+  // Move focus before marking the previously focused pane inert.
+  const target = register ? $('daftarNama') : $('loginEmail');
+  const switchButton = $('authSwitch');
+  if (focus && document.activeElement && (register ? loginPane : registerPane).contains(document.activeElement)) switchButton.focus();
+  loginPane.inert = register;
+  registerPane.inert = !register;
+  loginPane.setAttribute('aria-hidden', String(register));
+  registerPane.setAttribute('aria-hidden', String(!register));
+  $('authCoverTitle').textContent = register ? 'Selamat datang kembali!' : 'Halo, Sobat Kampus!';
+  $('authCoverText').textContent = register ? 'Sudah punya akun? Masuk untuk kembali mencari, melaporkan, dan membantu sesama.' : 'Barang hilang bukan akhir cerita. Bergabunglah dan temukan kembali apa yang berarti.';
+  switchButton.innerHTML = register ? '<span aria-hidden="true">←</span> Masuk' : 'Daftar sekarang <span aria-hidden="true">→</span>';
+  if (focus) {
+    const visibleTarget = register && $('daftarOtp').style.display !== 'none' ? $('otpInput') : register && $('daftarSukses').style.display !== 'none' ? $('btnMengerti') : target;
+    setTimeout(() => { if (shell.dataset.mode === (register ? 'register' : 'login')) visibleTarget.focus({ preventScroll:true }); }, 180);
+  }
+}
+$('authSwitch').addEventListener('click', () => setAuthMode($('authShell').dataset.mode === 'register' ? 'login' : 'register'));
+$('backLogin').addEventListener('click', () => setAuthMode('login'));
+
 // ================= POPUP (latar blur) =================
 function openModal(id) {
+  if (id === "modalDaftar") { setAuthMode("register", false); return; }
   const m = $(id);
   m.classList.add('open');
   m.setAttribute('aria-hidden', 'false');
@@ -24,6 +51,7 @@ function openModal(id) {
   setTimeout(() => m.querySelector('input:not([hidden])')?.focus(), 150);
 }
 function closeModal(m) {
+  if (m.id === "modalDaftar") { setAuthMode("login"); return; }
   m.classList.remove('open');
   m.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
@@ -35,7 +63,7 @@ document.querySelectorAll('.lp-overlay').forEach((m) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.lp-overlay.open').forEach(closeModal);
 });
-$('openDaftar').addEventListener('click', () => openModal('modalDaftar'));
+$('openDaftar').addEventListener('click', () => setAuthMode('register'));
 $('openAdmin').addEventListener('click', () => openModal('modalAdmin'));
 
 // ================= LOGIN BIASA (email + password) =================

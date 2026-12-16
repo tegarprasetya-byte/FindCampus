@@ -6,70 +6,48 @@
   <title>FindCampus - Masuk</title>
   <link rel="icon" type="image/webp" href="img/logo-warm.webp">
   <link rel="stylesheet" href="css/style.css?v=warm-sand-2">
+  <link rel="stylesheet" href="css/auth-slide.css?v=1">
 </head>
-<body>
-  <div class="login-page">
-
-    <!-- PANEL KIRI (navy) -->
-    <section class="login-left">
-      <div class="login-logo"><span class="brand-mark lg"><img src="img/logo-warm.webp" alt="" width="42" height="42"></span><span class="brand-text"><b>Find</b>Campus</span></div>
-
-      <div class="login-hero">
-        <h1>Laporkan dan temukan barang di lingkungan Kampus</h1>
-        <p>Masuk dengan identitas mahasiswa atau dosen Anda.</p>
-      </div>
-
-      <div class="login-idcard" aria-hidden="true">
-        <b>KARTU TANDA</b>
-        <div class="idcard-body">
-          <div class="idcard-photo"></div>
-          <div class="idcard-lines"><i></i><i></i></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PANEL KANAN: form masuk -->
-    <section class="login-right">
-      <div class="login-form-wrap">
-        <h2 class="login-title">MASUK</h2>
-        <p class="login-sub">Masuk dengan email dan password akun Anda</p>
-
-        <form id="formLogin" novalidate style="margin-top: 26px;">
+<body class="fc-auth-page">
+  <header class="fc-auth-top">
+    <a class="fc-auth-brand" href="index.html" aria-label="FindCampus, kembali ke beranda">
+      <img src="img/logo-warm.webp" alt="" width="40" height="40">
+      <span>FindCampus</span>
+    </a>
+    <a class="fc-auth-home" href="index.html">← Kembali ke beranda</a>
+  </header>
+  <main class="fc-auth-main">
+    <div class="fc-auth-shell" id="authShell" data-mode="login">
+      <section id="authLoginPane" class="fc-auth-pane fc-auth-login" aria-labelledby="loginTitle">
+        <div class="fc-auth-form">
+          <span class="fc-auth-kicker">AKUN FINDCAMPUS</span>
+          <h1 class="login-title" id="loginTitle">Selamat datang kembali.</h1>
+          <p class="login-sub">Masuk untuk menemukan kembali barangmu.</p>
+          <form id="formLogin" novalidate>
           <label class="login-label" for="loginEmail">Email</label>
-          <input type="email" id="loginEmail" class="login-input" autocomplete="email">
+          <input type="email" id="loginEmail" class="login-input" autocomplete="email" placeholder="Email kampus Anda">
 
           <label class="login-label" for="loginPassword">Password</label>
-          <input type="password" id="loginPassword" class="login-input" autocomplete="current-password">
+          <input type="password" id="loginPassword" class="login-input" autocomplete="current-password" placeholder="Masukkan password">
           <div class="login-forgot"><button type="button" class="link-like" id="openLupa">Lupa password?</button></div>
 
           <div class="login-msg" id="loginMessage" role="alert"></div>
 
-          <button type="submit" class="login-btn" id="btnLogin">MASUK</button>
+          <button type="submit" class="login-btn" id="btnLogin">Masuk</button>
         </form>
-
-        <div class="login-divider"><span>atau</span></div>
-
-        <div class="login-alt">
-          <button type="button" class="alt-btn" id="openDaftar">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-            Daftar Akun
-          </button>
+          <div class="fc-auth-divider"><span>atau</span></div>
           <button type="button" class="alt-btn" id="openAdmin">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
             Masuk sebagai Admin
           </button>
+          <p class="fc-auth-switch-text">Belum punya akun? <button type="button" id="openDaftar" class="fc-auth-text-button">Daftar sekarang</button></p>
         </div>
-        <p class="login-hint">Belum punya akun? Pilih <b>Daftar Akun</b> dan lengkapi data beserta kartu identitas Anda.</p>
-      </div>
-    </section>
-  </div>
-
-  <!-- ===== POPUP: DAFTAR AKUN ===== -->
-  <div class="lp-overlay" id="modalDaftar" aria-hidden="true">
-    <div class="lp-modal" role="dialog" aria-labelledby="daftarTitle">
-      <button type="button" class="lp-close" data-close aria-label="Tutup">×</button>
-      <h3 class="lp-title" id="daftarTitle">Daftar Akun</h3>
-      <p class="login-sub" id="daftarSub">Pilih peran Anda lalu verifikasi dengan kartu identitas</p>
+      </section>
+      <section id="modalDaftar" class="fc-auth-pane fc-auth-register" aria-labelledby="daftarTitle" aria-hidden="true" inert>
+        <div class="fc-auth-form">
+          <span class="fc-auth-kicker">BERGABUNG DENGAN KAMI</span>
+      <h3 class="lp-title" id="daftarTitle">Buat akun</h3>
+      <p class="login-sub" id="daftarSub">Bergabunglah dengan komunitas kampus.</p>
 
       <!-- langkah 2: masukkan kode OTP -->
       <div class="daftar-otp" id="daftarOtp" style="display:none;">
@@ -122,8 +100,24 @@
         <div class="login-msg" id="daftarMessage" role="alert"></div>
         <button type="submit" class="login-btn" id="btnDaftar">DAFTAR</button>
       </form>
+
+          <p class="fc-auth-switch-text">Sudah memiliki akun? <button type="button" id="backLogin" class="fc-auth-text-button">Masuk</button></p>
+        </div>
+      </section>
+      <aside class="fc-auth-cover" aria-label="Pindah antara masuk dan daftar">
+        <div class="fc-auth-cover-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="fc-auth-cover-content">
+          <img class="fc-auth-cover-logo" src="img/logo-warm.webp" alt="" width="72" height="72">
+          <span class="fc-auth-cover-kicker">LOST &amp; FOUND · UNIVERSITAS LAMPUNG</span>
+          <h2 id="authCoverTitle">Halo, Sobat Kampus!</h2>
+          <p id="authCoverText">Barang hilang bukan akhir cerita. Bergabunglah dan temukan kembali apa yang berarti.</p>
+          <button type="button" id="authSwitch" class="fc-auth-cover-btn" aria-controls="authLoginPane modalDaftar">Daftar sekarang <span aria-hidden="true">→</span></button>
+        </div>
+        <span class="fc-auth-cover-foot">Bersama, barang menemukan jalan pulang.</span>
+      </aside>
     </div>
-  </div>
+    <footer class="fc-auth-footer">FindCampus · Universitas Lampung</footer>
+  </main>
 
   <!-- ===== POPUP: MASUK SEBAGAI ADMIN ===== -->
   <div class="lp-overlay" id="modalAdmin" aria-hidden="true">
@@ -150,7 +144,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
-  <script src="js/auth.js"></script>
+  <script src="js/auth.js?v=slide-1"></script>
   <script src="js/fx.js"></script>
 </body>
 </html>
