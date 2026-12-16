@@ -19,11 +19,14 @@
 .fc-callout b { display: block; color: var(--lp-head); font-size: 14px; line-height: 1.3; }
 .fc-callout p { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--lp-muted); }
 .fc-front-track { --travel: min(34vw, 330px); --arc: 76px; --card-w: 208px; position: absolute; z-index: 3; width: min(88%, 840px); height: 220px; left: 50%; top: 9%; transform: translateX(-50%); overflow: visible; }
-.fc-front-curve { position: absolute; left: 3%; top: 0; width: 94%; height: 83%; color: var(--lp-line); opacity: .75; }
-.fc-orbit-card { position: absolute; left: 50%; top: 48%; width: var(--card-w); min-height: 88px; display: flex; gap: 10px; align-items: center; padding: 12px; border-radius: 25px 25px 20px 20px / 18px 18px 26px 26px; border: 1px solid var(--lp-line); background: var(--lp-card); color: var(--lp-head); box-shadow: 0 12px 30px var(--lp-shadow); transform: translate(-50%,-50%); overflow: hidden; backface-visibility: hidden; }
-.fc-report-thumb { flex: 0 0 52px; width: 52px; height: 52px; display: grid; place-items: center; background: var(--lp-mint2); border-radius: 12px; }
+.fc-front-curve { position: absolute; left: 0; top: 0; width: 100%; height: 100%; color: var(--lp-line); opacity: .62; }
+.fc-orbit-card { position: absolute; left: 50%; top: 48%; width: var(--card-w); height: 116px; display: flex; gap: 10px; align-items: center; padding: 14px 12px; border: 0; background: transparent; color: var(--lp-head); transform: translate(-50%,-50%); overflow: visible; backface-visibility: hidden; isolation: isolate; }
+/* SVG melengkung adalah permukaan kartu; tidak ada kotak persegi di belakangnya. */
+.fc-ribbon-surface { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; overflow: visible; }
+.fc-ribbon-surface path { fill: var(--lp-card); stroke: var(--lp-line); stroke-width: 1.5; stroke-linejoin: round; }
+.fc-report-thumb { transform: translateY(var(--fc-thumb-y, 0px)); flex: 0 0 52px; width: 52px; height: 52px; display: grid; place-items: center; background: var(--lp-mint2); border-radius: 12px; }
 .fc-report-thumb svg { width: 44px; height: 44px; }
-.fc-report-text { min-width: 0; display: grid; gap: 3px; text-align: left; }
+ .fc-report-text { transform: translateY(var(--fc-copy-y, 0px)); min-width: 0; display: grid; gap: 3px; text-align: left; }
 .fc-report-text b { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--lp-head); }
 .fc-report-text small { font-size: 10px; line-height: 1.3; color: var(--lp-muted); }
 .fc-report-status { justify-self: start; padding: 3px 8px; border-radius: 20px; font-size: 9px; line-height: 1.3; font-weight: 600; }
@@ -36,6 +39,7 @@
 .fc-orbit-4 { opacity: 0; visibility: hidden; }
 /* Tidak ada backdrop-filter atau rotasi Y: mencegah artefak lapisan GPU. */
 .fc-hero-stage.fc-moving .fc-orbit-card { will-change: transform, opacity; }
+.fc-hero-stage.fc-moving .fc-orbit-card .fc-ribbon-surface { pointer-events: none; }
 .fc-hero-stage.fc-moving .fc-orbit-card[data-off="true"] { visibility: hidden; opacity: 0; }
 .fc-stage-caption, .fc-motion-toggle { position: absolute; z-index: 5; bottom: 12px; font-size: 10px; color: var(--lp-muted); background: var(--lp-card); border-radius: 99px; padding: 6px 11px; border: 1px solid var(--lp-line); }
 .fc-stage-caption { left: 0; }
@@ -62,7 +66,7 @@
   .fc-callout { display: none; }
   .fc-student { width: min(320px,78%); }
   .fc-front-track { --travel: 37vw; --arc: 36px; --card-w: 126px; width: 100%; height: 146px; top: 14%; }
-  .fc-orbit-card { gap: 6px; min-height: 66px; padding: 7px; border-radius: 15px; }
+  .fc-orbit-card { gap: 6px; height: 86px; padding: 8px 7px; }
   .fc-report-thumb { flex-basis: 34px; width: 34px; height: 34px; border-radius: 8px; }
   .fc-report-thumb svg { width: 30px; height: 30px; }
   .fc-report-text b { font-size: 10px; }

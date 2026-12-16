@@ -52,3 +52,17 @@ test('orbit stays on front arc, fades continuously and hides reset',()=>{
     prior=f;
   }
 });
+
+test('each report card has a genuinely curved surface and dynamically changing shape',()=>{
+  const {ribbonPath}=require('../frontend/js/hero-orbit.js');
+  const front=ribbonPath(12,0),side=ribbonPath(24,8);
+  assert.notEqual(front,side);
+  assert.match(front,/Q 104 /);
+  assert.doesNotMatch(side,/NaN|Infinity/);
+  for(const p of ['index.html','landing.html']){
+    const s=read(p);
+    assert.equal((s.match(/class="fc-ribbon-surface"/g)||[]).length,4);
+    assert.match(s,/data-hd-src="img\/hero-student-hd.webp"/);
+  }
+  assert.match(read('css/hero-orbit.css'),/background: transparent; color: var\(--lp-head\)/);
+});
