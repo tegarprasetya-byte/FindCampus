@@ -78,10 +78,12 @@
 .fc-hero h1 .fc-headline-line { display: block; font-weight: 500; }
 .fc-hero h1 .fc-headline-line.strong { font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) {
-  .lp-home .fc-hero h1 .fc-headline-line { animation: fcHeadlineRise 1.05s cubic-bezier(.22,1,.36,1) .85s both; }
-  .lp-home .fc-hero h1 .fc-headline-line.strong { animation-delay: 1.04s; }
-  .lp-anim .fc-hero-text > p { animation: fcHeroFade .85s cubic-bezier(.22,1,.36,1) 1.25s both; }
-  .lp-anim .fc-hero .lp-hero-actions { animation: fcHeroFade .85s cubic-bezier(.22,1,.36,1) 1.42s both; }
+  /* Start after the opening curtain (0.45s + 0.9s) leaves the viewport. */
+  .lp-anim .lp-home .fc-hero h1 { visibility: visible; animation: none; }
+  .lp-anim .fc-hero h1 .fc-headline-line { animation: fcHeadlineRise 1s cubic-bezier(.22,1,.36,1) 1.35s both; }
+  .lp-anim .fc-hero h1 .fc-headline-line.strong { animation-delay: 1.57s; }
+  .lp-anim .fc-hero-text > p { animation: fcHeroFade .85s cubic-bezier(.22,1,.36,1) 1.85s both; }
+  .lp-anim .fc-hero .lp-hero-actions { animation: fcHeroFade .85s cubic-bezier(.22,1,.36,1) 2.04s both; }
 }
 @keyframes fcHeadlineRise { from { transform: translateY(112%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes fcHeroFade { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }

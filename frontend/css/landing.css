@@ -325,7 +325,7 @@ html { scroll-padding-top: 88px; }
 @keyframes lpPtIn { from { transform: translateY(101%); visibility: visible; } to { transform: none; visibility: visible; } }
 
 /* Masking teks: tiap kata naik dari balik "topeng" (overflow hidden) */
-.lp-anim :is(.lp-hero h1, .lp-h2, .lp-fcta h2, .lp-faq-title):not(.lp-split) { visibility: hidden; animation: lpShow 0s 2.4s forwards; }
+.lp-anim :is(.lp-hero:not(.fc-hero) h1, .lp-h2, .lp-fcta h2, .lp-faq-title):not(.lp-split) { visibility: hidden; animation: lpShow 0s 2.4s forwards; }
 @keyframes lpShow { to { visibility: visible; } }
 .mk { display: inline-block; overflow: hidden; vertical-align: top; padding: .1em 0 .16em; margin: -.1em 0 -.16em; }
 .mk-i { display: inline-block; transform: translateY(115%); transition: transform .95s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i, 0) * 65ms); }

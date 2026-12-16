@@ -97,3 +97,13 @@ test('decorative orbit continues while hovering or focusing hero',()=>{
   assert.doesNotMatch(js,/pointerenter|pointerleave|focusin|focusout|hovered|focused/);
   assert.match(js,/!media.matches&&!document.hidden&&visible/);
 });
+
+test('hero reveal waits for curtain and bypasses legacy masking',()=>{
+ const landing=read('css/landing.css'),hero=read('css/hero-orbit.css');
+ assert.ok(landing.includes('.lp-anim :is(.lp-hero:not(.fc-hero) h1,'));
+ assert.ok(!landing.includes('.lp-anim :is(.lp-hero h1,'));
+ assert.ok(hero.includes('.lp-anim .lp-home .fc-hero h1 { visibility: visible; animation: none; }'));
+ assert.ok(hero.includes('animation: fcHeadlineRise 1s cubic-bezier(.22,1,.36,1) 1.35s both;'));
+ assert.ok(hero.includes('.fc-headline-line.strong { animation-delay: 1.57s; }'));
+ for(const p of ['index.html','landing.html']){assert.ok(read(p).includes('css/landing.css?v=headline-2'));assert.ok(read(p).includes('css/hero-orbit.css?v=headline-2'));}
+});
