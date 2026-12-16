@@ -31,12 +31,6 @@
   const track=stage.querySelector('.fc-front-track');
   const cards=[...stage.querySelectorAll('.fc-orbit-card')];
   const button=stage.querySelector('.fc-motion-toggle');
-  const portrait=stage.querySelector('.fc-student');
-  if(portrait&&portrait.dataset.hdSrc){
-    const hd=new Image();
-    hd.onload=()=>{portrait.width=hd.naturalWidth;portrait.height=hd.naturalHeight;portrait.src=hd.src;};
-    hd.src=portrait.dataset.hdSrc;
-  }
   const canvas=document.createElement('canvas');
   canvas.className='fc-cylinder-canvas';
   canvas.setAttribute('aria-hidden','true');

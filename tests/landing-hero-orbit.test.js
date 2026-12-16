@@ -13,16 +13,20 @@ test('both landing entrypoints share new hero and retain CTA routes',()=>{
     assert.match(s,/href="beranda.html\?buat=1"/);
     assert.match(s,/href="beranda.html"/);
     assert.match(s,/href="masuk.html"/);
-    assert.match(hero(s),/img\/hero-student.webp/);
+    assert.match(hero(s),/img\/hero-student-hd.webp/);
     assert.equal((hero(s).match(/class="fc-orbit-card /g)||[]).length,4);
     assert.doesNotMatch(hero(s),/lp-caps|i-spark/);
   }
 });
 test('portrait file and animation assets exist',()=>{
-  const img=fs.readFileSync(path.join(root,'img','hero-student.webp'));
+  const img=fs.readFileSync(path.join(root,'img','hero-student-hd.webp'));
   assert.equal(img.toString('ascii',0,4),'RIFF');
   assert.equal(img.toString('ascii',8,12),'WEBP');
   assert.equal(img.readUInt32LE(4)+8,img.length);
+  assert.equal(img.toString('ascii',12,16),'VP8X');
+  assert.equal(img.readUIntLE(24,3)+1,1200);
+  assert.equal(img.readUIntLE(27,3)+1,1062);
+  assert.ok(img.length>100000);
   assert.match(read('css/hero-orbit.css'),/@keyframes fcHeadlineRise/);
   assert.doesNotMatch(read('css/hero-orbit.css'),/backdrop-filter\s*:/);
   assert.match(read('index.html'),/fc-headline-line strong/);
@@ -72,5 +76,5 @@ test('whole card texture bends continuously with one front cylinder projection',
   assert.equal(stripGeometry(1.58,300,60,0,.34,.75,1,82),null);
   assert.match(read('js/hero-orbit.js'),/ctx.drawImage\(tex/);
   assert.match(read('css/hero-orbit.css'),/fc-cylinder-ready .fc-orbit-card/);
-  for(const p of ['index.html','landing.html'])assert.match(read(p),/data-hd-src="img\/hero-student-hd.webp"/);
+  for(const p of ['index.html','landing.html'])assert.match(read(p),/src="img\/hero-student-hd.webp"/);
 });
