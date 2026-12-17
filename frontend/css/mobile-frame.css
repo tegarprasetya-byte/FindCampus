@@ -1,0 +1,20 @@
+/* In the mobile app's content viewport, the liquid bar lives in the parent shell. */
+@media(max-width:860px){
+ html.fc-in-mobile-frame,
+ html.fc-in-mobile-frame body { max-width:100%; }
+ html.fc-in-mobile-frame body.fc-app-shell{
+   padding-left:0!important;padding-bottom:0!important;min-height:100dvh;
+ }
+ html.fc-in-mobile-frame .fc-icon-rail,
+ html.fc-in-mobile-frame .bottom-nav,
+ html.fc-in-mobile-frame .fc-mobile-menu-toggle{display:none!important}
+ html.fc-in-mobile-frame .fc-dashboard{padding-bottom:24px}
+ html.fc-in-mobile-frame .chat-page{padding-bottom:6px}
+ html.fc-in-mobile-frame body.fc-app-shell:has(.chat-page){
+  height:100dvh;min-height:100dvh;max-height:100dvh;
+  overflow:hidden; padding-bottom:0!important;
+ }
+ html.fc-in-mobile-frame .chat-page .chat-layout{min-height:0;height:100%}
+ html.fc-in-mobile-frame .chat-page .room-body{min-height:0;overflow-y:auto}
+ html.fc-in-mobile-frame .chat-page .room-input{flex-shrink:0}
+}

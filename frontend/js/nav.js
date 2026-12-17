@@ -113,6 +113,7 @@ function avatarCircleInner(u) {
     : escapeHtml((u.nama || '?').trim().charAt(0).toUpperCase());
 }
 function mountUserMenu() {
+  if(typeof window!=='undefined'&&window.self!==window.top)return;
   const nav=document.getElementById('navLinks'), account=document.getElementById('railAccount');
   if(!nav||!account||!currentUser)return;
   nav.querySelector('.nav-skel')?.remove();
@@ -152,6 +153,7 @@ function setMobileNavActive(key){
 }
 
 function mountBottomNav(){
+ if(typeof window!=='undefined'&&window.self!==window.top)return;
  if(document.querySelector('.bottom-nav'))return;
  const icon=(d)=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const link=(key,url,label,paths,extra='')=>`<a href="${url}" class="fc-liquid-item ${extra}" data-mobile-tab="${key}" aria-label="${label}"><span class="fc-liquid-icon ${key==='create'?'pl':''}">${icon(paths)}</span><span class="fc-liquid-label">${label}</span></a>`;
@@ -199,6 +201,7 @@ function mountBottomNav(){
 
 // Lonceng notifikasi. `container` = elemen tempat lonceng dipasang.
 function mountBell(container, { dark = false } = {}) {
+  if(typeof window!=='undefined'&&window.self!==window.top)return;
   if (!container) return;
   const wrap = document.createElement('div');
   wrap.className = 'bell-wrap';
@@ -289,4 +292,21 @@ function mountBell(container, { dark = false } = {}) {
   refresh();
   setInterval(refresh, 20000);
   window.refreshBell = refresh;
+}
+
+/* Route content links to the persistent mobile navigation when framed. */
+if(typeof window!=='undefined' && window.self!==window.top){
+  document.addEventListener('click',e=>{
+    if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const a=e.target.closest('a[href]');
+    if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;
+    let u;try{u=new URL(a.href,location.href);}catch{return;}
+    if(u.origin!==location.origin)return;
+    let page=u.pathname.replace(/\/+$/,'').split('/').pop();
+    if(!page.endsWith('.html'))page+='.html';
+    if(!['beranda.html','dashboard.html','chat.html','detail.html','profil.html','tersimpan.html','cari-foto.html','scan-qr.html'].includes(page))return;
+    if(typeof window.parent.fcMobileNavigate!=='function')return;
+    e.preventDefault();
+    window.parent.fcMobileNavigate(u.href);
+  },true);
 }

@@ -1,0 +1,37 @@
+/* Persistent viewport on mobile. Only content frames switch; the liquid nav never reloads. */
+@media(max-width:860px){
+ html:has(.fc-mobile-host),body.fc-mobile-host {height:100%;overflow:hidden}
+ body.fc-mobile-host.fc-app-shell{
+  position:relative;width:100%;height:100dvh;min-height:100dvh;
+  overflow:hidden;padding:0!important;margin:0!important;
+  background:var(--bg-ice);
+ }
+ .fc-mobile-host .fc-mobile-stage{
+  position:absolute;top:0;left:0;right:0;
+  bottom:calc(91px + env(safe-area-inset-bottom));
+  overflow:hidden;contain:layout paint;
+ }
+ .fc-mobile-host .fc-mobile-frame{
+  position:absolute;inset:0;display:block;border:0;width:100%;height:100%;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translateY(8px);
+  transition:opacity 230ms ease,transform 270ms ease,visibility 270ms ease;
+  background:var(--bg-ice);
+ }
+ .fc-mobile-host .fc-mobile-frame.is-active{
+  opacity:1;visibility:visible;pointer-events:auto;transform:none;z-index:1;
+ }
+ .fc-mobile-host .fc-mobile-loading{
+  position:fixed;top:calc(50% - 42px);left:50%;transform:translate(-50%,-50%);
+  padding:12px 18px;background:var(--surface);color:var(--text-muted);
+  border:1px solid var(--border-color);border-radius:14px;font-size:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.08);z-index:401;
+ }
+ .fc-mobile-host .fc-mobile-loading[hidden]{display:none}
+ .fc-mobile-host .fc-icon-rail.fc-mobile-open{
+  display:flex!important;bottom:calc(98px + env(safe-area-inset-bottom));
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .fc-mobile-frame{transition:none!important}
+}
