@@ -350,43 +350,70 @@ function emptyState(judul, teks, tombol = true) {
   </div>`;
 }
 
+// Icons used only by the catalog/report cards (decorative SVGs are hidden from screen readers).
+function reportCardIcon(type) {
+  const paths = {
+    location: '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    edit: '<path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6"/><path d="m14 4 6 6-8.5 8.5L7 19l.5-4.5L16 6a2.1 2.1 0 0 1 3 0Z"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>'
+  };
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths[type] || ''}</svg>`;
+}
+
 function cardHtml(item, { riwayat = false } = {}) {
+  const id = Number(item.id_laporan);
   const hilang = item.jenis === 'hilang';
-  // Pojok kiri: jenis laporan. Pojok kanan: status (di Beranda hanya saat sedang diproses klaim)
-  const status = riwayat ? item.status : (item.status === 'proses_klaim' ? item.status : '');
-  const aksi = [];
-  if (riwayat && hilang && item.status === 'dipublikasikan') {
-    aksi.push(`<button class="btn-outline btn-sm" onclick="openEditLaporan(${item.id_laporan})">Edit Laporan</button>`);
-    aksi.push(`<button class="btn-yellow btn-sm" onclick="tandaiDitemukan(${item.id_laporan})">Sudah Ditemukan</button>`);
-  }
-  if (riwayat && ['menunggu_verifikasi', 'ditolak'].includes(item.status)) {
-    aksi.push(`<button class="btn-outline btn-sm" onclick="batalkanLaporan(${item.id_laporan})">Batalkan Laporan</button>`);
-  }
+  const canEdit = riwayat && hilang && item.status === 'dipublikasikan';
+  const canCancel = riwayat && ['menunggu_verifikasi', 'ditolak'].includes(item.status);
+  const nama = escapeHtml(item.nama_barang || 'Barang tanpa nama');
+  const lokasi = escapeHtml([item.nama_lokasi, item.detail_lokasi].filter(Boolean).join(', ') || 'Lokasi belum dicantumkan');
+  const waktu = escapeHtml(item.waktu_kejadian ? formatTanggal(item.waktu_kejadian, true) : 'Waktu belum dicantumkan');
+  const labelStatus = (STATUS_INFO[item.status] || {}).label || String(item.status || 'Status belum tersedia').replace(/_/g, ' ');
+  const status = escapeHtml(labelStatus);
+  const action = canEdit
+    ? `<button type="button" class="pc-gold-action" onclick="tandaiDitemukan(${id})">Sudah Ditemukan</button>`
+    : canCancel
+      ? `<button type="button" class="pc-gold-action" onclick="batalkanLaporan(${id})">Batalkan Laporan</button>`
+      : '';
+  const sideAction = canEdit
+    ? `<button type="button" class="pc-icon-action" title="Edit Laporan" aria-label="Edit laporan ${nama}" onclick="openEditLaporan(${id})">${reportCardIcon('edit')}</button>`
+    : !riwayat ? saveButton(id, { compact: true }) : '';
   return `
     <article class="card-item pcard">
-      <div class="card-img-placeholder">
-        <span class="pc-jenis ${hilang ? 'hilang' : 'temuan'}">${hilang ? 'Hilang' : 'Ditemukan'}</span>
-        ${status ? `<span class="pc-status">${statusBadge(status)}</span>` : ''}
+      <div class="card-img-placeholder pc-photo">
+        <span class="pc-photo-fallback">${reportCardIcon('image')}<span>Foto tidak tersedia</span></span>
         ${cardFoto(item)}
       </div>
       <div class="card-body">
-        <h4 class="pc-title">${escapeHtml(item.nama_barang)}</h4>
-        <p class="pc-meta">${escapeHtml(item.nama_lokasi)}</p>
-        <p class="pc-meta">${formatTanggal(item.waktu_kejadian)}</p>
+        <div class="pc-heading">
+          <h4 class="pc-title">${nama}</h4>
+          <div class="pc-tags">
+            <span class="pc-jenis ${hilang ? 'hilang' : 'temuan'}">${hilang ? 'Hilang' : 'Ditemukan'}</span>
+            <span class="pc-status" title="${status}">${status}</span>
+          </div>
+        </div>
+        <div class="pc-info">
+          <p class="pc-meta" title="${lokasi}">${reportCardIcon('location')}<span>${lokasi}</span></p>
+          <p class="pc-meta" title="${waktu}">${reportCardIcon('calendar')}<span>${waktu}</span></p>
+        </div>
         ${riwayat && item.status === 'ditolak' && item.alasan_tolak ? `<p class="pc-reject">Alasan ditolak: ${escapeHtml(item.alasan_tolak)}</p>` : ''}
         <div class="pc-actions">
-          ${aksi.join('')}
-          ${!riwayat?saveButton(item.id_laporan):''}
-          <a class="pc-btn" href="detail.html?id=${item.id_laporan}${riwayat?'&from=riwayat':''}">Lihat Detail</a>
+          ${action}
+          <div class="pc-footer">
+            <a class="pc-btn" href="detail.html?id=${id}${riwayat ? '&from=riwayat' : ''}">Lihat Detail</a>
+            ${sideAction}
+          </div>
         </div>
       </div>
     </article>`;
 }
 
 function cardFoto(item) {
-  return item.foto_utama
-    ? `<img src="${/^https?:\/\//i.test(item.foto_utama) ? item.foto_utama : `/uploads/${encodeURIComponent(item.foto_utama)}`}" alt="${escapeHtml(item.nama_barang)}" onerror="this.outerHTML='<span>Foto tidak tersedia</span>'">`
-    : '<span>Tidak Ada Foto</span>';
+  if (!item.foto_utama) return '';
+  const source = String(item.foto_utama);
+  const url = /^https?:\/\//i.test(source) ? source : `/uploads/${encodeURIComponent(source)}`;
+  return `<img src="${escapeHtml(url)}" alt="Foto ${escapeHtml(item.nama_barang || 'barang')}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }
 
 async function loadLaporan(reset = true) {
