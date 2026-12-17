@@ -27,7 +27,7 @@ function cors(origin,env){
  // These subdomains all belong to our isolated staging Pages project, so accept
  // them without allowing arbitrary *.pages.dev websites.
  const isStagingPreview = /^https:\/\/[a-z0-9-]+\.findcampus-migration-preview\.pages\.dev$/.test(origin);
- if(!allowed.includes(origin) && !isStagingPreview)return null;
+ if(!allowed.includes(origin) && origin!=='https://findcampus-migration-preview.pages.dev' && !isStagingPreview)return null;
  return {'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':'Content-Type, Authorization','access-control-allow-methods':'GET, POST, PUT, PATCH, DELETE, OPTIONS','vary':'Origin'};
 }
 async function db(env,path,init={}){
