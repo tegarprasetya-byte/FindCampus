@@ -291,3 +291,20 @@
 #fcGuide[data-demo="typing"] .fc-guide-next[aria-disabled="true"],
 #fcGuide[data-demo="choosing"] .fc-guide-next[aria-disabled="true"]{cursor:progress}
 #fcGuide[data-demo="done"] .fc-guide-next{animation:fcReadyPulse 1.2s ease-in-out infinite}
+
+/* v10: Next becomes available one second into every scene, even while Findy types. */
+#fcGuide[data-next-ready="false"] .fc-guide-next{
+  opacity:.52!important;
+  cursor:wait!important;
+  pointer-events:none!important;
+  animation:none!important;
+  background:#aaa89d!important;
+  color:#343e36!important;
+}
+#fcGuide[data-next-ready="true"] .fc-guide-next{
+  opacity:1!important;
+  cursor:pointer!important;
+  pointer-events:auto!important;
+  background:#343e36!important;
+  color:#fffaf0!important;
+}

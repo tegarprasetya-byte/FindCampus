@@ -25,8 +25,8 @@ test('guided tutorial keeps input and optional form in practice mode', () => {
   assert.match(js, /kind:'input'/);
   assert.match(js, /formBuatLaporan/);
   assert.match(js, /stopImmediatePropagation/);
-  assert.match(js, /findcampus_guided_tutorial_v9/);
-  assert.match(html, /js\/tutorial\.js\?v=9/);
+  assert.match(js, /findcampus_guided_tutorial_v10/);
+  assert.match(html, /js\/tutorial\.js\?v=10/);
 });
 
 test('search tutorial has working input handler and unobscured spotlight', () => {
@@ -52,7 +52,7 @@ test('tutorial has a continuous physics engine for mascot and focus',()=>{
  assert.match(motion,/leftWrap\.setAttribute/);
  assert.match(motion,/rightWrap\.setAttribute/);
  assert.match(motion,/setGuard\(guards\.top/);
- assert.match(html,/tutorial-motion\.js\?v=9/);
+ assert.match(html,/tutorial-motion\.js\?v=10/);
 });
 
 test('Findy types examples while keeping backend report submission blocked',()=>{
@@ -99,4 +99,35 @@ test('mascot fills all practice fields while the visitor uses Next only',()=>{
  assert.match(js,/e\.preventDefault\(\);e\.stopImmediatePropagation\(\)/);
  assert.doesNotMatch(js,/field\.dispatchEvent\(new Event\('input'/);
  assert.match(js,/if\(!auto\|\|!root\?\.classList\.contains\('is-open'\)\|\|index>=steps\.length-1\|\|!used\|\|example\)return/);
+});
+
+
+test('typing uses dedicated louder per-keystroke sound rather than every third key', () => {
+ const js=get('js/tutorial.js');
+ assert.match(js, /if\(type==='typing'\)/);
+ assert.match(js, /createBufferSource\(\)/);
+ assert.match(js, /gain\.gain\.setValueAtTime\(\.085,now\)/);
+ assert.match(js, /if\(offset>0\)sound\('typing'\)/);
+ assert.doesNotMatch(js, /if\(offset && offset%3===0\)sound\('tick'\)/);
+});
+
+test('Next unlocks in one second even while Findy is still typing', () => {
+ const js=get('js/tutorial.js'),html=get('beranda.html');
+ assert.match(js,/function unlockNextAfterOneSecond\(epoch\)/);
+ assert.match(js,/nextUnlockTimer=setTimeout\(/);
+ assert.match(js,/^\s*\},1000\);/m);
+ assert.match(js,/function completeCurrentDemonstration\(\)/);
+ assert.match(js,/clearTimeout\(exampleTimer\);/);
+ assert.match(js,/if\(example\)\{/);
+ assert.match(js,/e\.value=String\(s\.demo\|\|example\.shown\)/);
+ assert.match(js,/unlockNextAfterOneSecond\(stepEpoch\)/);
+ assert.match(html,/js\/tutorial\.js\?v=10/);
+});
+
+test('visible target is never forcibly recentered during tutorial', () => {
+ const js=get('js/tutorial.js');
+ assert.match(js,/function scrollTargetOnlyIfNeeded\(el\)/);
+ assert.match(js,/if\(r\.top<margin\|\|r\.bottom>innerHeight-margin\)/);
+ assert.match(js,/block:'nearest'/);
+ assert.doesNotMatch(js,/scrollIntoView\(\{behavior:'smooth',block:'center'\}\)/);
 });

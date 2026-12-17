@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const KEY='findcampus_guided_tutorial_v9';
+  const KEY='findcampus_guided_tutorial_v10';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
     {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Hai! Aku Findy, maskot FindCampus! Aku akan memandumu mengenal fitur di website ini. Yuk, kita mulai!',emote:'wave'},
@@ -24,22 +24,48 @@
     {role:'female',pose:3,title:'Notifikasi',text:'Perubahan status laporan, klaim, dan pesan baru bisa kamu pantau lewat tombol notifikasi.',target:'#bellMount .bell-btn, #bellMount button'},
     {role:'female',pose:4,title:'Selesai! Selamat menjelajah!',text:'Yeay! Kamu sudah siap menggunakan FindCampus. Jika butuh bantuan lagi, klik tombol tanda tanya.',emote:'celebrate'}
   ];
-  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null;
+  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
+  // Louder, distinct sound families: realistic short key clicks for input,
+  // softer character blips for dialog, a whoosh for motion and chimes for success.
   function sound(type){
-    if(!audio || !voice || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    if(!voice || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    unlockAudio();
+    if(!audio||audio.state!=='running')return;
     try{
-      const when=audio.currentTime;
-      const notes=type==='success'?[523,659,784]:type==='move'?[320,480]:type==='error'?[240,174]:type==='tick'?[800]:type==='idle'?[390]:type==='press'?[640,820]:type==='talk'?[480+Math.random()*80]:[500];
+      const ctx=audio,now=ctx.currentTime;
+      if(type==='typing'){
+        const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.036),ctx.sampleRate);
+        const samples=buffer.getChannelData(0);
+        for(let i=0;i<samples.length;i++){
+          const decay=Math.pow(1-i/samples.length,3);
+          samples[i]=(Math.random()*2-1)*decay;
+        }
+        const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+        source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1800+Math.random()*700;filter.Q.value=.65;
+        gain.gain.setValueAtTime(.085,now);
+        gain.gain.exponentialRampToValueAtTime(.0001,now+.034);
+        source.connect(filter).connect(gain).connect(ctx.destination);
+        source.start(now);source.stop(now+.037);
+        return;
+      }
+      const notes=type==='success'?[523,659,784]:
+        type==='move'?[320,480]:type==='error'?[220,165]:
+        type==='press'?[530,740]:type==='talk'?[520+Math.random()*110]:
+        type==='idle'?[360]:[510];
+      const peak=type==='talk'?.028:
+        type==='success'?.075:type==='error'?.07:type==='press'?.09:
+        type==='move'?.065:type==='idle'?.025:.055;
+      const duration=type==='talk'?.055:type==='move'?.16:.18;
       notes.forEach((freq,i)=>{
-        const t=when+i*.065,osc=audio.createOscillator(),gain=audio.createGain();
-        osc.type=type==='error'?'triangle':'sine';
+        const t=now+i*.065,osc=ctx.createOscillator(),gain=ctx.createGain();
+        osc.type=type==='error'?'triangle':type==='press'?'square':'sine';
         osc.frequency.setValueAtTime(freq,t);
-        osc.frequency.exponentialRampToValueAtTime(type==='move'?Math.max(120,freq*1.18):Math.max(120,freq*.92),t+.1);
+        if(type==='move')osc.frequency.exponentialRampToValueAtTime(freq*1.18,t+.12);
         gain.gain.setValueAtTime(.0001,t);
-        gain.gain.exponentialRampToValueAtTime(type==='talk'?.008:type==='tick'?.013:.036,t+.014);
-        gain.gain.exponentialRampToValueAtTime(.0001,t+(type==='talk'?.055:.17));
-        osc.connect(gain).connect(audio.destination);
-        osc.start(t);osc.stop(t+(type==='talk'?.065:.19));
+        gain.gain.exponentialRampToValueAtTime(peak,t+.009);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);osc.stop(t+duration+.005);
       });
     }catch(e){}
   }
@@ -187,7 +213,7 @@
       if(example!==state||epoch!==stepEpoch||!root?.classList.contains('is-open')||!field.isConnected)return;
       state.shown=chars.slice(0,offset).join('');
       field.value=state.shown;
-      if(offset && offset%3===0)sound('tick');
+      if(offset>0)sound('typing');
       if(offset>=chars.length){
         exampleTimer=setTimeout(()=>completeExample(),400);
         return;
@@ -445,10 +471,7 @@
       if(String(target.value||'').trim()&&inputRule(target)<=String(target.value).trim().length)onInput({target});
     }
     if(s.target==='#filterPanel'){} // Info stage remains inspectable without interaction.
-    if(target.closest('.modal-card')){
-      const card=target.closest('.modal-card'),r=target.getBoundingClientRect(),c=card.getBoundingClientRect();
-      if(r.top<c.top+70||r.bottom>c.bottom-70)card.scrollTo({top:card.scrollTop+r.top+r.height/2-c.top-c.height/2,behavior:'smooth'});
-    }else target.scrollIntoView({behavior:'smooth',block:'center'});
+    scrollTargetOnlyIfNeeded(target);
     if(resizeObserver)resizeObserver.disconnect();
     if('ResizeObserver' in window){resizeObserver=new ResizeObserver(queueLayout);resizeObserver.observe(target);}
     const currentTarget=target,epoch=stepEpoch;
@@ -488,35 +511,114 @@
       }
     });
     bind(s);
+    unlockNextAfterOneSecond(stepEpoch);
     queueLayout();
   }
   function open(n=0){ensure();index=n;root.classList.add('is-open');motion?.start();render()}
-  function close(){stopExample(false);clearTarget();
+  function close(){clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
     if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
+
+  function unlockNextAfterOneSecond(epoch){
+    clearTimeout(nextUnlockTimer);
+    nextUnlocked=false;
+    root.dataset.nextReady='false';
+    const btn=q('.fc-guide-next');
+    btn.setAttribute('aria-disabled','true');
+    btn.classList.remove('ready');
+    nextUnlockTimer=setTimeout(()=>{
+      if(!root?.classList.contains('is-open')||epoch!==stepEpoch)return;
+      nextUnlocked=true;
+      root.dataset.nextReady='true';
+      btn.setAttribute('aria-disabled','false');
+      btn.classList.add('ready');
+      q('.fc-guide-feedback').textContent=example?
+        'Findy sedang mengetik. Kamu boleh tekan Lanjut sekarang untuk mempercepat contoh.':
+        'Kamu bisa tekan Lanjut untuk melanjutkan tutorial.';
+    },1000);
+  }
+  function completeCurrentDemonstration(){
+    const s=steps[index];
+    clearTimeout(exampleTimer);
+    if(example){
+      const e=example.el;
+      if(e?.isConnected){
+        e.value=String(s.demo||example.shown);
+      }
+      stopExample(false);
+    }
+    if(s.demo==='radio'){
+      const radio=document.querySelector('#formBuatLaporan input[name="jenis"][value="hilang"]');
+      if(radio)radio.checked=true;
+    }
+    if(s.demo==='choice'||s.demo==='date'){
+      const el=target;
+      if(el?.isConnected){
+        if(s.demo==='choice'&&el.tagName==='SELECT'){
+          const option=Array.from(el.options).find(o=>o.value&&!o.disabled);
+          if(option)el.value=option.value;
+        }else if(s.demo==='date'){
+          const d=new Date(Date.now()-86400000);
+          const p=n=>String(n).padStart(2,'0');
+          el.value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());
+        }
+      }
+    }
+    if(s.kind==='click'){
+      if(s.target==='#heroSearch [data-filter-toggle]'){
+        if(!document.getElementById('filterPanel')?.classList.contains('open'))target?.click();
+      }else if(s.target==='#navBuat'){
+        if(!document.getElementById('modalLaporan')?.classList.contains('active')){
+          if(typeof window.openModalLaporan==='function')window.openModalLaporan();
+          else target?.click();
+        }
+        isDemoForm=true;
+      }else if(s.target==='#modalLaporan .btn-outline'){
+        endDemo();
+      }
+    }
+  }
+  function scrollTargetOnlyIfNeeded(el){
+    const r=el.getBoundingClientRect(),margin=18;
+    const scroller=el.closest('.modal-card');
+    if(scroller){
+      const c=scroller.getBoundingClientRect();
+      if(r.top<c.top+65||r.bottom>c.bottom-28){
+        const delta=r.top+r.height/2-c.top-c.height/2;
+        scroller.scrollBy({top:delta,behavior:'smooth'});
+      }
+      return;
+    }
+    // Do not recenter visible content. Recentring the hero on every step
+    // previously cropped the page and made the UI look broken.
+    if(r.top<margin||r.bottom>innerHeight-margin){
+      el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+    }
+  }
   function next(){
     unlockAudio();
-    if(example){
-      q('.fc-guide-feedback').textContent='Findy masih mengetik, sebentar sampai selesai ya.';
+    if(!nextUnlocked){
+      q('.fc-guide-feedback').textContent='Tombol Lanjut aktif satu detik setelah langkah dimulai.';
       return;
     }
-    if(root?.querySelector('.fc-guide-story.is-typing')){
-      const el=q('.fc-guide-story');clearTimeout(el._fcTypeTimer);el._fcTypeVersion=(el._fcTypeVersion||0)+1;el.textContent=steps[index].text;el.classList.remove('is-typing');
-    }
+    clearTimeout(exampleTimer);
+    clearTimeout(nextUnlockTimer);
     const s=steps[index];
-    if(!used){
-      sound('error');root.classList.add('fc-guide-shake');
-      mascotTalk('Coba dulu bagian yang aku tunjuk, ya!','surprise');
-      q('.fc-guide-feedback').textContent='Coba fitur tersebut dulu. Setelah berhasil, tombol Lanjut akan aktif.';
-      timer=setTimeout(()=>root?.classList.remove('fc-guide-shake'),420);
-      return;
+    if(root?.querySelector('.fc-guide-story.is-typing')){
+      const el=q('.fc-guide-story');
+      clearTimeout(el._fcTypeTimer);
+      el._fcTypeVersion=(el._fcTypeVersion||0)+1;
+      el.textContent=s.text;
+      el.classList.remove('is-typing');
     }
+    completeCurrentDemonstration();
     if(index===steps.length-1){close();return}
     if(s.target==='#filterKeyword'&&searchBeforeDemo!==null){
       const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;
     }
     if(s.target==='#filterPanel'&&typeof window.closeFilterPanel==='function')window.closeFilterPanel();
-    if(s.target?.includes('#modalLaporan .btn-outline')){endDemo();}
-    index++;render();
+    if(s.target?.includes('#modalLaporan .btn-outline'))endDemo();
+    index++;
+    render();
   }
   window.fcOpenTutorial=open;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root?.classList.contains('is-open'))close()});
   document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda'))setTimeout(()=>open(0),900)});
