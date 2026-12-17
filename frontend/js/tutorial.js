@@ -42,7 +42,8 @@
         }
         const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
         source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1800+Math.random()*700;filter.Q.value=.65;
-        gain.gain.setValueAtTime(.12,now);
+        gain.gain.setValueAtTime(.085,now);
+        gain.gain.linearRampToValueAtTime(.12,now+.004);
         gain.gain.exponentialRampToValueAtTime(.0001,now+.034);
         source.connect(filter).connect(gain).connect(ctx.destination);
         source.start(now);source.stop(now+.037);
