@@ -111,6 +111,7 @@
 
     function drawFocus() {
       const W = innerWidth, H = innerHeight;
+      root.dataset.spotlight=activeFocus?'on':'off';
       if (!activeFocus && focus.w.x < .6 && focus.h.x < .6) {
         setGuard(guards.top, 0, 0, W, H);
         for (const n of ['left', 'right', 'bottom']) setGuard(guards[n], 0, 0, 0, 0);
@@ -237,6 +238,7 @@
       },
       stop() {
         running = false;
+        root.dataset.spotlight='off';
         cancelAnimationFrame(id);
         tracked = null; focusGoal = null; activeFocus = false;
       },

@@ -25,8 +25,8 @@ test('guided tutorial keeps input and optional form in practice mode', () => {
   assert.match(js, /kind:'input'/);
   assert.match(js, /formBuatLaporan/);
   assert.match(js, /stopImmediatePropagation/);
-  assert.match(js, /findcampus_guided_tutorial_v7/);
-  assert.match(html, /js\/tutorial\.js\?v=7/);
+  assert.match(js, /findcampus_guided_tutorial_v8/);
+  assert.match(html, /js\/tutorial\.js\?v=8/);
 });
 
 test('search tutorial has working input handler and unobscured spotlight', () => {
@@ -52,7 +52,7 @@ test('tutorial has a continuous physics engine for mascot and focus',()=>{
  assert.match(motion,/leftWrap\.setAttribute/);
  assert.match(motion,/rightWrap\.setAttribute/);
  assert.match(motion,/setGuard\(guards\.top/);
- assert.match(html,/tutorial-motion\.js\?v=7/);
+ assert.match(html,/tutorial-motion\.js\?v=8/);
 });
 
 test('the mascot follows input manually and auto mode cannot fill fields',()=>{
@@ -61,4 +61,24 @@ test('the mascot follows input manually and auto mode cannot fill fields',()=>{
  assert.match(js,/target\.addEventListener\('input',onInput,true\)/);
  assert.match(js,/formBuatLaporan.*return/);
  assert.match(js,/speechSynthesis|rhythmic character SFX/);
+});
+
+
+test('demonstration types example then clears it before actual input',()=>{
+ const js=get('js/tutorial.js'),css=get('css/tutorial.css');
+ assert.match(js,/function beginExample\(field,value\)/);
+ assert.match(js,/function stopExample\(restore=true\)/);
+ assert.match(js,/demo:'jaket almamater'/);
+ assert.match(js,/field\.value=state\.shown/);
+ assert.match(js,/field\.value=original/);
+ assert.match(js,/field\.focus\(\{preventScroll:true\}\)/);
+ assert.match(js,/if\(example\)/);
+ assert.match(css,/\.fc-guide-target\.fc-guide-example/);
+});
+
+test('no visible overlay join lines because the backdrop is one shadow',()=>{
+ const css=get('css/tutorial.css'),motion=get('js/tutorial-motion.js');
+ assert.match(css,/box-shadow:0 0 0 150vmax rgba\(10,17,13,\.76\)!important/);
+ assert.match(css,/background:transparent!important/);
+ assert.match(motion,/dataset\.spotlight=activeFocus\?'on':'off'/);
 });

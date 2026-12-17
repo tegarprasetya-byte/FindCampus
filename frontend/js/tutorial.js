@@ -1,21 +1,21 @@
 (function(){
   'use strict';
-  const KEY='findcampus_guided_tutorial_v7';
+  const KEY='findcampus_guided_tutorial_v8';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
     {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Hai! Aku Findy, maskot FindCampus! Aku akan memandumu mengenal fitur di website ini. Yuk, kita mulai!',emote:'wave'},
-    {role:'male',pose:1,title:'Coba cari barang',text:'Tulis nama barang yang ingin kamu cari di sini, misalnya jaket almamater.',target:'#filterKeyword',kind:'input'},
+    {role:'male',pose:1,title:'Coba cari barang',text:'Perhatikan Findy mengetik contoh pencarian. Setelah contohnya dihapus, ketik barang yang kamu cari sendiri.',target:'#filterKeyword',kind:'input',demo:'jaket almamater'},
     {role:'female',pose:1,title:'Buka filter pencarian',text:'Klik tombol Filter untuk melihat pilihan lokasi dan jenis laporan.',target:'#heroSearch [data-filter-toggle]',kind:'click'},
     {role:'male',pose:2,title:'Filter mempermudah pencarian',text:'Di panel ini kamu bisa memilih lokasi dan jenis barang. Kita lanjut ke fitur lain, ya!',target:'#filterPanel'},
     {role:'female',pose:3,title:'Jelajahi kategori barang',text:'Kategori membantu kamu menemukan barang tanpa harus mengetik nama barang.',target:'#catStrip'},
     {role:'male',pose:1,title:'Sekarang buat laporan',text:'Klik tombol Buat Laporan. Kita akan mencoba formulirnya tanpa mengirim laporan sungguhan.',target:'#navBuat',kind:'click'},
     {role:'female',pose:2,title:'Pilih jenis laporan',text:'Kamu bisa memilih Barang Hilang atau Barang Ditemukan. Pilih sendiri jenis yang sesuai.',target:'#formBuatLaporan .radio-toggle-group'},
-    {role:'male',pose:1,title:'Isi nama barang',text:'Ketik nama barangnya. Aku akan menunggu sampai kamu selesai mengisi.',target:'#lapNama',kind:'input'},
+    {role:'male',pose:1,title:'Isi nama barang',text:'Ketik nama barangnya. Aku akan menunggu sampai kamu selesai mengisi.',target:'#lapNama',kind:'input',demo:'Dompet kulit cokelat'},
     {role:'female',pose:2,title:'Pilih kategori',text:'Pilih kategori yang cocok dengan barangmu dari daftar ini.',target:'#lapKategori',kind:'input'},
     {role:'male',pose:3,title:'Atur waktu kejadian',text:'Kapan barang hilang atau ditemukan? Pilih tanggal serta jam kejadiannya.',target:'#lapWaktu',kind:'input'},
     {role:'female',pose:1,title:'Pilih area kampus',text:'Pilih area kampus lokasi barang hilang atau ditemukan.',target:'#lapLokasi',kind:'input'},
-    {role:'male',pose:1,title:'Tambahkan detail lokasi',text:'Tuliskan patokan yang lebih spesifik, misalnya Gedung L1C atau kantin.',target:'#lapDetailLokasi',kind:'input'},
-    {role:'female',pose:3,title:'Ceritakan ciri-ciri barang',text:'Isi deskripsi supaya pengguna lain lebih mudah mengenalinya. Kamu yang mengetik, aku menunggu.',target:'#lapDeskripsi',kind:'input'},
+    {role:'male',pose:1,title:'Tambahkan detail lokasi',text:'Tuliskan patokan yang lebih spesifik, misalnya Gedung L1C atau kantin.',target:'#lapDetailLokasi',kind:'input',demo:'Dekat Kantin Fakultas Teknik'},
+    {role:'female',pose:3,title:'Ceritakan ciri-ciri barang',text:'Isi deskripsi supaya pengguna lain lebih mudah mengenalinya. Kamu yang mengetik, aku menunggu.',target:'#lapDeskripsi',kind:'input',demo:'Dompet cokelat dengan gantungan kunci kecil.'},
     {role:'male',pose:2,title:'Foto barang (opsional)',text:'Di sini kamu bisa mengunggah sampai tiga foto. Saat latihan, kamu tidak perlu mengunggah foto.',target:'#formBuatLaporan .upload-dropzone'},
     {role:'female',pose:1,title:'Latihan formulir selesai!',text:'Tekan Batal untuk menutup latihan. Data latihan tidak akan dikirim sebagai laporan sungguhan.',target:'#modalLaporan .btn-outline',kind:'click'},
     {role:'male',pose:2,title:'Laporan Saya',text:'Di menu ini, kamu bisa melihat laporan dan memantau perubahan statusnya.',target:'[data-nav="riwayat"]'},
@@ -24,7 +24,7 @@
     {role:'female',pose:3,title:'Notifikasi',text:'Perubahan status laporan, klaim, dan pesan baru bisa kamu pantau lewat tombol notifikasi.',target:'#bellMount .bell-btn, #bellMount button'},
     {role:'female',pose:4,title:'Selesai! Selamat menjelajah!',text:'Yeay! Kamu sudah siap menggunakan FindCampus. Jika butuh bantuan lagi, klik tombol tanda tanya.',emote:'celebrate'}
   ];
-  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0;
+  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0;
   function sound(type){
     if(!audio || !voice || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     try{
@@ -140,7 +140,94 @@
       isDemoForm=false;
     }
   }
-  function clearTarget(){motion?.follow(null);if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
+
+  // A short, visible demonstration. It only writes a temporary example to the
+  // focused field: no input/change events, no form submit, no search request.
+  // The example is erased, so the visitor must enter their own information.
+  function stopExample(restore=true){
+    clearTimeout(exampleTimer);
+    if(!example)return;
+    const state=example;
+    example=null;
+    if(state.el?.isConnected){
+      state.el.classList.remove('fc-guide-example');
+      state.el.removeAttribute('data-fc-demo-active');
+      state.el.removeEventListener('pointerdown',state.cancel,true);
+      state.el.removeEventListener('keydown',state.cancel,true);
+      if(restore && state.el.value===state.shown)state.el.value=state.original;
+    }
+    if(root){root.dataset.demo='off';}
+  }
+  function beginExample(field,value){
+    stopExample();
+    if(!root?.classList.contains('is-open')||!field||!field.isConnected||
+       !field.matches('input:not([type="file"]),textarea')||field.value.trim())return false;
+    const epoch=stepEpoch,chars=Array.from(String(value)),original=field.value;
+    const state={el:field,original,shown:original,cancel:null};
+    example=state;
+    root.dataset.demo='typing';
+    root.dataset.mood='talking';
+    root.dataset.gesture='typing';
+    q('.fc-guide-feedback').textContent='Perhatikan contoh Findy terlebih dahulu. Setelah itu, isi dengan kata-katamu sendiri.';
+    q('.fc-guide-bubble').textContent='Lihat, begini caranya!';
+    field.classList.add('fc-guide-example');
+    field.setAttribute('data-fc-demo-active','true');
+    // Clicking or typing during the animation hands control back immediately.
+    state.cancel=()=>{
+      if(example!==state)return;
+      stopExample(true);
+      root.dataset.mood='listening';
+      root.dataset.gesture='typing';
+      field.focus({preventScroll:true});
+      q('.fc-guide-feedback').textContent='Giliranmu! Isi kolom sendiri sampai tombol Lanjut aktif.';
+    };
+    field.addEventListener('pointerdown',state.cancel,true);
+    field.addEventListener('keydown',state.cancel,true);
+    let offset=0,phase='type';
+    const step=()=>{
+      if(example!==state||epoch!==stepEpoch||
+         !root?.classList.contains('is-open')||!field.isConnected){
+        if(example===state)stopExample(true);
+        return;
+      }
+      if(phase==='type'){
+        state.shown=chars.slice(0,offset).join('');
+        field.value=state.shown; // no synthetic input events: never counts as real input
+        if(offset>0 && offset%3===0)sound('tick');
+        if(offset>=chars.length){
+          phase='hold';
+          q('.fc-guide-feedback').textContent='Ini hanya contoh. Findy akan menghapusnya sebelum kamu mencoba.';
+          exampleTimer=setTimeout(step,1000);
+          return;
+        }
+        offset++;
+        exampleTimer=setTimeout(step,85);
+      }else if(phase==='hold'){
+        phase='erase';
+        exampleTimer=setTimeout(step,180);
+      }else{
+        offset=Math.max(0,offset-1);
+        state.shown=chars.slice(0,offset).join('');
+        field.value=state.shown;
+        if(offset){
+          exampleTimer=setTimeout(step,33);
+          return;
+        }
+        stopExample(true);
+        field.value=original;
+        root.dataset.mood='listening';
+        root.dataset.gesture='typing';
+        q('.fc-guide-bubble').textContent='Sekarang giliranmu, ya!';
+        q('.fc-guide-feedback').textContent='Sekarang ketik sendiri. Contoh tadi tidak disimpan atau dikirim.';
+        field.focus({preventScroll:true});
+        startIdle();
+      }
+    };
+    // Begin after the target has scrolled into view.
+    exampleTimer=setTimeout(step,500);
+    return true;
+  }
+  function clearTarget(){stopExample(true);motion?.follow(null);if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
   function typeInto(element,text,delay=24,done=()=>{}){
     clearTimeout(element._fcTypeTimer);
     const version=(element._fcTypeVersion||0)+1;
@@ -212,6 +299,7 @@
   }
   function onInput(event){
     if(!root?.classList.contains('is-open')||!target||event.target!==target)return;
+    if(example?.el===target)stopExample(false);
     const value=String(target.value||'').trim();
     const count=Array.from(value).length;
     const kind=target.tagName==='SELECT'||target.type==='datetime-local'?'choice':'text';
@@ -321,7 +409,7 @@
     if(s.kind==='input'){
       target.addEventListener('input',onInput,true);
       target.addEventListener('change',onInput,true);
-      if(String(target.value||'').trim()&&inputRule()<=String(target.value).trim().length)onInput({target});
+      if(String(target.value||'').trim()&&inputRule(target)<=String(target.value).trim().length)onInput({target});
     }
     if(s.target==='#filterPanel'){} // Info stage remains inspectable without interaction.
     if(target.closest('.modal-card')){
@@ -330,10 +418,15 @@
     }else target.scrollIntoView({behavior:'smooth',block:'center'});
     if(resizeObserver)resizeObserver.disconnect();
     if('ResizeObserver' in window){resizeObserver=new ResizeObserver(queueLayout);resizeObserver.observe(target);}
-    setTimeout(()=>{if(root?.classList.contains('is-open')&&target){
-      if(s.kind==='input'&&target.matches('input,textarea,select'))target.focus({preventScroll:true});
+    const currentTarget=target,epoch=stepEpoch;
+    setTimeout(()=>{
+      if(!root?.classList.contains('is-open')||stepEpoch!==epoch||target!==currentTarget)return;
+      if(s.kind==='input'&&target.matches('input,textarea,select')){
+        const showing=s.demo&&beginExample(target,s.demo);
+        if(!showing)target.focus({preventScroll:true});
+      }
       queueLayout();
-    }},350);
+    },350);
     setTimeout(queueLayout,700);setTimeout(queueLayout,1100);
     if(!used)startIdle();
   }
@@ -360,9 +453,13 @@
     queueLayout();
   }
   function open(n=0){ensure();index=n;root.classList.add('is-open');motion?.start();render()}
-  function close(){clearTarget();motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
+  function close(){stopExample(true);clearTarget();motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
   function next(){
     unlockAudio();
+    if(example){
+      q('.fc-guide-feedback').textContent='Perhatikan contohnya dulu, lalu isi kolomnya sendiri.';
+      return;
+    }
     if(root?.querySelector('.fc-guide-story.is-typing')){
       const el=q('.fc-guide-story');clearTimeout(el._fcTypeTimer);el._fcTypeVersion=(el._fcTypeVersion||0)+1;el.textContent=steps[index].text;el.classList.remove('is-typing');return;
     }

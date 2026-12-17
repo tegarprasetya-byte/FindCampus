@@ -242,3 +242,46 @@
 }
 
 #fcGuide .fc-guide-sound[aria-pressed="true"]{background:#eae3d6;color:#343e36}
+
+/* v8: one continuous shadow instead of four independently painted overlays.
+   This removes the dark seam lines on the left/above/below the search field. */
+#fcGuide .fc-guide-shade{display:none!important}
+#fcGuide .fc-guide-guard{
+  background:transparent!important;
+  background-color:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  outline:0!important;
+}
+#fcGuide .fc-guide-outline{
+  box-shadow:0 0 0 150vmax rgba(10,17,13,.76)!important;
+  border:3px solid #fff9dc!important;
+  outline:2px solid rgba(201,161,76,.78)!important;
+  outline-offset:1px!important;
+  filter:none!important;
+  pointer-events:none!important;
+}
+#fcGuide[data-spotlight="off"]::before{
+  content:"";position:fixed;inset:0;
+  z-index:1;background:rgba(10,17,13,.76);
+  pointer-events:auto;
+}
+#fcGuide .fc-guide-target.fc-guide-example{
+  color:#b48e39!important;
+  caret-color:transparent!important;
+}
+#fcGuide .fc-guide-target.fc-guide-example::placeholder{color:transparent!important}
+#fcGuide[data-demo="typing"] .fc-guide-mascot{filter:drop-shadow(0 13px 10px #0008)}
+#fcGuide .fc-guide-target.fc-guide-example{
+  background-image:linear-gradient(90deg,transparent,rgba(201,161,76,.08))!important;
+}
+
+/* Demo text lives on the real input outside the tutorial root. */
+.fc-guide-target.fc-guide-example{
+  color:#b48e39!important;
+  caret-color:transparent!important;
+  background-image:linear-gradient(90deg,transparent,rgba(201,161,76,.08))!important;
+}
+.fc-guide-target.fc-guide-example::placeholder{color:transparent!important}
