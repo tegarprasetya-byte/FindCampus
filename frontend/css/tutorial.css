@@ -1,1 +1,42 @@
-#fcGuide{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;overflow:hidden;touch-action:none}#fcGuide.is-open{display:block}.fc-guide-shade{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.fc-guide-target{position:relative!important;z-index:2147483001!important;outline:3px solid #c9a14c!important;outline-offset:5px;box-shadow:0 0 16px #c9a14c99}.fc-guide-dialog{position:fixed;z-index:5;width:min(410px,calc(100vw - 24px));padding:22px 22px 16px;border-radius:17px;background:#fffcf6;color:#343e36;box-shadow:0 16px 45px #0006;pointer-events:auto;animation:fcGuideIn .35s ease}.fc-guide-dialog:after{content:'';position:absolute;left:50%;bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}.fc-guide-kicker{font-size:10px;letter-spacing:.13em;color:#b0842e;font-weight:800}.fc-guide-dialog h2{font-size:22px;margin:8px 28px 7px}.fc-guide-dialog p{font-size:14px;line-height:1.5;margin:0;color:#667066}.fc-guide-close{position:absolute;right:12px;top:6px;border:0;background:transparent;color:#59665a;font-size:27px;cursor:pointer}.fc-guide-dots{display:flex;gap:6px;margin-top:15px}.fc-guide-dots i{width:22px;height:4px;border-radius:5px;background:#ddd5c5}.fc-guide-dots i.on{background:#c9a14c}.fc-guide-actions{display:flex;align-items:center;gap:8px;margin-top:15px}.fc-guide-actions button{border:0;border-radius:10px;padding:9px 13px;font:inherit;cursor:pointer}.fc-guide-skip{background:transparent;color:#777}.fc-guide-sound{background:#eae3d6}.fc-guide-next{margin-left:auto;background:#c9a14c;color:#fff;font-weight:700}.fc-guide-next.ready{background:#5f7c58}.fc-guide-next span{margin-left:8px}.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:url('../img/mascot-female.png') calc(var(--pose) * 25%) 0/500% 200% no-repeat;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotFloat 2.4s ease-in-out infinite}.fc-guide-mascot:after{content:'';position:absolute;width:74px;height:7px;left:calc(var(--point-x,100px) - 45px);top:calc(var(--point-y,140px) - 3px);border-radius:8px;background:#fffcf6;box-shadow:0 0 0 2px #c9a14c;transform-origin:5px 50%;transform:rotate(atan2(var(--point-y,140px) - 140px,var(--point-x,100px) - 92px));animation:fcPoint 1.1s ease-in-out infinite}.fc-guide[data-role=male] .fc-guide-mascot{background-image:url('../img/mascot-male.png')}.fc-guide-success .fc-guide-mascot{animation:fcMascotJump .5s ease,fcMascotFloat 2.4s ease-in-out infinite}.fc-guide-shake .fc-guide-dialog{animation:fcGuideShake .35s ease}#fcTutorialHelp{position:fixed;right:22px;bottom:22px;z-index:1000;width:44px;height:44px;border:0;border-radius:50%;background:#c9a14c;color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 22px #0004;cursor:pointer}@keyframes fcGuideIn{from{opacity:0;transform:translateY(12px)}}@keyframes fcMascotIn{from{opacity:0;transform:translateX(-80px) scale(.86)}}@keyframes fcMascotFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}@keyframes fcMascotJump{50%{translate:0 -24px;rotate:4deg}}@keyframes fcGuideShake{25%{translate:-7px 0}75%{translate:7px 0}}@keyframes fcPoint{0%,100%{translate:0 0}50%{translate:8px -3px}}@media(max-width:720px){.fc-guide-mascot{width:135px;height:220px}.fc-guide-dialog{width:calc(100vw - 24px);padding:18px}.fc-guide-dialog h2{font-size:19px}}
+#fcGuide{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none;overflow:hidden;touch-action:none}
+#fcGuide.is-open{display:block}
+.fc-guide-shade{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.fc-guide-target{position:relative!important;z-index:2147483001!important;outline:3px solid #c9a14c!important;outline-offset:5px;box-shadow:0 0 0 8px #c9a14c30,0 0 18px #c9a14cbb!important;animation:fcTargetPulse 1.6s ease-in-out infinite}
+.fc-guide-dialog{position:fixed;z-index:5;width:min(410px,calc(100vw - 24px));padding:22px 22px 16px;border-radius:17px;background:#fffcf6;color:#343e36;box-shadow:0 16px 45px #0006;pointer-events:auto;animation:fcGuideIn .35s ease}
+.fc-guide-dialog:after{content:'';position:absolute;left:50%;bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}
+.fc-guide-kicker{font-size:10px;letter-spacing:.13em;color:#b0842e;font-weight:800}
+.fc-guide-dialog h2{font-size:22px;margin:8px 28px 7px}
+.fc-guide-dialog p{font-size:14px;line-height:1.5;margin:0;color:#667066}
+.fc-guide-feedback{min-height:20px;margin-top:8px;font-size:12px;font-weight:650;color:#687566}
+.fc-guide-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
+.fc-guide-actions button{border:0;border-radius:10px;padding:9px 13px;font:inherit;cursor:pointer}
+.fc-guide-skip{background:transparent;color:#777}
+.fc-guide-sound{background:#eae3d6}
+.fc-guide-next{margin-left:auto;background:#c9a14c;color:#fff;font-weight:700;transition:background .2s,transform .2s,opacity .2s}
+.fc-guide-next[aria-disabled=true]{opacity:.58;cursor:not-allowed}
+.fc-guide-next.ready{background:#5f7c58;opacity:1;cursor:pointer;animation:fcReadyPulse 1.2s ease-in-out infinite}
+.fc-guide-next span{margin-left:8px}
+.fc-guide-dots{display:flex;gap:6px;margin-top:11px}
+.fc-guide-dots i{width:22px;height:4px;border-radius:5px;background:#ddd5c5}
+.fc-guide-dots i.on{background:#c9a14c}
+.fc-guide-close{position:absolute;right:12px;top:6px;border:0;background:transparent;color:#59665a;font-size:27px;cursor:pointer}
+.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:url('../img/mascot-female.png') calc(var(--pose) * 25%) 0/500% 200% no-repeat;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotFloat 2.4s ease-in-out infinite;transform-origin:50% 85%}
+.fc-guide-mascot span{position:absolute;left:50%;top:-42px;transform:translateX(-50%);width:max-content;max-width:min(225px,70vw);padding:9px 12px;border:2px solid #c9a14c;border-radius:14px;background:#fffcf6;color:#39443a;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 6px 18px #0003;text-align:center;white-space:normal}
+.fc-guide-mascot span:after{content:'';position:absolute;left:calc(50% - 6px);bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}
+.fc-guide[data-role=male] .fc-guide-mascot{background-image:url('../img/mascot-male.png')}
+.fc-guide[data-mood=listening] .fc-guide-mascot{animation:fcMascotListen .7s ease-in-out infinite alternate}
+.fc-guide[data-mood=success] .fc-guide-mascot,.fc-guide-success .fc-guide-mascot{animation:fcMascotJump .6s ease,fcMascotFloat 2.4s ease-in-out infinite}
+.fc-guide[data-mood=encourage] .fc-guide-mascot{animation:fcMascotEncourage .4s ease-in-out 2}
+.fc-guide-shake .fc-guide-dialog{animation:fcGuideShake .35s ease}
+#fcTutorialHelp{position:fixed;right:22px;bottom:22px;z-index:1000;width:44px;height:44px;border:0;border-radius:50%;background:#c9a14c;color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 22px #0004;cursor:pointer}
+@keyframes fcGuideIn{from{opacity:0;transform:translateY(12px)}}
+@keyframes fcMascotIn{from{opacity:0;transform:translateX(-35px) scale(.9)}}
+@keyframes fcMascotFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes fcMascotListen{to{translate:0 -8px;rotate:2deg}}
+@keyframes fcMascotJump{50%{translate:0 -24px;rotate:4deg}}
+@keyframes fcMascotEncourage{25%{rotate:-4deg}75%{rotate:4deg}}
+@keyframes fcGuideShake{25%{translate:-7px 0}75%{translate:7px 0}}
+@keyframes fcTargetPulse{0%,100%{box-shadow:0 0 0 6px #c9a14c22,0 0 16px #c9a14c88}50%{box-shadow:0 0 0 10px #c9a14c42,0 0 22px #c9a14cbb}}
+@keyframes fcReadyPulse{50%{transform:translateY(-2px)}}
+@media(max-width:720px){.fc-guide-mascot{width:135px;height:220px}.fc-guide-dialog{width:calc(100vw - 24px);padding:18px}.fc-guide-dialog h2{font-size:19px}.fc-guide-feedback{font-size:11px}.fc-guide-mascot span{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.fc-guide-target,.fc-guide-next.ready,.fc-guide-mascot{animation:none!important}}
