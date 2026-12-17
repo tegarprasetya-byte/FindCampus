@@ -81,7 +81,7 @@
     motion=window.FindCampusMotion?.create(root,queueLayout)||null;
     q('.fc-guide-close').onclick=close;
     q('.fc-guide-skip').onclick=close;
-    q('.fc-guide-next').onclick=next;
+    q('.fc-guide-next').onclick=e=>{e.stopPropagation();next()};
     q('.fc-guide-sound').onclick=()=>{
       unlockAudio();voice=!voice;
       q('.fc-guide-sound').setAttribute('aria-pressed',String(voice));
@@ -425,6 +425,7 @@
     const dw=dialog.offsetWidth,dh=dialog.offsetHeight;
     const W=innerWidth,H=innerHeight;
     let dx=(W-dw)/2,dy=H-dh-16;
+    root.dataset.mascotCompact='false';
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';
       dialog.style.top=Math.max(8,dy)+'px';
@@ -447,6 +448,13 @@
     }else dialog.style.width='';
     dialog.style.left=Math.max(8,dx)+'px';
     dialog.style.top=Math.max(8,dy)+'px';
+    // On phones, fit the whole mascot in the narrow gap below the dialog.
+    const gap=y-(dy+dialog.offsetHeight);
+    if(W<=700 && gap>=170 && gap<300){
+      root.dataset.mascotCompact='true';
+      motion?.moveTo(W-111,dy+dialog.offsetHeight+8,x+w/2,y+h/2);
+      return;
+    }
     const mw=Math.max(130,Math.min(215,W*.15)),mh=mw*5/3;
     const options=[
       {x:r.right+25,y:r.top-mh*.48},
@@ -481,6 +489,7 @@
         window.openModalLaporan();isDemoForm=true;
       }
     }
+    if(s.target==='#filterLokasi'&&!q('#filterPanel')?.classList.contains('open'))q('#heroSearch [data-filter-toggle]')?.click();
     target=visibleTarget(s);
     if(!target){
       used=true;nextButton.classList.add('ready');nextButton.setAttribute('aria-disabled','false');

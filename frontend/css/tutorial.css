@@ -342,3 +342,9 @@
   min-height:217px!important;
 }
 #fcGuide .fc-mascot-art{width:100%!important;height:100%!important;inset:0!important}
+
+@media(max-width:700px){
+ #fcGuide[data-mascot-compact="true"] .fc-guide-mascot{--fc-mascot-width:95px;min-height:159px!important}
+ #fcGuide[data-mascot-compact="true"] .fc-guide-bubble{left:0!important;top:6px!important;transform:translateX(-100%)!important;max-width:130px!important}
+ #fcGuide[data-mascot-compact="true"] .fc-guide-emote{right:-4px!important;top:0!important}
+}
