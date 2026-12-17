@@ -6,7 +6,8 @@
 .fc-guide-dialog:after{content:'';position:absolute;left:50%;bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}
 .fc-guide-kicker{font-size:10px;letter-spacing:.13em;color:#b0842e;font-weight:800}
 .fc-guide-dialog h2{font-size:22px;margin:8px 28px 7px}
-.fc-guide-dialog p{font-size:14px;line-height:1.5;margin:0;color:#667066}
+.fc-guide-dialog p{min-height:63px;font-size:14px;line-height:1.5;margin:0;color:#667066}
+.fc-guide-dialog p.is-typing:after{content:'▋';display:inline-block;margin-left:2px;color:#c9a14c;animation:fcCursor .7s steps(2,end) infinite}
 .fc-guide-feedback{min-height:20px;margin-top:8px;font-size:12px;font-weight:650;color:#687566}
 .fc-guide-actions{display:flex;align-items:center;gap:8px;margin-top:12px}
 .fc-guide-actions button{border:0;border-radius:10px;padding:9px 13px;font:inherit;cursor:pointer}
@@ -20,23 +21,27 @@
 .fc-guide-dots i{width:22px;height:4px;border-radius:5px;background:#ddd5c5}
 .fc-guide-dots i.on{background:#c9a14c}
 .fc-guide-close{position:absolute;right:12px;top:6px;border:0;background:transparent;color:#59665a;font-size:27px;cursor:pointer}
-.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:url('../img/mascot-female.png') calc(var(--pose) * 25%) 0/500% 200% no-repeat;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotFloat 2.4s ease-in-out infinite;transform-origin:50% 85%}
+.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:url('../img/mascot-female.png') calc(var(--pose) * 25%) 0/500% 200% no-repeat;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotIdle 4.7s ease-in-out .55s infinite;transform-origin:50% 85%;will-change:translate,rotate,scale}
 .fc-guide-mascot span{position:absolute;left:50%;top:-42px;transform:translateX(-50%);width:max-content;max-width:min(225px,70vw);padding:9px 12px;border:2px solid #c9a14c;border-radius:14px;background:#fffcf6;color:#39443a;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 6px 18px #0003;text-align:center;white-space:normal}
 .fc-guide-mascot span:after{content:'';position:absolute;left:calc(50% - 6px);bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}
+.fc-guide-mascot span.is-typing:before{content:'▋';display:inline-block;margin-left:2px;color:#c9a14c;animation:fcCursor .7s steps(2,end) infinite}
 .fc-guide[data-role=male] .fc-guide-mascot{background-image:url('../img/mascot-male.png')}
-.fc-guide[data-mood=listening] .fc-guide-mascot{animation:fcMascotListen .7s ease-in-out infinite alternate}
-.fc-guide[data-mood=success] .fc-guide-mascot,.fc-guide-success .fc-guide-mascot{animation:fcMascotJump .6s ease,fcMascotFloat 2.4s ease-in-out infinite}
-.fc-guide[data-mood=encourage] .fc-guide-mascot{animation:fcMascotEncourage .4s ease-in-out 2}
+.fc-guide[data-mood=talking] .fc-guide-mascot{animation:fcMascotIn .55s ease,fcMascotTalk 1.15s ease-in-out .55s infinite}
+.fc-guide[data-mood=listening] .fc-guide-mascot{animation:fcMascotIn .55s ease,fcMascotListen 2.2s ease-in-out .55s infinite}
+.fc-guide[data-mood=success] .fc-guide-mascot,.fc-guide-success .fc-guide-mascot{animation:fcMascotIn .55s ease,fcMascotJump .65s cubic-bezier(.2,.8,.3,1) .55s}
+.fc-guide[data-mood=encourage] .fc-guide-mascot{animation:fcMascotIn .55s ease,fcMascotEncourage .48s ease-in-out .55s 2}
 .fc-guide-shake .fc-guide-dialog{animation:fcGuideShake .35s ease}
 #fcTutorialHelp{position:fixed;right:22px;bottom:22px;z-index:1000;width:44px;height:44px;border:0;border-radius:50%;background:#c9a14c;color:#fff;font-size:22px;font-weight:800;box-shadow:0 8px 22px #0004;cursor:pointer}
 @keyframes fcGuideIn{from{opacity:0;transform:translateY(12px)}}
 @keyframes fcMascotIn{from{opacity:0;transform:translateX(-35px) scale(.9)}}
-@keyframes fcMascotFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
-@keyframes fcMascotListen{to{translate:0 -8px;rotate:2deg}}
-@keyframes fcMascotJump{50%{translate:0 -24px;rotate:4deg}}
+@keyframes fcMascotIdle{0%,100%{translate:0 0;rotate:0deg;scale:1}22%{translate:1px -3px;rotate:-1deg;scale:1.005}48%{translate:0 -8px;rotate:.8deg;scale:1.012}73%{translate:-1px -4px;rotate:.2deg;scale:1.006}}
+@keyframes fcMascotTalk{0%,100%{translate:0 0;rotate:0deg;scale:1}28%{translate:0 -4px;rotate:-1deg;scale:1.01}62%{translate:1px 0;rotate:1deg;scale:1.005}}
+@keyframes fcMascotListen{0%,100%{translate:0 0;rotate:0deg}35%{translate:-1px -5px;rotate:-1.5deg}70%{translate:1px -2px;rotate:1deg}}
+@keyframes fcMascotJump{45%{translate:0 -22px;rotate:5deg;scale:1.02}75%{translate:0 2px;rotate:-2deg;scale:.99}}
 @keyframes fcMascotEncourage{25%{rotate:-4deg}75%{rotate:4deg}}
 @keyframes fcGuideShake{25%{translate:-7px 0}75%{translate:7px 0}}
 @keyframes fcTargetPulse{0%,100%{box-shadow:0 0 0 6px #c9a14c22,0 0 16px #c9a14c88}50%{box-shadow:0 0 0 10px #c9a14c42,0 0 22px #c9a14cbb}}
 @keyframes fcReadyPulse{50%{transform:translateY(-2px)}}
-@media(max-width:720px){.fc-guide-mascot{width:135px;height:220px}.fc-guide-dialog{width:calc(100vw - 24px);padding:18px}.fc-guide-dialog h2{font-size:19px}.fc-guide-feedback{font-size:11px}.fc-guide-mascot span{font-size:11px}}
+@keyframes fcCursor{50%{opacity:0}}
+@media(max-width:720px){.fc-guide-mascot{width:135px;height:220px}.fc-guide-dialog{width:calc(100vw - 24px);padding:18px}.fc-guide-dialog h2{font-size:19px}.fc-guide-dialog p{min-height:84px}.fc-guide-feedback{font-size:11px}.fc-guide-mascot span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.fc-guide-target,.fc-guide-next.ready,.fc-guide-mascot{animation:none!important}}
