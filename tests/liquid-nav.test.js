@@ -8,7 +8,7 @@ const nav=read('js/nav.js');
 test('logged-in pages share one liquid nav and same-origin cross-document transitions',()=>{
  for(const p of ['beranda','dashboard','chat','detail','profil','tersimpan','cari-foto','scan-qr']){
   const html=read(p+'.html');
-  assert.match(html,/css\/liquid-nav.css\?v=6/);
+  assert.match(html,/css\/liquid-nav.css\?v=7/);
   assert.match(html,/js\/nav.js\?v=bell-close-1/);
  }
  const css=read('css/liquid-nav.css');
