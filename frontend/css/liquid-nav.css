@@ -115,8 +115,9 @@
  .bottom-nav.fc-liquid-nav .fc-liquid-item:active .fc-liquid-icon{filter:brightness(.93)}
 }
 
-/* Buat is a permanent OLIVE 48px action, including when selected.
-   The moving indicator remains gold for ordinary tabs. */
+/* Buat stays olive at rest, then becomes gold as the liquid orb slides over it.
+   Use one 48px pseudo circle with an animated background (not overlapping circles).
+   The + icon also morphs from warm white to dark olive. */
 @media (max-width:860px) {
  .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon {
    position:relative;
@@ -127,31 +128,43 @@
    position:absolute;
    width:48px;
    height:48px;
+   box-sizing:border-box;
    left:50%;
    top:50%;
    transform:translate(-50%,-50%);
    border-radius:50%;
-   background:#343E36;
+   border:4px solid var(--bg-ice);
+   background-color:#343E36;
    box-shadow:0 5px 14px rgba(52,62,54,.18);
    pointer-events:none;
    z-index:0;
-   opacity:1;
+   transition:background-color 550ms cubic-bezier(.22,.9,.3,1);
  }
- .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon svg,
- .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon svg {
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon svg {
    position:relative;
    z-index:1;
    color:#FFFCF6!important;
    stroke:#FFFCF6!important;
+   transition:color 380ms ease,stroke 380ms ease;
  }
- /* Both selected and unselected Buat align with the moving circle center. */
+ /* Anchor both states to the same centre as the moving orb. */
  .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon,
  .bottom-nav.fc-liquid-nav .fc-liquid-item.plus:not(.active) .fc-liquid-icon,
  .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon {
    transform:translateY(-25px) scale(1)!important;
  }
+ /* Active Buat: the gold liquid circle and Buat circle become visually one. */
  .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon::before {
-   opacity:1;
-   background:#343E36;
+   background-color:var(--accent-yellow);
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon svg {
+   color:#343E36!important;
+   stroke:#343E36!important;
+ }
+}
+@media (max-width:860px) and (prefers-reduced-motion:reduce) {
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon::before,
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon svg {
+   transition:none!important;
  }
 }
