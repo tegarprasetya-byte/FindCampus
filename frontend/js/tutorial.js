@@ -1,9 +1,9 @@
 (function(){
   'use strict';
-  const KEY='findcampus_guided_tutorial_v4';
+  const KEY='findcampus_guided_tutorial_v5';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
-    {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Aku Rani dan ini Raka. Kami akan mengajakmu mengenal FindCampus, langkah demi langkah. Yuk, mulai!',emote:'wave'},
+    {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Hai! Aku Findy, maskot FindCampus! Aku akan memandumu mengenal fitur di website ini. Yuk, kita mulai!',emote:'wave'},
     {role:'male',pose:1,title:'Coba cari barang',text:'Tulis nama barang yang ingin kamu cari di sini, misalnya jaket almamater.',target:'#filterKeyword',kind:'input'},
     {role:'female',pose:1,title:'Buka filter pencarian',text:'Klik tombol Filter untuk melihat pilihan lokasi dan jenis laporan.',target:'#heroSearch [data-filter-toggle]',kind:'click'},
     {role:'male',pose:2,title:'Filter mempermudah pencarian',text:'Di panel ini kamu bisa memilih lokasi dan jenis barang. Kita lanjut ke fitur lain, ya!',target:'#filterPanel'},
@@ -15,7 +15,7 @@
     {role:'male',pose:3,title:'Atur waktu kejadian',text:'Kapan barang hilang atau ditemukan? Pilih tanggal serta jam kejadiannya.',target:'#lapWaktu',kind:'input'},
     {role:'female',pose:1,title:'Pilih area kampus',text:'Pilih area kampus lokasi barang hilang atau ditemukan.',target:'#lapLokasi',kind:'input'},
     {role:'male',pose:1,title:'Tambahkan detail lokasi',text:'Tuliskan patokan yang lebih spesifik, misalnya Gedung L1C atau kantin.',target:'#lapDetailLokasi',kind:'input'},
-    {role:'female',pose:3,title:'Ceritakan ciri-ciri barang',text:'Isi deskripsi supaya pengguna lain lebih mudah mengenalinya. Kamu yang mengetik, kami menunggu.',target:'#lapDeskripsi',kind:'input'},
+    {role:'female',pose:3,title:'Ceritakan ciri-ciri barang',text:'Isi deskripsi supaya pengguna lain lebih mudah mengenalinya. Kamu yang mengetik, aku menunggu.',target:'#lapDeskripsi',kind:'input'},
     {role:'male',pose:2,title:'Foto barang (opsional)',text:'Di sini kamu bisa mengunggah sampai tiga foto. Saat latihan, kamu tidak perlu mengunggah foto.',target:'#formBuatLaporan .upload-dropzone'},
     {role:'female',pose:1,title:'Latihan formulir selesai!',text:'Tekan Batal untuk menutup latihan. Data latihan tidak akan dikirim sebagai laporan sungguhan.',target:'#modalLaporan .btn-outline',kind:'click'},
     {role:'male',pose:2,title:'Laporan Saya',text:'Di menu ini, kamu bisa melihat laporan dan memantau perubahan statusnya.',target:'[data-nav="riwayat"]'},
@@ -26,8 +26,22 @@
   ];
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=false,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false;
   function sound(type){
-    if(!audio)return;
-    try{const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;const f={step:440,move:370,focus:560,tick:860,success:740,error:180,idle:390}[type]||440;o.frequency.value=f;o.type=type==='error'?'sawtooth':'sine';g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(type==='error'?.035:.055,now+.01);g.gain.exponentialRampToValueAtTime(.0001,now+(type==='success'?.22:.12));o.connect(g).connect(audio.destination);o.start(now);o.stop(now+.25)}catch{}
+    if(!audio || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    try{
+      const when=audio.currentTime;
+      const notes=type==='success'?[523,659,784]:type==='move'?[320,480]:type==='error'?[240,174]:type==='tick'?[800]:type==='idle'?[390]:[500];
+      notes.forEach((freq,i)=>{
+        const t=when+i*.065,osc=audio.createOscillator(),gain=audio.createGain();
+        osc.type=type==='error'?'triangle':'sine';
+        osc.frequency.setValueAtTime(freq,t);
+        osc.frequency.exponentialRampToValueAtTime(type==='move'?Math.max(120,freq*1.18):Math.max(120,freq*.92),t+.1);
+        gain.gain.setValueAtTime(.0001,t);
+        gain.gain.exponentialRampToValueAtTime(type==='tick'?.013:.036,t+.014);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.17);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(t);osc.stop(t+.19);
+      });
+    }catch(e){}
   }
   function say(text){if(!voice||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='id-ID';u.rate=.96;u.pitch=root?.dataset.role==='female'?1.2:.9;speechSynthesis.speak(u)}
   function ensure(){
@@ -35,6 +49,7 @@
     root=document.createElement('div');root.id='fcGuide';
     root.innerHTML="\n  <svg class=\"fc-guide-shade\" aria-hidden=\"true\" preserveAspectRatio=\"none\"><defs><mask id=\"fcGuideMask\" maskUnits=\"userSpaceOnUse\"><rect id=\"fcGuideMaskBase\" fill=\"white\"/><rect class=\"fc-guide-hole\" fill=\"black\" rx=\"12\"/></mask></defs><rect class=\"fc-guide-shade-fill\" fill=\"rgba(12,19,14,.78)\" mask=\"url(#fcGuideMask)\"/></svg>\n  <div class=\"fc-guide-guard fc-guide-guard-top\"></div><div class=\"fc-guide-guard fc-guide-guard-bottom\"></div>\n  <div class=\"fc-guide-guard fc-guide-guard-left\"></div><div class=\"fc-guide-guard fc-guide-guard-right\"></div>\n  <div class=\"fc-guide-outline\" aria-hidden=\"true\"></div><div class=\"fc-guide-pointer\" aria-hidden=\"true\">☝</div>\n  <div class=\"fc-guide-mascot\" aria-hidden=\"true\"><span class=\"fc-guide-bubble\">Halo!</span><span class=\"fc-guide-emote\">✦</span></div>\n  <section class=\"fc-guide-dialog\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"fcGuideTitle\">\n    <div class=\"fc-guide-head\"><span class=\"fc-guide-brand\">FindCampus <small class=\"fc-guide-name\">Rani</small></span>\n      <div class=\"fc-guide-controls\"><button type=\"button\" class=\"fc-guide-auto\" aria-pressed=\"false\">▶ Auto</button><button type=\"button\" class=\"fc-guide-sound\" aria-pressed=\"false\">♫ Suara</button><button type=\"button\" class=\"fc-guide-skip\">Lewati</button><button type=\"button\" class=\"fc-guide-close\" aria-label=\"Tutup tutorial\">×</button></div>\n    </div>\n    <h2 id=\"fcGuideTitle\"></h2><p class=\"fc-guide-story\"></p><div class=\"fc-guide-feedback\" aria-live=\"polite\"></div>\n    <div class=\"fc-guide-footer\"><div class=\"fc-guide-progress\"><div class=\"fc-guide-progress-fill\"></div></div><button type=\"button\" class=\"fc-guide-next\">Lanjut <span>→</span></button></div>\n  </section>";
     document.body.appendChild(root);
+    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<svg class=\"fc-mascot-svg\" viewBox=\"0 0 240 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\">\n<defs>\n <linearGradient id=\"fcPinShade\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#617247\"/><stop offset=\".55\" stop-color=\"#344A2C\"/><stop offset=\"1\" stop-color=\"#263B29\"/></linearGradient>\n <linearGradient id=\"fcFaceCream\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#FFF9E7\"/><stop offset=\"1\" stop-color=\"#F5E9CA\"/></linearGradient>\n <filter id=\"fcMascotSoft\"><feGaussianBlur stdDeviation=\"2.4\"/></filter>\n</defs>\n<ellipse class=\"fc-mascot-shadow\" cx=\"120\" cy=\"290\" rx=\"57\" ry=\"9\" fill=\"#000\" opacity=\".26\" filter=\"url(#fcMascotSoft)\"/>\n<g class=\"fc-mascot-legs\">\n <path d=\"M91 222 L85 264\" stroke=\"#F8ECCF\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n <path d=\"M147 223 L154 264\" stroke=\"#F8ECCF\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n <path d=\"M64 269 Q62 251 81 253 Q98 255 104 269 Q105 280 89 282 L72 282 Q62 280 64 269\" fill=\"#4A603A\" stroke=\"#273A2C\" stroke-width=\"4\"/>\n <path d=\"M139 268 Q148 248 164 253 Q183 260 180 276 Q168 283 147 281 Q136 279 139 268\" fill=\"#4A603A\" stroke=\"#273A2C\" stroke-width=\"4\"/>\n <path d=\"M65 272 L99 273 M142 272 L177 275\" stroke=\"#EBD8A5\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n</g>\n<g class=\"fc-mascot-arm fc-mascot-arm-left\">\n <path d=\"M60 157 C43 170 25 160 16 143\" fill=\"none\" stroke=\"#2B4031\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n <path d=\"M60 157 C43 170 25 160 16 143\" fill=\"none\" stroke=\"#F7E8C6\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n <path class=\"fc-mascot-glove\" d=\"M14 146 C3 139 1 129 5 122 Q8 119 14 124 L9 110 Q10 105 15 108 L22 121 L22 105 Q24 98 29 102 L31 123 L38 116 Q44 115 44 121 L36 137 Q29 155 14 146\" fill=\"#FFFDF5\" stroke=\"#526143\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n</g>\n<g class=\"fc-mascot-arm fc-mascot-arm-right\">\n <path d=\"M178 159 C197 163 208 155 218 139\" fill=\"none\" stroke=\"#2B4031\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n <path d=\"M178 159 C197 163 208 155 218 139\" fill=\"none\" stroke=\"#F7E8C6\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n <path class=\"fc-mascot-glove\" d=\"M213 135 Q218 127 228 120 L239 115 Q243 111 238 108 Q236 106 232 108 L220 113 L224 101 Q223 95 218 97 L209 119 L199 116 Q194 119 198 126 Q204 137 213 135\" fill=\"#FFFDF5\" stroke=\"#526143\" stroke-width=\"3\" stroke-linejoin=\"round\"/>\n</g>\n<g class=\"fc-mascot-body\">\n <path d=\"M120 38 C70 38 35 73 35 122 C35 170 73 221 120 258 C167 221 205 170 205 122 C205 73 170 38 120 38Z\" fill=\"url(#fcPinShade)\" stroke=\"#263A27\" stroke-width=\"7\" stroke-linejoin=\"round\"/>\n <path d=\"M41 150 Q120 204 200 148\" fill=\"none\" stroke=\"#D5A744\" stroke-width=\"10\" opacity=\".95\"/>\n <path d=\"M60 173 Q120 218 177 174\" fill=\"none\" stroke=\"#9D782D\" stroke-width=\"3\" opacity=\".65\"/>\n <ellipse cx=\"120\" cy=\"122\" rx=\"73\" ry=\"68\" fill=\"url(#fcFaceCream)\" stroke=\"#D9C8A0\" stroke-width=\"2.4\"/>\n <g class=\"fc-mascot-brows\" fill=\"none\" stroke=\"#4B3B2B\" stroke-width=\"4.8\" stroke-linecap=\"round\">\n  <path d=\"M74 89 Q87 78 100 87\"/><path d=\"M141 87 Q155 78 167 89\"/>\n </g>\n <g class=\"fc-mascot-eyes\">\n   <g class=\"fc-eye-left\"><ellipse cx=\"88\" cy=\"113\" rx=\"10\" ry=\"17\" fill=\"#2D2923\"/><ellipse cx=\"84\" cy=\"107\" rx=\"3.8\" ry=\"5.8\" fill=\"#FFF\"/></g>\n   <g class=\"fc-eye-right\"><ellipse cx=\"151\" cy=\"113\" rx=\"10\" ry=\"17\" fill=\"#2D2923\"/><ellipse cx=\"147\" cy=\"107\" rx=\"3.8\" ry=\"5.8\" fill=\"#FFF\"/></g>\n </g>\n <ellipse cx=\"72\" cy=\"139\" rx=\"10\" ry=\"5.4\" fill=\"#F9B78C\" opacity=\".75\"/>\n <ellipse cx=\"169\" cy=\"139\" rx=\"10\" ry=\"5.4\" fill=\"#F9B78C\" opacity=\".75\"/>\n <path class=\"fc-mascot-mouth-smile\" d=\"M101 143 Q120 162 138 143\" fill=\"none\" stroke=\"#473228\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n <path class=\"fc-mascot-mouth-talk\" d=\"M105 144 Q120 136 136 144 Q139 159 121 165 Q104 161 105 144Z\" fill=\"#A95246\" stroke=\"#5A352F\" stroke-width=\"3\"/>\n <ellipse class=\"fc-mascot-mouth-surprise\" cx=\"121\" cy=\"151\" rx=\"9\" ry=\"13\" fill=\"#A95246\" stroke=\"#5A352F\" stroke-width=\"3\"/>\n <path class=\"fc-mascot-bagstrap\" d=\"M158 172 Q185 186 185 211\" fill=\"none\" stroke=\"#D6AA4B\" stroke-width=\"6\" />\n <rect x=\"158\" y=\"194\" width=\"46\" height=\"40\" rx=\"9\" fill=\"#334936\" stroke=\"#1D332A\" stroke-width=\"4\" transform=\"rotate(10 181 214)\"/>\n <circle cx=\"182\" cy=\"209\" r=\"10\" fill=\"none\" stroke=\"#D6AA4B\" stroke-width=\"5\"/><path d=\"M188 215 L196 223\" stroke=\"#D6AA4B\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n <path d=\"M78 198 L111 221 L143 198\" fill=\"none\" stroke=\"#FAEFDB\" stroke-width=\"6\" opacity=\".7\"/>\n</g>\n<g class=\"fc-mascot-hat\">\n <path d=\"M66 39 Q120 12 177 39 L172 52 Q120 39 70 51Z\" fill=\"#30432F\" stroke=\"#192E22\" stroke-width=\"5\"/>\n <path d=\"M50 31 L120 7 L191 31 L121 56Z\" fill=\"#3B5031\" stroke=\"#22362A\" stroke-width=\"5\" stroke-linejoin=\"round\"/>\n <path d=\"M119 7 L176 25\" fill=\"none\" stroke=\"#748354\" stroke-width=\"3\" opacity=\".7\"/>\n <path class=\"fc-mascot-tassel\" d=\"M175 28 C188 47 176 55 181 68\" fill=\"none\" stroke=\"#D9AB45\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n <path d=\"M176 67 L187 67 L189 80 L174 80Z\" fill=\"#D9AB45\"/>\n</g>\n<g class=\"fc-mascot-stars\" fill=\"#E1B953\"><path d=\"M208 56 L213 66 L223 71 L213 76 L208 86 L204 75 L194 71 L205 66Z\"/><path d=\"M24 73 L27 80 L34 83 L27 87 L24 95 L21 87 L14 83 L21 79Z\"/></g>\n<g class=\"fc-mascot-zzz\" fill=\"#FFF0BA\" font-weight=\"900\" font-size=\"19\"><text x=\"191\" y=\"77\">Z</text><text x=\"206\" y=\"54\" font-size=\"14\">z</text></g>\n</svg>");
     q('.fc-guide-close').onclick=close;
     q('.fc-guide-skip').onclick=close;
     q('.fc-guide-next').onclick=next;
@@ -89,13 +104,13 @@
     clearTimeout(idleTimer);
     idleTimer=setTimeout(()=>{
       if(!root?.classList.contains('is-open')||used)return;
-      root.dataset.mood='thinking';root.style.setProperty('--pose','3');
+      root.dataset.mood='thinking';root.dataset.gesture='thinking';
       q('.fc-guide-bubble').textContent='Hmm, aku tunggu kamu~';
       q('.fc-guide-emote').textContent='?';
       sound('idle');
       idleTimer=setTimeout(()=>{
         if(root?.classList.contains('is-open')&&!used){
-          root.dataset.mood='waiting';q('.fc-guide-bubble').textContent='Santai aja ya~';
+          root.dataset.mood='waiting';root.dataset.gesture='idle';q('.fc-guide-bubble').textContent='Santai aja ya~';
           q('.fc-guide-emote').textContent='♪';
         }
       },4500);
@@ -114,7 +129,7 @@
     const tick=()=>{if(!root?.classList.contains('is-open'))return;if(i>=chars.length){element.classList.remove('is-typing');done();return}element.textContent+=chars[i++];const ch=chars[i-1];element._fcTypeTimer=setTimeout(tick,/[,.!?]/.test(ch)?delay*5:delay)};tick();
   }
   function mascotTalk(message,mood='talking',speak=false){
-    root.dataset.mood=mood;const bubble=q('.fc-guide-mascot span');
+    root.dataset.mood=mood;const bubble=q('.fc-guide-bubble');
     if(bubble.textContent!==message)typeInto(bubble,message,20,()=>{if(mood==='talking'||mood==='listening')root.dataset.mood='waiting'});
     if(speak)say(message);
   }
@@ -126,14 +141,14 @@
       if(s.target==='#navBuat'&&!document.getElementById('modalLaporan')?.classList.contains('active'))return;
       used=true;unlockAudio();sound('success');
       root.classList.add('fc-guide-success');
-      root.dataset.mood='success';root.style.setProperty('--pose','4');
+      root.dataset.mood='success';root.dataset.gesture='celebrate';
       q('.fc-guide-emote').textContent='✨';
       q('.fc-guide-bubble').textContent='Mantap, berhasil!';
       q('.fc-guide-next').classList.add('ready');
       q('.fc-guide-next').setAttribute('aria-disabled','false');
       q('.fc-guide-feedback').textContent='Bagus! Tekan Lanjut untuk meneruskan.';
       clearTimeout(idleTimer);
-      setTimeout(()=>{root?.classList.remove('fc-guide-success');if(root)root.dataset.mood='waiting'},1050);
+      setTimeout(()=>{root?.classList.remove('fc-guide-success');if(root)root.dataset.mood='waiting';if(root)root.dataset.gesture='idle'},1050);
     },110);
   }
   function visibleTarget(s){if(!s.target)return null;return all(s.target).find(e=>e.getClientRects().length&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden')||null}
@@ -184,7 +199,7 @@
       const score=3*intersection(a,{left:x,top:y,right:x+w,bottom:y+h})+3*intersection(a,panel)+5*(Math.abs(px-o.x)+Math.abs(py-o.y))+i*20;
       if(score<best.score)best={x:px,y:py,score};
     });
-    mascot.style.left=best.x+'px';mascot.style.top=best.y+'px';
+    mascot.style.left=best.x+'px';mascot.style.top=best.y+'px';root.dataset.facing=x+w/2<best.x+mw/2?'left':'right';
     pointer.style.left=Math.max(8,Math.min(innerWidth-40,r.left+r.width/2-13))+'px';
     pointer.style.top=Math.max(8,Math.min(innerHeight-40,r.top+r.height/2-13))+'px';pointer.style.opacity='1';
   }
@@ -229,8 +244,8 @@
   }
   function render(){
     const s=steps[index];
-    root.dataset.role=s.role;root.dataset.mood='talking';root.style.setProperty('--pose',s.pose);
-    q('.fc-guide-name').textContent=s.role==='female'?'Rani':'Raka';
+    root.dataset.role='findy';root.dataset.mood='talking';root.dataset.gesture=(s.emote==='celebrate'?'celebrate':!s.target?'wave':s.kind==='input'?'typing':'point');root.style.setProperty('--pose',s.pose);
+    q('.fc-guide-name').textContent='Findy';
     q('.fc-guide-emote').textContent=s.emote==='celebrate'?'✨':'✦';
     q('.fc-guide-dialog h2').textContent=s.title;
     q('.fc-guide-progress-fill').style.width=((index+1)/steps.length*100)+'%';
@@ -241,7 +256,7 @@
     sound(index===0?'step':'move');say(s.text);bind(s);
     typeInto(q('.fc-guide-dialog p'),s.text,23,()=>{
       if(root?.classList.contains('is-open')){
-        root.dataset.mood='waiting';if(!used)startIdle();
+        root.dataset.mood='waiting';if(!used){root.dataset.gesture=s.kind==='input'?'typing':'point';startIdle();}
         scheduleAuto();
       }
     });

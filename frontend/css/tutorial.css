@@ -115,3 +115,62 @@
 #fcGuide .fc-guide-mascot{background:none!important}
 #fcGuide .fc-guide-emote{left:auto;right:8px;top:12px;width:auto;min-width:0;max-width:none;height:auto;padding:0;border:0;background:none;box-shadow:none;color:#e8c66d;font-size:22px;line-height:1;transform:none}
 #fcGuide .fc-guide-emote:after{content:none}
+
+
+/* FindCampus mascot: original illustrated pin companion, independently articulated. */
+#fcGuide .fc-guide-mascot{background:none!important;width:clamp(130px,15vw,215px);height:auto;aspect-ratio:240 / 310;filter:drop-shadow(0 11px 9px #0006);isolation:isolate}
+#fcGuide .fc-guide-mascot:before,#fcGuide .fc-guide-mascot:after{display:none!important;content:none!important}
+#fcGuide .fc-mascot-svg{display:block;position:relative;width:100%;height:100%;overflow:visible;transform-origin:50% 78%;animation:fcMascotBreathe 3.3s ease-in-out infinite}
+#fcGuide .fc-mascot-body{transform-origin:120px 160px;animation:fcMascotBodyBreathe 3.6s ease-in-out infinite}
+#fcGuide .fc-mascot-arm{transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+#fcGuide .fc-mascot-arm-left{transform-origin:61px 155px}
+#fcGuide .fc-mascot-arm-right{transform-origin:178px 160px}
+#fcGuide .fc-mascot-hat{transform-origin:120px 41px;animation:fcMascotHatIdle 4s ease-in-out infinite}
+#fcGuide .fc-mascot-tassel{animation:fcMascotTassel 2.4s ease-in-out infinite}
+#fcGuide .fc-mascot-eye-left,#fcGuide .fc-mascot-eye-right{transform-box:fill-box;transform-origin:center;animation:fcMascotBlink 6.8s ease-in-out infinite}
+#fcGuide .fc-mascot-eye-right{animation-delay:.06s}
+#fcGuide .fc-mascot-mouth-talk,#fcGuide .fc-mascot-mouth-surprise,#fcGuide .fc-mascot-zzz{opacity:0}
+#fcGuide .fc-mascot-mouth-smile{opacity:1}
+#fcGuide[data-mood=talking] .fc-mascot-mouth-smile,#fcGuide[data-mood=success] .fc-mascot-mouth-smile,#fcGuide[data-mood=surprise] .fc-mascot-mouth-smile{opacity:0}
+#fcGuide[data-mood=talking] .fc-mascot-mouth-talk{opacity:1;transform-origin:121px 150px;animation:fcMascotMouth .35s ease-in-out infinite}
+#fcGuide[data-mood=success] .fc-mascot-mouth-talk{opacity:1}
+#fcGuide[data-mood=surprise] .fc-mascot-mouth-surprise{opacity:1}
+#fcGuide[data-mood=thinking] .fc-mascot-zzz{opacity:1;animation:fcMascotZzz 2s ease-in-out infinite}
+#fcGuide[data-mood=thinking] .fc-mascot-mouth-surprise{opacity:1}
+#fcGuide[data-mood=thinking] .fc-mascot-mouth-smile{opacity:0}
+#fcGuide .fc-mascot-stars{opacity:.35;transform-origin:120px 120px}
+#fcGuide[data-mood=success] .fc-mascot-stars{opacity:1;animation:fcMascotSparkles .68s ease-out infinite alternate}
+#fcGuide[data-gesture=wave] .fc-mascot-arm-left{transform:rotate(-13deg);animation:fcMascotWave .8s ease-in-out infinite alternate}
+#fcGuide[data-gesture=point] .fc-mascot-arm-right{transform:rotate(-23deg)}
+#fcGuide[data-gesture=typing] .fc-mascot-arm-right{animation:fcMascotTyping .5s ease-in-out infinite alternate}
+#fcGuide[data-gesture=typing] .fc-mascot-arm-left{transform:rotate(8deg)}
+#fcGuide[data-gesture=thinking] .fc-mascot-arm-right{transform:rotate(50deg)}
+#fcGuide[data-gesture=celebrate] .fc-mascot-arm-right{transform:rotate(-42deg);animation:fcMascotCheerR .55s ease-in-out infinite alternate}
+#fcGuide[data-gesture=celebrate] .fc-mascot-arm-left{transform:rotate(-55deg);animation:fcMascotCheerL .55s ease-in-out infinite alternate}
+#fcGuide[data-gesture=idle] .fc-mascot-arm-left{animation:fcMascotIdleHandL 4.2s ease-in-out infinite}
+#fcGuide[data-gesture=idle] .fc-mascot-arm-right{animation:fcMascotIdleHandR 4.2s ease-in-out infinite}
+#fcGuide[data-mood=success] .fc-mascot-svg{animation:fcMascotHooray .65s cubic-bezier(.25,.8,.3,1) both}
+#fcGuide[data-mood=surprise] .fc-mascot-svg{animation:fcMascotSurprise 450ms ease-in-out}
+#fcGuide .fc-guide-bubble{z-index:2;min-width:90px;max-width:170px;top:-8px;left:50%;transform:translate(-50%,-100%);pointer-events:none}
+#fcGuide .fc-guide-emote{position:absolute;right:10px;top:12px;pointer-events:none}
+@keyframes fcMascotBreathe{0%,100%{transform:translateY(0) rotate(0deg)}30%{transform:translateY(-4px) rotate(-1.3deg)}60%{transform:translateY(-10px) rotate(1.1deg)}80%{transform:translateY(-4px) rotate(.2deg)}}
+@keyframes fcMascotBodyBreathe{50%{transform:scale(1.014)}}
+@keyframes fcMascotHatIdle{50%{transform:rotate(1.5deg)}}
+@keyframes fcMascotTassel{0%,100%{transform:rotate(0)}50%{transform:rotate(7deg)}}
+@keyframes fcMascotBlink{0%,39%,41%,79%,81%,100%{transform:scaleY(1)}40%,80%{transform:scaleY(.08)}}
+@keyframes fcMascotMouth{0%,100%{transform:scaleY(.8)}50%{transform:scaleY(1.13)}}
+@keyframes fcMascotWave{0%{transform:rotate(-34deg)}100%{transform:rotate(8deg)}}
+@keyframes fcMascotTyping{0%{transform:rotate(-8deg)}100%{transform:rotate(8deg) translateY(3px)}}
+@keyframes fcMascotCheerR{from{transform:rotate(-37deg)}to{transform:rotate(-53deg)}}
+@keyframes fcMascotCheerL{from{transform:rotate(-48deg)}to{transform:rotate(-64deg)}}
+@keyframes fcMascotIdleHandL{0%,100%{transform:rotate(0)}52%{transform:rotate(-6deg)}}
+@keyframes fcMascotIdleHandR{0%,100%{transform:rotate(0)}52%{transform:rotate(4deg)}}
+@keyframes fcMascotHooray{0%,100%{transform:translateY(0) rotate(0)}45%{transform:translateY(-24px) rotate(6deg)}75%{transform:translateY(3px) rotate(-2deg)}}
+@keyframes fcMascotSurprise{40%{transform:scale(1.08) rotate(-2deg)}}
+@keyframes fcMascotZzz{0%{transform:translateY(3px);opacity:.2}50%{opacity:1}100%{transform:translateY(-10px);opacity:.2}}
+@keyframes fcMascotSparkles{to{transform:scale(1.09) rotate(5deg)}}
+@media(max-width:700px){#fcGuide .fc-guide-mascot{width:118px;height:auto}#fcGuide .fc-guide-bubble{max-width:130px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#fcGuide .fc-mascot-svg,#fcGuide .fc-mascot-body,#fcGuide .fc-mascot-arm,#fcGuide .fc-mascot-eye-left,#fcGuide .fc-mascot-eye-right,#fcGuide .fc-mascot-tassel,#fcGuide .fc-mascot-hat{animation:none!important}}
+
+#fcGuide[data-facing=left] .fc-mascot-svg{scale:-1 1}
+@media(max-width:700px){#fcGuide .fc-guide-mascot{width:130px}}
