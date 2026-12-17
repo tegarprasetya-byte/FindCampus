@@ -10,6 +10,24 @@ const EMOJIS = ['😀', '😊', '😂', '🙂', '😉', '😍', '🙏', '👍', 
 const $ = (id) => document.getElementById(id);
 const initial = (nama) => (nama || '?').trim().charAt(0).toUpperCase();
 
+function setChatPolling(visible) {
+  if(!visible){
+    if(pollTimer)clearInterval(pollTimer);
+    pollTimer=null;
+    return;
+  }
+  if(pollTimer)return;
+  pollTimer=setInterval(async()=>{
+    if(currentLaporanId&&currentLawanId)await refreshRiwayatChat();
+    await loadDaftarPercakapan();
+  },4000);
+}
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||e.data?.type!=='findcampus:frame:visible')return;
+  setChatPolling(!!e.data.visible);
+  if(e.data.visible && currentLaporanId && currentLawanId)refreshRiwayatChat();
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     await requireLogin();
@@ -25,10 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   setupInput();
   await loadDaftarPercakapan();
-  pollTimer = setInterval(async () => {
-    if (currentLaporanId && currentLawanId) await refreshRiwayatChat();
-    await loadDaftarPercakapan();
-  }, 4000);
+  setChatPolling(true);
 
   // Dibuka dari halaman detail -> langsung masuk ke percakapan dengan pelapor
   const p = new URLSearchParams(location.search);

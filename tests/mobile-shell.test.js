@@ -33,3 +33,5 @@ test('framed mobile chat has scrollable messages and composer above persistent b
  assert.match(s,/\.chat-page \.room-body\{min-height:0;overflow-y:auto\}/);
  assert.match(ch,/height:100dvh/);
 });
+
+test('cached chat pauses polling offscreen and resumes when visible',()=>{const read=p=>fs.readFileSync(path.join(__dirname,'..','frontend',p),'utf8');const chat=read('js/chat.js'),shell=read('js/mobile-shell.js');assert.match(chat,/function setChatPolling\(visible\)/);assert.match(chat,/clearInterval\(pollTimer\)/);assert.match(chat,/findcampus:frame:visible/);assert.match(shell,/currentFrame\.contentWindow\?\.postMessage\(\{type:'findcampus:frame:visible',visible:false\}/);assert.match(shell,/if\(locationHref==='about:blank'\)return/);});

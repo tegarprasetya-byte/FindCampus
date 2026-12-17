@@ -55,9 +55,13 @@
    if(typeof setMobileNavActive==='function')setMobileNavActive(tabFor(route));
  }
  function show(frame){
-   if(currentFrame&&currentFrame!==frame)currentFrame.classList.remove('is-active');
+   if(currentFrame&&currentFrame!==frame){
+     currentFrame.classList.remove('is-active');
+     currentFrame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:false},location.origin);
+   }
    currentFrame=frame;
    frame.classList.add('is-active');
+   frame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:true},location.origin);
    frame.setAttribute('aria-hidden','false');
    for(const other of stage.querySelectorAll('iframe')){
      if(other!==frame){other.classList.remove('is-active');other.setAttribute('aria-hidden','true');}
@@ -84,7 +88,9 @@
  }
  function frameLoaded(frame){
    let route;
-   try{route=normalize(frame.contentWindow.location.href);}catch{route=null;}
+   let locationHref='';
+   try{locationHref=frame.contentWindow.location.href;route=normalize(locationHref);}catch{route=null;}
+   if(locationHref==='about:blank')return; // Initial iframe document is not a page redirect.
    if(!route){
      // A login/logout redirect must leave the shell, never trap the sign-in screen inside a frame.
      try{location.replace(frame.contentWindow.location.href);}catch{location.replace('masuk.html');}
@@ -122,8 +128,8 @@
    frame.loading='eager';
    frame.referrerPolicy='same-origin';
    frame.addEventListener('load',()=>frameLoaded(frame));
-   stage.appendChild(frame);
    frame.src=route;
+   stage.appendChild(frame);
    return frame;
  }
  function navigate(input,opts={}){
