@@ -47,7 +47,7 @@ test('tutorial has a continuous physics engine for mascot and focus',()=>{
  assert.match(js,/motion\?\.follow\(target\)/);
  assert.match(js,/motion\?\.moveTo/);
  assert.match(motion,/requestAnimationFrame\(tick\)/);
- assert.match(motion,/function spring\(/);
+ assert.match(motion,/const spring\s*=/);
  assert.match(motion,/function clipRect\(/);
  assert.match(motion,/leftWrap\.setAttribute/);
  assert.match(motion,/rightWrap\.setAttribute/);
