@@ -76,14 +76,36 @@ document.addEventListener('DOMContentLoaded', async () => {
   mountBell(document.getElementById('bellMount'));
   mountUserMenu();
 
-  // Menu navbar di halaman ini berpindah tab tanpa memuat ulang (navbar tidak berkedip/berubah)
-  document.querySelector('.navbar').addEventListener('click', (e) => {
-    const a = e.target.closest('[data-nav="beranda"], [data-nav="riwayat"], #navBuat');
+  // Sidebar and bottom nav switch Beranda/Riwayat within the same document.
+  // Other pages use native same-origin View Transitions, keeping their JS state isolated.
+  const handleTabNavigation = (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button > 0) return;
+    const a = e.target.closest('[data-nav="beranda"], [data-nav="riwayat"], #navBuat, [data-mobile-tab="beranda"], [data-mobile-tab="riwayat"], [data-mobile-tab="create"]');
     if (!a) return;
+    if (a.id === 'navBuat' || a.dataset.mobileTab === 'create') {
+      e.preventDefault();
+      openModalLaporan();
+      return;
+    }
+    const nextTab = a.dataset.nav || a.dataset.mobileTab;
+    if (nextTab !== 'beranda' && nextTab !== 'riwayat') return;
     e.preventDefault();
-    if (a.id === 'navBuat') return openModalLaporan();
-    history.replaceState(null, '', a.dataset.nav === 'riwayat' ? 'beranda.html?tab=riwayat' : 'beranda.html');
-    switchTab(a.dataset.nav);
+    if (nextTab === currentTab) return;
+    history.pushState({fcTab:nextTab}, '', nextTab === 'riwayat' ? 'beranda.html?tab=riwayat' : 'beranda.html');
+    const apply = () => switchTab(nextTab);
+    if (document.startViewTransition && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      document.startViewTransition(apply);
+    else apply();
+  };
+  document.querySelector('.navbar').addEventListener('click', handleTabNavigation);
+  document.querySelector('.bottom-nav')?.addEventListener('click', handleTabNavigation);
+  window.addEventListener('popstate', () => {
+    const nextTab = new URLSearchParams(location.search).get('tab') === 'riwayat' ? 'riwayat' : 'beranda';
+    if (nextTab === currentTab) return;
+    const apply = () => switchTab(nextTab);
+    if (document.startViewTransition && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+      document.startViewTransition(apply);
+    else apply();
   });
   await loadOptions();
   loadStatistik();
@@ -99,17 +121,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 function switchTab(tabName) {
   currentTab = tabName;
   const isRiwayat = tabName === 'riwayat';
-  document.getElementById('containerLaporan').classList.toggle('fc-catalog-grid', !isRiwayat);
+  const list = document.getElementById('containerLaporan');
+  list.classList.add('fc-catalog-grid'); // the shared mobile two-column presentation
+  list.classList.toggle('fc-history-grid', isRiwayat);
 
   document.querySelectorAll('[data-nav]').forEach(a=>{
     const selected=a.dataset.nav === (isRiwayat ? 'riwayat' : 'beranda');
     a.classList.toggle('active',selected);
     if(selected)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   });
-  document.querySelectorAll('.bottom-nav a').forEach(a=>{
-    const href=a.getAttribute('href');
-    if(href==='beranda.html'||href==='beranda.html?tab=riwayat')a.classList.toggle('active',href===(isRiwayat?'beranda.html?tab=riwayat':'beranda.html'));
-  });
+  if (typeof setMobileNavActive === 'function') setMobileNavActive(isRiwayat ? 'riwayat' : 'beranda');
   document.getElementById('heroBox').style.display = isRiwayat ? 'none' : 'flex';
   document.getElementById('catStrip').style.display = isRiwayat ? 'none' : '';
   document.getElementById('activeFilters').style.display = isRiwayat ? 'none' : '';

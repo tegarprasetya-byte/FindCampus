@@ -1,4 +1,4 @@
-/* Mobile public catalog only; history and desktop retain their existing layouts. */
+/* Mobile Beranda and Riwayat share compact two-column cards; desktop is unchanged. */
 @media (max-width: 860px) {
   #containerLaporan.fc-catalog-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -52,4 +52,12 @@
 @media (hover: none) {
   #containerLaporan.fc-catalog-grid .pcard:hover { transform: none; box-shadow: var(--shadow); }
   #containerLaporan.fc-catalog-grid .pcard:hover img { transform: none; }
+}
+
+/* Riwayat shares the catalog grid, including edit/cancel buttons with safe wrapping. */
+@media(max-width:860px){
+ #containerLaporan.fc-history-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #containerLaporan.fc-history-grid .pc-actions{min-width:0}
+ #containerLaporan.fc-history-grid .pc-actions .btn-sm{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+ #containerLaporan.fc-history-grid .pc-reject{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
 }

@@ -1,0 +1,77 @@
+/* FindCampus mobile liquid navigation. Progressive enhancement: full-document
+   links remain usable without View Transitions support. */
+@view-transition { navigation: auto; }
+@media (max-width: 860px) {
+ .fc-app-shell .bottom-nav.fc-liquid-nav {
+   left:8px; right:8px; bottom:calc(7px + env(safe-area-inset-bottom));
+   width:auto; height:72px; display:grid!important; grid-template-columns:repeat(6,minmax(0,1fr));
+   border:1px solid var(--border-color); border-radius:23px; padding:8px 0 5px;
+   background:var(--surface); color:var(--text-muted);
+   box-shadow:0 9px 32px rgba(32,42,33,.18); overflow:visible;
+   isolation:isolate; z-index:500;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-indicator {
+   position:absolute; pointer-events:none; width:calc(100% / 6); height:60px; top:-24px;left:0;
+   transform:translateX(calc(var(--fc-active-index,1) * 100%));
+   transition:transform 550ms cubic-bezier(.22,1.18,.28,1);
+   view-transition-name:fc-mobile-active-orb; z-index:0;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-wave {
+   position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+   width:104px; height:47px; overflow:visible; color:var(--surface); filter:drop-shadow(0 -2px 1px rgba(0,0,0,.025));
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-orb {
+   position:absolute;top:2px;left:50%;transform:translateX(-50%);
+   width:48px;height:48px;border-radius:50%; background:var(--accent-yellow);
+   border:4px solid var(--bg-ice); box-shadow:0 5px 14px rgba(52,62,54,.18);
+ }
+ .bottom-nav.fc-liquid-nav > :is(a,.fc-mobile-menu-toggle) {
+   position:relative;z-index:1;display:flex;flex:none;width:100%;min-width:0;height:58px;
+   flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;
+   background:transparent;border:0;box-shadow:none;border-radius:10px;
+   padding:5px 1px 0!important;margin:0!important;
+   color:var(--text-muted);font:600 10px/1.2 Inter,sans-serif;
+   text-decoration:none;text-align:center;cursor:pointer;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-icon {
+   display:flex;align-items:center;justify-content:center;flex:0 0 26px;
+   width:28px;height:28px;margin:0!important;padding:2px!important;
+   color:inherit;transform:translateY(0) scale(1);
+   transition:transform 520ms cubic-bezier(.22,1.18,.28,1),color .22s ease;
+   background:transparent!important;box-shadow:none!important;border-radius:0!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-icon svg {width:23px;height:23px;stroke:currentColor!important; padding:0!important;background:transparent!important;border-radius:0!important;box-sizing:border-box!important;}
+ .bottom-nav.fc-liquid-nav .fc-liquid-label {display:block;line-height:1.25;white-space:nowrap;font-size:10px;}
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.active {color:var(--heading)!important;}
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon {
+   transform:translateY(-24px) scale(1.07);
+   color:#263027!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-label {
+   color:var(--heading)!important;transform:translateY(-5px);font-weight:750;
+ }
+ .bottom-nav.fc-liquid-nav .fc-mobile-menu-toggle {flex:none!important;min-height:0;}
+ .bottom-nav.fc-liquid-nav .plus span.pl {width:28px;height:28px;margin:0!important;border-radius:0;box-shadow:none;}
+ .bottom-nav.fc-liquid-nav .fc-liquid-item:focus-visible {outline:2px solid var(--accent-yellow);outline-offset:3px;}
+ .fc-app-shell {padding-bottom:calc(95px + env(safe-area-inset-bottom));}
+ .fc-app-shell .fc-icon-rail.fc-mobile-open {bottom:calc(94px + env(safe-area-inset-bottom));}
+}
+@media (max-width: 380px) {
+ .bottom-nav.fc-liquid-nav .fc-liquid-label{font-size:9px}
+ .bottom-nav.fc-liquid-nav .fc-liquid-orb{width:44px;height:44px}
+ .bottom-nav.fc-liquid-nav .fc-liquid-wave{width:92px}
+}
+@media (max-width:860px) and (prefers-reduced-motion:no-preference){
+ ::view-transition-old(root){animation:fc-route-exit 190ms ease-in both}
+ ::view-transition-new(root){animation:fc-route-enter 280ms ease-out both}
+ ::view-transition-group(fc-mobile-active-orb){animation-duration:550ms;animation-timing-function:cubic-bezier(.22,1.18,.28,1)}
+}
+@keyframes fc-route-exit{to{opacity:0;filter:blur(2px)}}
+@keyframes fc-route-enter{from{opacity:0;filter:blur(2px);transform:translateY(7px)}to{opacity:1;filter:none;transform:none}}
+@media(prefers-reduced-motion:reduce){
+ .bottom-nav.fc-liquid-nav .fc-liquid-indicator,.bottom-nav.fc-liquid-nav .fc-liquid-icon{transition:none!important}
+ ::view-transition-old(root),::view-transition-new(root),::view-transition-group(fc-mobile-active-orb){animation-duration:.01ms!important}
+}
+@media (min-width:861px){
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:0s!important}
+}

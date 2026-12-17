@@ -32,7 +32,7 @@ function renderNavbar() {
   nav.setAttribute('aria-label','Navigasi FindCampus');
   nav.innerHTML = `
     ${page === 'beranda.html' ? NAV_SEARCH_HTML : ''}
-    <div class="fc-icon-rail" role="group" aria-label="Menu utama">
+    <div class="fc-icon-rail" id="fcMobileRail" role="group" aria-label="Menu utama">
       <div class="fc-rail-brand"><img src="img/logo-warm.webp" alt="" width="40" height="40"><span class="fc-rail-label">FindCampus</span></div>
       <div class="fc-rail-menu">
         <a href="dashboard.html" class="${cls('dashboard')} fc-rail-link" ${current('dashboard')} aria-label="Dashboard"><svg class="fc-rail-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span class="fc-rail-label">Dashboard</span></a>
@@ -51,6 +51,8 @@ function renderNavbar() {
         <div id="railAccount"></div>
       </div>
     </div>`;
+  // Render before the /auth/me request so cross-document transitions keep the bar present.
+  if(typeof document.createElement==='function' && document.body)mountBottomNav();
 }
 renderNavbar();
 
@@ -124,27 +126,75 @@ function mountUserMenu() {
   mountBottomNav();
 }
 
-// ---------- Menu bawah untuk layar HP ----------
-function mountBottomNav() {
-  if (document.querySelector('.bottom-nav')) return;
-  const page = fcPageName();
-  const tab = new URLSearchParams(location.search).get('tab');
-  const icon = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const nav = document.createElement('nav');
-  nav.className = 'bottom-nav';
-  nav.innerHTML = `
-    <a href="beranda.html" class="${(page === 'beranda.html' && tab !== 'riwayat') || (page==='detail.html'&&!new URLSearchParams(location.search).get('from')) ? 'active' : ''}">${icon('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>')}Beranda</a>
-    <a href="beranda.html?tab=riwayat" class="${tab === 'riwayat' || (page==='detail.html'&&new URLSearchParams(location.search).get('from')==='riwayat') ? 'active' : ''}">${icon('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>')}Laporan</a>
-    <a href="beranda.html?buat=1" class="plus"><span class="pl">${icon('<path d="M12 5v14M5 12h14"/>')}</span>Buat</a>
-    <a href="chat.html" class="${page === 'chat.html' ? 'active' : ''}">${icon('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')}Chat</a>`;
-  nav.insertAdjacentHTML('afterbegin', `<a href="dashboard.html" class="${page==='dashboard.html'?'active':''}">${icon('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}Dasbor</a>`);
-  nav.insertAdjacentHTML('beforeend', `<button type="button" class="fc-mobile-menu-toggle ${['tersimpan.html','cari-foto.html','scan-qr.html','profil.html'].includes(page)?'active':''}" aria-label="Menu akun" aria-expanded="false">${icon('<path d="M4 6h16M4 12h16M4 18h16"/>')}Menu</button>`);
-  document.body.appendChild(nav);
-  const toggle=nav.querySelector('.fc-mobile-menu-toggle'),rail=document.querySelector('.fc-icon-rail');
-  const close=()=>{rail.classList.remove('fc-mobile-open');toggle.setAttribute('aria-expanded','false');};
-  toggle.onclick=()=>{const open=rail.classList.toggle('fc-mobile-open');toggle.setAttribute('aria-expanded',String(open));};
-  document.addEventListener('click',e=>{if(!rail.contains(e.target)&&!toggle.contains(e.target)&&!e.target.closest('.fc-rail-bell-panel'))close();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+// ---------- Animated bottom navigation (mobile) ----------
+function fcMobileRouteKey(){
+ const page=fcPageName(),query=new URLSearchParams(location.search),tab=query.get('tab');
+ if(page==='dashboard.html')return 'dashboard';
+ if(page==='chat.html')return 'chat';
+ if(page==='beranda.html')return query.get('buat')==='1'?'create':tab==='riwayat'?'riwayat':'beranda';
+ if(page==='detail.html')return query.get('from')==='riwayat'?'riwayat':['saved','visual','pickup'].includes(query.get('from'))?'menu':'beranda';
+ return 'menu';
+}
+
+function setMobileNavActive(key){
+ const nav=document.querySelector('.bottom-nav.fc-liquid-nav');
+ if(!nav)return;
+ const keys=['dashboard','beranda','riwayat','create','chat','menu'];
+ const selected=keys.includes(key)?key:'beranda';
+ nav.dataset.active=selected;
+ nav.style.setProperty('--fc-active-index',String(keys.indexOf(selected)));
+ nav.querySelectorAll('[data-mobile-tab]').forEach(el=>{
+  const active=el.dataset.mobileTab===selected;
+  el.classList.toggle('active',active);
+  if(active)el.setAttribute('aria-current','page');
+  else el.removeAttribute('aria-current');
+ });
+}
+
+function mountBottomNav(){
+ if(document.querySelector('.bottom-nav'))return;
+ const icon=(d)=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+ const link=(key,url,label,paths,extra='')=>`<a href="${url}" class="fc-liquid-item ${extra}" data-mobile-tab="${key}" aria-label="${label}"><span class="fc-liquid-icon ${key==='create'?'pl':''}">${icon(paths)}</span><span class="fc-liquid-label">${label}</span></a>`;
+ const nav=document.createElement('nav');
+ nav.className='bottom-nav fc-liquid-nav';
+ nav.setAttribute('aria-label','Navigasi utama mobile');
+ nav.innerHTML=`
+   <span class="fc-liquid-indicator" aria-hidden="true"><svg class="fc-liquid-wave" viewBox="0 0 110 48" preserveAspectRatio="none"><path d="M0 48C18 48 13 31 31 26C39 23 42 13 55 13S71 23 79 26C97 31 92 48 110 48Z" fill="currentColor"/></svg><span class="fc-liquid-orb"></span></span>
+   ${link('dashboard','dashboard.html','Dasbor','<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}
+   ${link('beranda','beranda.html','Beranda','<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>')}
+   ${link('riwayat','beranda.html?tab=riwayat','Laporan','<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/>')}
+   ${link('create','beranda.html?buat=1','Buat','<path d="M12 5v14M5 12h14"/>','plus')}
+   ${link('chat','chat.html','Chat','<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-4A8.5 8.5 0 1 1 21 11.5Z"/>')}
+   <button type="button" class="fc-mobile-menu-toggle fc-liquid-item" data-mobile-tab="menu" aria-label="Menu lainnya" aria-expanded="false" aria-controls="fcMobileRail"><span class="fc-liquid-icon">${icon('<path d="M4 6h16M4 12h16M4 18h16"/>')}</span><span class="fc-liquid-label">Menu</span></button>
+ `;
+ document.body.appendChild(nav);
+ setMobileNavActive(fcMobileRouteKey());
+ const toggle=nav.querySelector('.fc-mobile-menu-toggle'),rail=document.getElementById('fcMobileRail')||document.querySelector('.fc-icon-rail');
+ const close=()=>{
+  if(!rail)return;
+  rail.classList.remove('fc-mobile-open');
+  toggle.setAttribute('aria-expanded','false');
+  setMobileNavActive(fcMobileRouteKey());
+ };
+ toggle.onclick=()=>{
+  if(!rail)return;
+  const open=rail.classList.toggle('fc-mobile-open');
+  toggle.setAttribute('aria-expanded',String(open));
+  setMobileNavActive(open?'menu':fcMobileRouteKey());
+ };
+ document.addEventListener('click',e=>{
+  if(rail&&!rail.contains(e.target)&&!toggle.contains(e.target)&&!e.target.closest('.fc-rail-bell-panel'))close();
+ });
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+ const modal=document.getElementById('modalLaporan');
+ if(modal&&typeof MutationObserver!=='undefined'){
+  new MutationObserver(()=>{
+   const open=modal.classList.contains('active');
+   if(!open&&new URLSearchParams(location.search).get('buat')==='1')history.replaceState(null,'','beranda.html');
+   setMobileNavActive(open?'create':fcMobileRouteKey());
+  }).observe(modal,{attributes:true,attributeFilter:['class']});
+ }
+ window.addEventListener('pageshow',()=>setMobileNavActive(fcMobileRouteKey()));
 }
 
 // Lonceng notifikasi. `container` = elemen tempat lonceng dipasang.
