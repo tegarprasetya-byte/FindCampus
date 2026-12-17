@@ -21,7 +21,7 @@
 .fc-guide-dots i{width:22px;height:4px;border-radius:5px;background:#ddd5c5}
 .fc-guide-dots i.on{background:#c9a14c}
 .fc-guide-close{position:absolute;right:12px;top:6px;border:0;background:transparent;color:#59665a;font-size:27px;cursor:pointer}
-.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:url('../img/mascot-female.png') calc(var(--pose) * 25%) 0/500% 200% no-repeat;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotIdle 4.7s ease-in-out .55s infinite;transform-origin:50% 85%;will-change:translate,rotate,scale}
+.fc-guide-mascot{position:fixed;z-index:4;width:185px;height:300px;background:none;filter:drop-shadow(0 12px 9px #0005);pointer-events:none;animation:fcMascotIn .55s ease,fcMascotIdle 4.7s ease-in-out .55s infinite;transform-origin:50% 85%;will-change:translate,rotate,scale}
 .fc-guide-mascot span{position:absolute;left:50%;top:-42px;transform:translateX(-50%);width:max-content;max-width:min(225px,70vw);padding:9px 12px;border:2px solid #c9a14c;border-radius:14px;background:#fffcf6;color:#39443a;font-size:12px;font-weight:650;line-height:1.35;box-shadow:0 6px 18px #0003;text-align:center;white-space:normal}
 .fc-guide-mascot span:after{content:'';position:absolute;left:calc(50% - 6px);bottom:-12px;border:6px solid transparent;border-top-color:#c9a14c}
 .fc-guide-mascot span.is-typing:before{content:'▋';display:inline-block;margin-left:2px;color:#c9a14c;animation:fcCursor .7s steps(2,end) infinite}
