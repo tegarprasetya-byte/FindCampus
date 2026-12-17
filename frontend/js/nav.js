@@ -129,7 +129,17 @@ function mountUserMenu() {
 
 // ---------- Animated bottom navigation (mobile) ----------
 function fcMobileRouteKey(){
- const page=fcPageName(),query=new URLSearchParams(location.search),tab=query.get('tab');
+ // The persistent shell URL is mobile.html?route=<actual user page>.
+ // Resolve its inner route instead of treating mobile.html as the "Menu" tab.
+ const outer=new URLSearchParams(location.search);
+ const route=fcPageName()==='mobile.html'?(outer.get('route')||'beranda.html'):null;
+ let page=fcPageName(),query=outer;
+ if(route){
+  const inner=new URL(route,location.href);
+  page=fcPageName(inner.pathname);
+  query=inner.searchParams;
+ }
+ const tab=query.get('tab');
  if(page==='dashboard.html')return 'dashboard';
  if(page==='chat.html')return 'chat';
  if(page==='beranda.html')return query.get('buat')==='1'?'create':tab==='riwayat'?'riwayat':'beranda';
@@ -173,7 +183,7 @@ function mountBottomNav(){
  setMobileNavActive(fcMobileRouteKey());
  const toggle=nav.querySelector('.fc-mobile-menu-toggle'),rail=document.getElementById('fcMobileRail')||document.querySelector('.fc-icon-rail');
  const close=()=>{
-  if(!rail)return;
+  if(!rail||!rail.classList.contains('fc-mobile-open'))return;
   rail.classList.remove('fc-mobile-open');
   toggle.setAttribute('aria-expanded','false');
   setMobileNavActive(fcMobileRouteKey());
@@ -185,7 +195,8 @@ function mountBottomNav(){
   setMobileNavActive(open?'menu':fcMobileRouteKey());
  };
  document.addEventListener('click',e=>{
-  if(rail&&!rail.contains(e.target)&&!toggle.contains(e.target)&&!e.target.closest('.fc-rail-bell-panel'))close();
+  // Never reset the liquid indicator on ordinary tab clicks.
+  if(rail?.classList.contains('fc-mobile-open')&&!rail.contains(e.target)&&!toggle.contains(e.target)&&!e.target.closest('.fc-rail-bell-panel'))close();
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
  const modal=document.getElementById('modalLaporan');

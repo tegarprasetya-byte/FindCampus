@@ -75,3 +75,18 @@
 @media (min-width:861px){
  ::view-transition-old(root),::view-transition-new(root){animation-duration:0s!important}
 }
+
+/* Keep the indicator animation tied to the active route, including the persistent shell. */
+@media(max-width:860px){
+ .fc-mobile-host .bottom-nav.fc-liquid-nav .fc-liquid-indicator{
+   transition:transform 550ms cubic-bezier(.22,.9,.3,1)!important;
+   will-change:transform;
+ }
+ .fc-mobile-host .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon{
+   transition:transform 520ms cubic-bezier(.22,.9,.3,1),color .22s ease;
+ }
+}
+@media(max-width:860px) and (prefers-reduced-motion:reduce){
+ .fc-mobile-host .bottom-nav.fc-liquid-nav .fc-liquid-indicator,
+ .fc-mobile-host .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon{transition:none!important;will-change:auto}
+}

@@ -38,3 +38,16 @@ test('Beranda and Laporan switch without a full document navigation and support 
  assert.match(js,/querySelector\('\.bottom-nav'\)\?\.addEventListener\('click', handleTabNavigation\)/);
  assert.match(js,/classList\.toggle\('fc-history-grid', isRiwayat\)/);
 });
+
+test('persistent mobile shell maps every bottom tab to its correct icon, never Menu by default',()=>{
+ const routeSource=nav.slice(nav.indexOf('function fcMobileRouteKey('),nav.indexOf('function setMobileNavActive('));
+ for(const [route,expected] of [['dashboard.html','dashboard'],['beranda.html','beranda'],['beranda.html?tab=riwayat','riwayat'],['beranda.html?buat=1','create'],['chat.html','chat'],['tersimpan.html','menu'],['cari-foto.html','menu']]){
+  const context=vm.createContext({fcPageName:(p='/mobile.html')=>p.split('/').pop(),location:{pathname:'/mobile.html',search:'?route='+encodeURIComponent(route),href:'https://example.test/mobile.html'},URL,URLSearchParams});
+  vm.runInContext(routeSource,context);
+  assert.equal(vm.runInContext('fcMobileRouteKey()',context),expected,route);
+ }
+ assert.match(nav,/if\(!rail\|\|!rail\.classList\.contains\('fc-mobile-open'\)\)return/);
+ assert.match(nav,/if\(rail\?\.classList\.contains\('fc-mobile-open'\)/);
+ const shell=read('js/mobile-shell.js');
+ assert.match(shell,/setMobileNavActive\(tabFor\(desiredRoute\|\|frame\.dataset\.route/);
+});

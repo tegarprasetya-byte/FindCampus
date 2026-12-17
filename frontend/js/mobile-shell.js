@@ -67,6 +67,8 @@
      if(other!==frame){other.classList.remove('is-active');other.setAttribute('aria-hidden','true');}
    }
    loading.hidden=true;
+   // Cached frames may become visible after an async load: reassert the real tab.
+   if(typeof setMobileNavActive==='function')setMobileNavActive(tabFor(desiredRoute||frame.dataset.route||'beranda.html'));
    try{document.title=frame.contentDocument?.title||'FindCampus';}catch{}
  }
  function updateBeranda(frame,route){
