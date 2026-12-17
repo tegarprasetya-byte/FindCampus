@@ -47,8 +47,17 @@ Pendaftaran memakai kode OTP 6 digit yang dikirim ke email kampus (`@students.un
 
 Akun fiktif ini otomatis tersedia pada database baru setelah `npm run setup` atau impor SQL pada database baru. Untuk database lama, jalankan `npm run demo:accounts` (tidak menimpa akun yang sudah ada). Keduanya aktif dan terverifikasi; gunakan menu Masuk biasa. Tidak dapat menerima email/OTP. Jangan gunakan data asli saat demo publik; nonaktifkan akun demo sesudah pengujian.
 
-## Akun admin bawaan
-Email admin: `admin@unila.ac.id`. Untuk ngrok, wajib jalankan `npm run admin:password` jika masih menggunakan password bawaan. Simpan hasilnya secara pribadi.
+## Akun admin bawaan (database baru)
+
+| Keterangan | Nilai |
+| --- | --- |
+| Email | `admin@unila.ac.id` |
+| Password awal | `AdminFindCampus2026!` |
+| Role | Admin |
+
+**Hanya untuk pengujian lokal pada database baru:** password di atas berasal dari seed `database/findcampus.sql`. Jika password admin pernah diubah, gunakan password baru; seed ini tidak mereset password database lama.
+
+**Wajib ganti password bawaan sebelum membuka aplikasi lewat ngrok atau akses publik.** Jalankan `npm run admin:password` pada mesin lokal, lalu simpan password acak yang muncul secara pribadi. Jangan memakai password bawaan untuk akun atau data nyata.
 
 ## Alur login
 - **MASUK** (halaman utama): cukup Email + Password.
