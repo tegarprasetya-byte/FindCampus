@@ -1,1 +1,37 @@
 .tool-tabs,.tool-actions{display:flex;gap:10px;flex-wrap:wrap}.tool-tabs a[aria-current]{background:var(--primary-navy);color:#fff}.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}.tool-card{border:1px solid var(--border-color);background:var(--surface);border-radius:16px;padding:14px;min-width:0;overflow-wrap:anywhere}.tool-card img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--surface-2)}.tool-card h3{margin:12px 0 6px}.tool-card p{color:var(--text-muted);font-size:13px;margin:6px 0 12px}.tool-card a{color:var(--heading)}.tool-form{display:grid;gap:12px;max-width:620px;margin:14px 0}.tool-form label{display:grid;gap:6px}.tool-form input,.tool-form select{width:100%}.tool-card .tool-actions{margin-top:14px}.tool-qr{width:min(100%,220px);height:auto;display:block;image-rendering:pixelated;margin:12px 0;background:white}.tool-code{overflow-wrap:anywhere;font-family:monospace;font-size:12px}.tool-video{width:min(100%,420px);border-radius:14px;background:#000}.tool-notice{color:var(--text-muted);margin:12px 0}.tool-card h2{font-size:18px}.tool-preview{max-width:220px;max-height:220px;object-fit:contain;border-radius:12px}.tool-card+.tool-card{margin-top:10px}.tool-grid .tool-card+.tool-card{margin-top:0}
+/* Jadwal Serah Terima — tema Warm Sand. */
+.fc-pickup-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.fc-pickup-tabs{display:flex;gap:7px;padding:5px;background:var(--surface-2);border:1px solid var(--border-color);border-radius:14px}
+.fc-pickup-tab{border:0;background:transparent;color:var(--text-muted);font-weight:700;border-radius:11px;padding:10px 14px;cursor:pointer}
+.fc-pickup-tab[aria-pressed="true"]{background:var(--surface);color:var(--heading);box-shadow:0 2px 9px rgba(52,62,54,.09)}
+.fc-pickup-tab span{font-size:12px;margin-left:4px;opacity:.65}
+.fc-pickup-heading h2{font-size:20px;color:var(--heading);margin:0 0 4px}
+.fc-pickup-heading p{color:var(--text-muted);font-size:14px;margin:0 0 18px}
+.fc-pickup-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}
+.fc-pickup-card{padding:20px;border:1px solid var(--border-color);border-radius:19px;background:var(--surface);box-shadow:0 4px 15px rgba(52,62,54,.04)}
+.fc-pickup-card-head{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.fc-pickup-card h3{font-size:19px;color:var(--heading);margin:5px 0 9px;overflow-wrap:anywhere}
+.fc-pickup-role{font-size:12px;color:var(--text-muted)}
+.fc-pickup-badge{font-size:12px;font-weight:700;border-radius:999px;padding:7px 10px;white-space:nowrap;background:var(--surface-2);color:var(--heading)}
+.fc-pickup-badge.is-done,.fc-pickup-badge.is-approved{background:rgba(52,106,77,.12);color:#32684a}
+.fc-pickup-badge.is-pending{background:rgba(201,161,76,.18);color:#82631f}
+.fc-pickup-badge.is-rejected{background:rgba(162,77,60,.12);color:#a24d3c}
+.fc-pickup-details{padding:10px 0;margin:8px 0 12px;border-top:1px solid var(--border-color);border-bottom:1px solid var(--border-color)}
+.fc-pickup-details p{display:flex;gap:10px;align-items:flex-start;color:var(--text-dark);font-size:14px;margin:8px 0}
+.fc-pickup-actions{display:flex;flex-wrap:wrap;gap:8px}
+.fc-pickup-actions a,.fc-pickup-actions button{font-size:13px}
+.fc-pickup-edit details{margin-top:14px}
+.fc-pickup-edit summary{cursor:pointer;color:var(--heading);font-weight:600;padding:10px 0}
+.fc-pickup-edit form{padding-top:4px;margin-bottom:0}
+.fc-pickup-qrbox{padding:14px;background:var(--surface-2);border-radius:14px;margin-top:15px}
+.fc-pickup-summary{font-size:13px;color:var(--text-muted);margin:16px 0 0}
+.fc-pickup-empty,.fc-pickup-scan{background:var(--surface);border:1px solid var(--border-color);border-radius:18px;padding:20px}
+.fc-pickup-empty{grid-column:1/-1;text-align:center}
+.fc-pickup-empty p{color:var(--text-muted);margin:9px 0 17px}
+.fc-pickup-scan{margin-bottom:22px}
+.fc-pickup-scan[hidden]{display:none}
+.fc-pickup-scan h2{color:var(--heading);font-size:19px;margin:0}
+:root[data-theme="dark"] .fc-pickup-badge.is-done,:root[data-theme="dark"] .fc-pickup-badge.is-approved{color:#a7e1b8}
+:root[data-theme="dark"] .fc-pickup-badge.is-pending{color:#ebcb7e}
+:root[data-theme="dark"] .fc-pickup-badge.is-rejected{color:#ffada0}
+@media(max-width:560px){.fc-pickup-toolbar{align-items:stretch}.fc-pickup-toolbar>button{width:100%}.fc-pickup-tabs{width:100%}.fc-pickup-tab{flex:1}.fc-pickup-card{padding:16px}.fc-pickup-card-head{flex-wrap:wrap}}

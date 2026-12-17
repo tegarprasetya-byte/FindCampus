@@ -1,6 +1,20 @@
 const idLaporan = new URLSearchParams(location.search).get('id');
 let detailData = null;
 
+function goBackDetail() {
+  const sources={riwayat:'beranda.html?tab=riwayat',saved:'tersimpan.html',
+    visual:'cari-foto.html',pickup:'scan-qr.html',dashboard:'dashboard.html',chat:'chat.html'};
+  const source=new URLSearchParams(location.search).get('from');
+  if(Object.prototype.hasOwnProperty.call(sources,source)){location.href=sources[source];return;}
+  try{
+    const previous=new URL(document.referrer),page=previous.pathname.split('/').pop();
+    if(previous.origin===location.origin &&
+       ['beranda.html','dashboard.html','chat.html','tersimpan.html','cari-foto.html','scan-qr.html','profil.html'].includes(page) &&
+       history.length>1){history.back();return;}
+  }catch(_){ /* Detail dibuka langsung */ }
+  location.href='beranda.html';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   if (!idLaporan) {
     location.href = 'beranda.html';
@@ -59,7 +73,7 @@ async function loadDetail() {
     document.getElementById('btnSerahTerima')?.remove();
     configureActions(d, isHilang);
     const extra=document.getElementById('detailExtras');
-    extra.innerHTML=(['dipublikasikan','proses_klaim'].includes(d.status)?saveButton(d.id_laporan):'')+(d.peran_serah_terima&&d.status==='siap_diambil'?'<a class="btn-outline" href="scan-qr.html?id='+Number(d.id_laporan)+'">Jadwal & Scan QR</a>':'');
+    extra.innerHTML=(['dipublikasikan','proses_klaim'].includes(d.status)?saveButton(d.id_laporan):'')+(d.peran_serah_terima&&d.status==='siap_diambil'?'<a class="btn-outline" href="scan-qr.html?id='+Number(d.id_laporan)+'">Buka Jadwal Serah Terima</a>':'');
     refreshSaveButtons();
     loadSaran(isHilang);
     loadKategoriSama(d);
@@ -221,7 +235,7 @@ function tambahTombolSerahTerima(d) {
     b.textContent = penemu ? 'Konfirmasi manual: Sudah Diserahkan' : 'Konfirmasi manual: Sudah Diterima';
     b.onclick = () => konfirmasiSerahTerima(b);
     info.innerText = penemu
-      ? 'Klaim diterima Admin. Buat QR di menu Scan QR ketika menyerahkan barang. Jika pemilik memindai QR, laporan langsung selesai. Konfirmasi manual adalah alternatif.'
+      ? 'Klaim diterima Admin. Buat QR langsung dari menu Jadwal Serah Terima ketika menyerahkan barang. Jika pemilik memindai QR, laporan langsung selesai. Konfirmasi manual adalah alternatif.'
       : 'Klaim Anda diterima. Pindai QR penemu atau masukkan kode manual setelah barang diterima untuk langsung menyelesaikan laporan. Konfirmasi manual adalah alternatif.';
   }
   document.getElementById('sidebarAksi').prepend(b);
