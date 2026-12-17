@@ -3,7 +3,7 @@
   const KEY='findcampus_guided_tutorial_v10';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
-    {role:'female',pose:0,title:'Hai, aku Findy!',text:'Aku bakal temani kamu kenalan sama FindCampus. Yuk, mulai!',emote:'sparkle'},
+    {role:'female',pose:0,title:'Hai, aku Findy!',text:'Aku Findy, maskot FindCampus. Aku bakal temani kamu kenalan, yuk!',emote:'sparkle'},
     {role:'male',pose:1,title:'Cari barang',text:'Aku contohkan cari “jaket almamater”. Perhatikan caranya, ya.',target:'#filterKeyword',kind:'input',demo:'jaket almamater',emote:'music'},
     {role:'female',pose:1,title:'Buka Filter',text:'Aku buka Filter biar pencarianmu lebih terarah. Coba lihat pilihannya!',target:'#heroSearch [data-filter-toggle]',kind:'click',emote:'fire'},
     {role:'male',pose:2,title:'Atur pencarian',text:'Pilih lokasi dan jenis laporan di sini. Ini tips biar hasilnya lebih pas.',target:'#filterPanel',emote:'lamp'},
