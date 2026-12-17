@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  const KEY='findcampus_guided_tutorial_v5';
+  const KEY='findcampus_guided_tutorial_v6';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
     {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Hai! Aku Findy, maskot FindCampus! Aku akan memandumu mengenal fitur di website ini. Yuk, kita mulai!',emote:'wave'},
@@ -125,8 +125,21 @@
   }
   function clearTarget(){if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
   function typeInto(element,text,delay=24,done=()=>{}){
-    clearTimeout(element._fcTypeTimer);const chars=Array.from(String(text));let i=0;element.textContent='';element.classList.add('is-typing');
-    const tick=()=>{if(!root?.classList.contains('is-open'))return;if(i>=chars.length){element.classList.remove('is-typing');done();return}element.textContent+=chars[i++];const ch=chars[i-1];element._fcTypeTimer=setTimeout(tick,/[,.!?]/.test(ch)?delay*5:delay)};tick();
+    clearTimeout(element._fcTypeTimer);
+    const version=(element._fcTypeVersion||0)+1;
+    element._fcTypeVersion=version;
+    const chars=Array.from(String(text));
+    let i=0;
+    element.textContent='';
+    element.classList.add('is-typing');
+    const tick=()=>{
+      if(!root?.classList.contains('is-open')||element._fcTypeVersion!==version)return;
+      if(i>=chars.length){element.classList.remove('is-typing');done();return}
+      element.textContent+=chars[i++];
+      const ch=chars[i-1];
+      element._fcTypeTimer=setTimeout(tick,/[,.!?]/.test(ch)?delay*5:delay);
+    };
+    tick();
   }
   function mascotTalk(message,mood='talking',speak=false){
     root.dataset.mood=mood;const bubble=q('.fc-guide-bubble');
@@ -150,6 +163,52 @@
       clearTimeout(idleTimer);
       setTimeout(()=>{root?.classList.remove('fc-guide-success');if(root)root.dataset.mood='waiting';if(root)root.dataset.gesture='idle'},1050);
     },110);
+  }
+
+  // Practice inputs must be filled by the user before advancing.
+  function inputRule(el){
+    if(!el)return 1;
+    if(el.tagName==='SELECT'||el.type==='datetime-local')return 1;
+    if(el.id==='filterKeyword')return 2;
+    if(el.id==='lapNama'||el.id==='lapDetailLokasi')return 3;
+    if(el.id==='lapDeskripsi')return 12;
+    return 1;
+  }
+  function onInput(event){
+    if(!root?.classList.contains('is-open')||!target||event.target!==target)return;
+    const value=String(target.value||'').trim();
+    const count=Array.from(value).length;
+    const kind=target.tagName==='SELECT'||target.type==='datetime-local'?'choice':'text';
+    const valid=(target.checkValidity?.()??true)&&count>=inputRule(target);
+    const wasUsed=used;
+    used=valid;
+    q('.fc-guide-next').setAttribute('aria-disabled',String(!valid));
+    q('.fc-guide-next').classList.toggle('ready',valid);
+    q('.fc-guide-feedback').textContent=valid
+      ? 'Bagus! Kamu sudah mengisi bagian ini. Tekan Lanjut untuk melanjutkan.'
+      : kind==='choice'?'Pilih opsi yang sesuai pada kolom yang disorot.':
+        count?'Sudah '+count+' karakter. Isi sedikit lagi, ya.':'Silakan isi kolom yang sedang disorot.';
+    if(valid&&!wasUsed){
+      clearTimeout(idleTimer);
+      unlockAudio();sound('success');
+      root.dataset.mood='success';
+      root.dataset.gesture='celebrate';
+      q('.fc-guide-emote').textContent='✨';
+      mascotTalk('Yeay! Kamu berhasil!','success');
+      root.classList.add('fc-guide-success');
+      setTimeout(()=>{
+        if(!root?.classList.contains('is-open')||target!==event.target)return;
+        root.classList.remove('fc-guide-success');
+        root.dataset.mood='waiting';
+        root.dataset.gesture='idle';
+      },950);
+    }else if(!valid){
+      root.dataset.mood='listening';
+      root.dataset.gesture='typing';
+      if(!wasUsed)startIdle();
+    }else if(count%4===0&&count>0){
+      sound('tick');
+    }
   }
   function visibleTarget(s){if(!s.target)return null;return all(s.target).find(e=>e.getClientRects().length&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden')||null}
   function layout(){
@@ -253,13 +312,14 @@
     q('.fc-guide-next').innerHTML=index===steps.length-1?'Mulai Gunakan FindCampus ✓':'Lanjut <span>→</span>';
     clearTimeout(autoTimer);
     mascotTalk(s.kind==='input'?'Aku tunggu kamu mengisi, ya~':s.emote==='celebrate'?'Yeay! Kita berhasil!':'Lihat yang kutunjuk!', 'talking');
-    sound(index===0?'step':'move');say(s.text);bind(s);
+    sound(index===0?'step':'move');say(s.text);
     typeInto(q('.fc-guide-dialog p'),s.text,23,()=>{
       if(root?.classList.contains('is-open')){
         root.dataset.mood='waiting';if(!used){root.dataset.gesture=s.kind==='input'?'typing':'point';startIdle();}
         scheduleAuto();
       }
     });
+    bind(s);
     queueLayout();
   }
   function open(n=0){ensure();index=n;root.classList.add('is-open');render()}

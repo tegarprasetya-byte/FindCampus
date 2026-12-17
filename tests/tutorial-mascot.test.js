@@ -25,6 +25,18 @@ test('guided tutorial keeps input and optional form in practice mode', () => {
   assert.match(js, /kind:'input'/);
   assert.match(js, /formBuatLaporan/);
   assert.match(js, /stopImmediatePropagation/);
-  assert.match(js, /findcampus_guided_tutorial_v5/);
-  assert.match(html, /js\/tutorial\.js\?v=5/);
+  assert.match(js, /findcampus_guided_tutorial_v6/);
+  assert.match(html, /js\/tutorial\.js\?v=6/);
+});
+
+test('search tutorial has working input handler and unobscured spotlight', () => {
+ const js=get('js/tutorial.js'), css=get('css/tutorial.css');
+ assert.match(js,/function onInput\(event\)/);
+ assert.match(js,/target\.addEventListener\('input',onInput,true\)/);
+ assert.match(js,/function inputRule\(el\)/);
+ assert.match(css,/\.fc-guide-shade\{display:none!important\}/);
+ assert.match(css,/background:rgba\(10,17,13,\.76\)!important/);
+ const a=js.indexOf('function render(){'),b=js.indexOf('function open(n=0)',a);
+ const section=js.slice(a,b);
+ assert.ok(section.indexOf("typeInto(q('.fc-guide-dialog p')") < section.indexOf('bind(s);'));
 });

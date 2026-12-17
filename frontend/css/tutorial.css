@@ -174,3 +174,20 @@
 
 #fcGuide[data-facing=left] .fc-mascot-svg{scale:-1 1}
 @media(max-width:700px){#fcGuide .fc-guide-mascot{width:130px}}
+
+/* v6: opaque-outside panels leave the focused feature truly unobscured. */
+#fcGuide .fc-guide-shade{display:none!important}
+#fcGuide .fc-guide-guard{
+  position:fixed!important;
+  z-index:2!important;
+  background:rgba(10,17,13,.76)!important;
+  pointer-events:auto!important;
+  backdrop-filter:blur(1px);
+  -webkit-backdrop-filter:blur(1px);
+}
+#fcGuide .fc-guide-outline{
+  pointer-events:none!important;
+  border:3px solid #fff9dc!important;
+  box-shadow:0 0 0 2px rgba(201,161,76,.8),0 0 22px rgba(201,161,76,.8)!important;
+}
+#fcGuide .fc-guide-target{outline:2px solid #fff9dc!important;outline-offset:3px!important}
