@@ -350,4 +350,6 @@
 }
 
 /* Separate transparent pose files render consistently across mobile frames. */
-#fcGuide .fc-mascot-art{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:none!important;opacity:1!important;visibility:visible!important;z-index:1!important}
+#fcGuide .fc-mascot-art{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:none!important;opacity:1;visibility:visible!important;z-index:1!important}
+
+#fcGuide .fc-mascot-art{transform-origin:50% 70%;backface-visibility:hidden;will-change:opacity,transform}

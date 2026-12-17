@@ -24,6 +24,7 @@
     {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',emote:'question'},
     {role:'female',pose:4,title:'Kamu siap!',text:'Hore, sekarang kamu siap pakai FindCampus! Tekan tanda tanya kalau butuh panduan lagi.',emote:'celebrate'}
   ];
+  let poseRequest=0;
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
   // Louder, distinct sound families: realistic short key clicks for input,
   // softer character blips for dialog, a whoosh for motion and chimes for success.
@@ -77,7 +78,7 @@
     root=document.createElement('div');root.id='fcGuide';
     root.innerHTML="\n  <svg class=\"fc-guide-shade\" aria-hidden=\"true\" preserveAspectRatio=\"none\"><defs><mask id=\"fcGuideMask\" maskUnits=\"userSpaceOnUse\"><rect id=\"fcGuideMaskBase\" fill=\"white\"/><rect class=\"fc-guide-hole\" fill=\"black\" rx=\"12\"/></mask></defs><rect class=\"fc-guide-shade-fill\" fill=\"rgba(12,19,14,.78)\" mask=\"url(#fcGuideMask)\"/></svg>\n  <div class=\"fc-guide-guard fc-guide-guard-top\"></div><div class=\"fc-guide-guard fc-guide-guard-bottom\"></div>\n  <div class=\"fc-guide-guard fc-guide-guard-left\"></div><div class=\"fc-guide-guard fc-guide-guard-right\"></div>\n  <div class=\"fc-guide-outline\" aria-hidden=\"true\"></div><div class=\"fc-guide-pointer\" aria-hidden=\"true\">☝</div>\n  <div class=\"fc-guide-mascot\" aria-hidden=\"true\"><span class=\"fc-guide-bubble\">Halo!</span><span class=\"fc-guide-emote\">✦</span></div>\n  <section class=\"fc-guide-dialog\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"fcGuideTitle\">\n    <div class=\"fc-guide-head\"><span class=\"fc-guide-brand\">FindCampus <small class=\"fc-guide-name\">Rani</small></span>\n      <div class=\"fc-guide-controls\"><button type=\"button\" class=\"fc-guide-auto\" aria-pressed=\"false\">▶ Auto</button><button type=\"button\" class=\"fc-guide-sound\" aria-pressed=\"true\">♫ Suara aktif</button><button type=\"button\" class=\"fc-guide-skip\">Lewati</button><button type=\"button\" class=\"fc-guide-close\" aria-label=\"Tutup tutorial\">×</button></div>\n    </div>\n    <h2 id=\"fcGuideTitle\"></h2><p class=\"fc-guide-story\"></p><div class=\"fc-guide-feedback\" aria-live=\"polite\"></div>\n    <div class=\"fc-guide-footer\"><div class=\"fc-guide-progress\"><div class=\"fc-guide-progress-fill\"></div></div><button type=\"button\" class=\"fc-guide-next\">Lanjut <span>→</span></button></div>\n  </section>";
     document.body.appendChild(root);
-    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<img class=\"fc-mascot-art\" src=\"img/findy-wave.png\" alt=\"\" draggable=\"false\"><svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\"><g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g><g class=\"fc-mascot-body\"></g></svg>");
+    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<img class=\"fc-mascot-art\" data-pose=\"wave\" src=\"img/findy-wave.png\" alt=\"\" draggable=\"false\"><svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\"><g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g><g class=\"fc-mascot-body\"></g></svg>");
     ['wave','point','pointleft','fire','angry','sleepy','music','lamp','qr','celebrate'].forEach(name=>{const img=new Image();img.src='img/findy-'+name+'.png'});
     motion=window.FindCampusMotion?.create(root,queueLayout)||null;
     q('.fc-guide-close').onclick=close;
@@ -338,8 +339,40 @@
   function showEmote(name='sparkle'){
     const glyph={sparkle:'✨',music:'🎵',fire:'🔥',question:'❓',lamp:'💡',celebrate:'✨',wave:'✨',sleepy:'💤',angry:'😤'};
     const pose={sparkle:'wave',wave:'wave',music:'music',fire:'fire',question:'angry',lamp:'lamp',celebrate:'celebrate',sleepy:'sleepy',angry:'angry'}[name]||'wave';
-    const art=q('.fc-mascot-art');
-    if(art)art.src='img/findy-'+pose+'.png';
+    const mascot=q('.fc-guide-mascot');
+    const current=[...mascot.querySelectorAll('.fc-mascot-art')].at(-1);
+    const src='img/findy-'+pose+'.png';
+    if(current?.dataset.pose!==pose){
+      const request=++poseRequest;
+      const incoming=new Image();
+      incoming.className='fc-mascot-art';
+      incoming.dataset.pose=pose;
+      incoming.src=src;
+      incoming.alt='';
+      incoming.draggable=false;
+      Promise.resolve(incoming.decode?.()).then(()=>{
+        if(request!==poseRequest||!root?.classList.contains('is-open'))return;
+        const layers=[...mascot.querySelectorAll('.fc-mascot-art')];
+        layers.slice(0,-1).forEach(el=>el.remove());
+        const previous=layers.at(-1);
+        previous?.getAnimations().forEach(a=>a.cancel());
+        mascot.insertBefore(incoming,previous?.nextSibling||mascot.firstChild);
+        if(!previous||matchMedia('(prefers-reduced-motion: reduce)').matches||!incoming.animate){
+          previous?.remove();
+          return;
+        }
+        const enter=incoming.animate([
+          {opacity:0,transform:'translate3d(10px,8px,0) scale(.93) rotate(-4deg)'},
+          {opacity:1,transform:'translate3d(-2px,-7px,0) scale(1.03) rotate(2deg)',offset:.7},
+          {opacity:1,transform:'none'}
+        ],{duration:420,easing:'cubic-bezier(.2,.8,.25,1)',fill:'forwards'});
+        previous.animate([
+          {opacity:1,transform:'none'},
+          {opacity:0,transform:'translate3d(-8px,-5px,0) scale(.96) rotate(3deg)'}
+        ],{duration:260,easing:'ease-out',fill:'forwards'});
+        enter.finished.catch(()=>{}).then(()=>{previous.remove();enter.cancel()});
+      },()=>{});
+    }
     const el=q('.fc-guide-emote');el.textContent=glyph[name]||name||glyph.sparkle;
     el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
   }
