@@ -114,3 +114,52 @@
  .bottom-nav.fc-liquid-nav .fc-liquid-item .fc-liquid-label{color:#343E36}
  .bottom-nav.fc-liquid-nav .fc-liquid-item:active .fc-liquid-icon{filter:brightness(.93)}
 }
+
+/* Persistent gold Create button (not only when its tab is selected).
+   Keep the original 28px icon box so every column and label stays aligned.
+   The 48px background matches the moving liquid indicator's circle. */
+@media (max-width: 860px) {
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon {
+   position:relative;
+   isolation:isolate;
+   color:#343E36!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon::before {
+   content:"";
+   position:absolute;
+   top:50%;
+   left:50%;
+   width:48px;
+   height:48px;
+   border-radius:50%;
+   background:var(--accent-yellow);
+   box-shadow:0 5px 14px rgba(52,62,54,.18);
+   transform:translate(-50%,-50%);
+   pointer-events:none;
+   z-index:0;
+   opacity:1;
+   transition:opacity 180ms ease;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon svg {
+   position:relative;
+   z-index:1;
+   color:#343E36!important;
+   stroke:#343E36!important;
+ }
+ /* Raise the background at rest without moving the "Buat" label. */
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus:not(.active) .fc-liquid-icon {
+   transform:translateY(-14px) scale(1)!important;
+ }
+ /* When selected, the real moving 48px orb provides the gold background. */
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon::before {
+   opacity:0;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus.active .fc-liquid-icon {
+   transform:translateY(-25px) scale(1)!important;
+ }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon::before {
+   transition:none!important;
+ }
+}
