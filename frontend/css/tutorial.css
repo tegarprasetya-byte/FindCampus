@@ -285,3 +285,9 @@
   background-image:linear-gradient(90deg,transparent,rgba(201,161,76,.08))!important;
 }
 .fc-guide-target.fc-guide-example::placeholder{color:transparent!important}
+
+/* v9: visibly show completed examples without allowing an accidental submit. */
+.fc-guide-target.fc-guide-example{caret-color:transparent!important}
+#fcGuide[data-demo="typing"] .fc-guide-next[aria-disabled="true"],
+#fcGuide[data-demo="choosing"] .fc-guide-next[aria-disabled="true"]{cursor:progress}
+#fcGuide[data-demo="done"] .fc-guide-next{animation:fcReadyPulse 1.2s ease-in-out infinite}

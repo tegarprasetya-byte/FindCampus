@@ -25,8 +25,8 @@ test('guided tutorial keeps input and optional form in practice mode', () => {
   assert.match(js, /kind:'input'/);
   assert.match(js, /formBuatLaporan/);
   assert.match(js, /stopImmediatePropagation/);
-  assert.match(js, /findcampus_guided_tutorial_v8/);
-  assert.match(html, /js\/tutorial\.js\?v=8/);
+  assert.match(js, /findcampus_guided_tutorial_v9/);
+  assert.match(html, /js\/tutorial\.js\?v=9/);
 });
 
 test('search tutorial has working input handler and unobscured spotlight', () => {
@@ -52,26 +52,26 @@ test('tutorial has a continuous physics engine for mascot and focus',()=>{
  assert.match(motion,/leftWrap\.setAttribute/);
  assert.match(motion,/rightWrap\.setAttribute/);
  assert.match(motion,/setGuard\(guards\.top/);
- assert.match(html,/tutorial-motion\.js\?v=8/);
+ assert.match(html,/tutorial-motion\.js\?v=9/);
 });
 
-test('the mascot follows input manually and auto mode cannot fill fields',()=>{
+test('Findy types examples while keeping backend report submission blocked',()=>{
  const js=get('js/tutorial.js');
- assert.match(js,/if\(s\.kind==='input'\)return/);
+ assert.match(js,/function beginExample\(field,value\)/);
  assert.match(js,/target\.addEventListener\('input',onInput,true\)/);
  assert.match(js,/formBuatLaporan.*return/);
  assert.match(js,/speechSynthesis|rhythmic character SFX/);
 });
 
 
-test('demonstration types example then clears it before actual input',()=>{
+test('demonstration types examples and enables Next only after completion',()=>{
  const js=get('js/tutorial.js'),css=get('css/tutorial.css');
  assert.match(js,/function beginExample\(field,value\)/);
- assert.match(js,/function stopExample\(restore=true\)/);
+ assert.match(js,/function stopExample\(restore=false\)/);
  assert.match(js,/demo:'jaket almamater'/);
  assert.match(js,/field\.value=state\.shown/);
- assert.match(js,/field\.value=original/);
- assert.match(js,/field\.focus\(\{preventScroll:true\}\)/);
+ assert.match(js,/function completeExample\(/);
+ assert.match(js,/nextButton\.setAttribute\('aria-disabled',String\(!used\)\)/);
  assert.match(js,/if\(example\)/);
  assert.match(css,/\.fc-guide-target\.fc-guide-example/);
 });
@@ -81,4 +81,22 @@ test('no visible overlay join lines because the backdrop is one shadow',()=>{
  assert.match(css,/box-shadow:0 0 0 150vmax rgba\(10,17,13,\.76\)!important/);
  assert.match(css,/background:transparent!important/);
  assert.match(motion,/dataset\.spotlight=activeFocus\?'on':'off'/);
+});
+
+test('mascot fills all practice fields while the visitor uses Next only',()=>{
+ const js=get('js/tutorial.js');
+ assert.match(js,/demo:'jaket almamater'/);
+ assert.match(js,/demo:'Dompet kulit cokelat'/);
+ assert.match(js,/demo:'choice'/);
+ assert.match(js,/demo:'date'/);
+ assert.match(js,/demo:'radio'/);
+ assert.match(js,/function demoClick\(s,el\)/);
+ assert.match(js,/function demoSelect\(field,mode\)/);
+ assert.match(js,/function completeExample\(/);
+ assert.match(js,/field\.value=state\.shown/);
+ assert.match(js,/field\.value=val/);
+ assert.match(js,/nextButton\.setAttribute\('aria-disabled','false'\)/);
+ assert.match(js,/e\.preventDefault\(\);e\.stopImmediatePropagation\(\)/);
+ assert.doesNotMatch(js,/field\.dispatchEvent\(new Event\('input'/);
+ assert.match(js,/if\(!auto\|\|!root\?\.classList\.contains\('is-open'\)\|\|index>=steps\.length-1\|\|!used\|\|example\)return/);
 });
