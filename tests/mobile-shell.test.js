@@ -11,7 +11,7 @@ test('all mobile user pages redirect only top-level mobile sessions into the per
   const h=read(p+'.html');
   assert.match(h,/js\/mobile-entry.js\?v=1/);
   assert.match(h,/css\/mobile-frame.css\?v=1/);
-  assert.match(h,/js\/nav.js\?v=mobile-shell-1/);
+  assert.match(h,/js\/nav.js\?v=bell-close-1/);
  }
 });
 test('shell keeps the liquid navigation mounted and caches main content frames',()=>{

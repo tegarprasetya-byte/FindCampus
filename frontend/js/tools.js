@@ -13,5 +13,155 @@ function qrScanner(){return '<form id="scanForm" class="tool-form"><label>Kode Q
 async function scanCode(code){const m=String(code).trim().match(/^FC1:(\d+):[a-f0-9]{32}$/);if(!m){toast('Format kode tidak valid.','error');return;}try{const r=await apiFetch('/pengambilan/'+Number(m[1])+'/scan',{method:'POST',body:JSON.stringify({code:String(code).trim()})});stopCamera();toast(r.message,'success');if(r.data?.selesai){location.href='detail.html?id='+Number(m[1])+'&from=pickup';return;}await pickupPage();}catch(e){toast(e.message,'error');}}
 function bindScanner(){const form=document.getElementById('scanForm'),field=document.getElementById('scanCode'),video=document.getElementById('scanVideo'),msg=document.getElementById('scanMsg');form.onsubmit=e=>{e.preventDefault();scanCode(field.value);};document.getElementById('stopCam').onclick=()=>{stopCamera();video.hidden=true;};document.getElementById('startCam').onclick=async()=>{if(!('BarcodeDetector' in window)||!navigator.mediaDevices?.getUserMedia){msg.textContent='Pemindaian kamera tidak didukung. Masukkan kode manual.';return;}try{stopCamera();const detector=new BarcodeDetector({formats:['qr_code']});camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=camera;video.hidden=false;await video.play();let busy=false;scanTimer=setInterval(async()=>{if(busy)return;busy=true;try{const x=await detector.detect(video);if(x.length){field.value=x[0].rawValue;stopCamera();video.hidden=true;await scanCode(field.value);}}catch{}finally{busy=false;}},350);}catch(e){stopCamera();msg.textContent='Kamera tidak dapat dibuka. Gunakan kode manual.';}};document.getElementById('qrFile').onchange=async e=>{if(!e.target.files[0])return;if(!('BarcodeDetector' in window)){msg.textContent='Browser tidak mendukung pemindaian gambar QR. Gunakan kode manual.';return;}try{const image=await createImageBitmap(e.target.files[0]);const x=await new BarcodeDetector({formats:['qr_code']}).detect(image);image.close();if(x.length){field.value=x[0].rawValue;await scanCode(field.value);}else msg.textContent='QR tidak ditemukan.';}catch{msg.textContent='Gambar tidak dapat dibaca.';}};}
 async function pickupPage(){stopCamera();const {data}=await apiFetch('/pengambilan');tool.innerHTML='<h2>Verifikasi QR</h2><p class="tool-notice">Pindai hanya setelah menerima barang. QR atau kode manual yang valid langsung menyelesaikan serah terima.</p>'+qrScanner()+'<h2 style="margin:22px 0 12px">Pengambilan aktif</h2><div id="pickupCards"></div>';bindScanner();const host=document.getElementById('pickupCards');if(!data.length){host.textContent='Belum ada klaim diterima yang siap diambil.';return;}data.sort((a,b)=>Number(b.id_laporan===Number(params.get('id')))-Number(a.id_laporan===Number(params.get('id'))));for(const r of data){const id=Number(r.id_laporan),s=r.jadwal,c=document.createElement('article');c.className='tool-card';c.innerHTML='<h2>'+escapeHtml(r.nama_barang)+'</h2><p>Peran: '+escapeHtml(r.role)+'</p><p>Jadwal: '+(s?escapeHtml(s.status)+' · '+escapeHtml(new Date(s.waktu).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}))+' WIB · '+escapeHtml(s.tempat):'Belum diusulkan')+'</p><form class="tool-form"><label>Waktu (WIB)<input class="form-control" name="waktu" type="datetime-local" required></label><label>Tempat pengambilan<input class="form-control" name="tempat" maxlength="255" required></label><button class="btn-yellow">Usulkan / ubah jadwal</button></form><div class="tool-actions">'+(s&&s.status==='menunggu'&&Number(s.diusulkan_oleh)!==Number(currentUser.id_user)?'<button class="btn-navy" data-action="setujui">Setujui jadwal</button><button class="btn-outline" data-action="tolak">Tolak jadwal</button>':'')+(r.role==='penemu'&&!r.qr?.used_at?'<button class="btn-outline" data-qr>Buat QR serah terima (10 menit)</button>':'')+'<a class="btn-outline" href="detail.html?id='+id+'&from=pickup">Lihat detail barang</a></div><p>'+ (r.qr?.used_at?'QR sudah dipindai sebelum pembaruan. Gunakan konfirmasi manual jika masih diperlukan.':'QR belum diverifikasi.')+'</p><div class="qr-result"></div>';host.appendChild(c);const form=c.querySelector('form');form.onsubmit=async e=>{e.preventDefault();try{await apiFetch('/pengambilan/'+id+'/jadwal',{method:'PUT',body:JSON.stringify({aksi:'usul',waktu:new Date(form.waktu.value+'+07:00').toISOString(),tempat:form.tempat.value,revisi:s?.revisi})});toast('Usulan dikirim.','success');await pickupPage();}catch(e){toast(e.message,'error');}};c.querySelectorAll('[data-action]').forEach(b=>b.onclick=async()=>{try{await apiFetch('/pengambilan/'+id+'/jadwal',{method:'PUT',body:JSON.stringify({aksi:b.dataset.action,revisi:s.revisi})});await pickupPage();}catch(e){toast(e.message,'error');}});const qr=c.querySelector('[data-qr]');if(qr)qr.onclick=async()=>{if(!confirm('Buat QR setelah barang siap diserahkan kepada pemilik yang terverifikasi? Scan yang valid langsung menyelesaikan laporan.'))return;qr.disabled=true;try{const {data}=await apiFetch('/pengambilan/'+id+'/qr',{method:'POST'});const out=c.querySelector('.qr-result');out.innerHTML='<canvas class="tool-qr" aria-label="Kode QR pengambilan"></canvas><p>Scan setelah barang benar-benar diterima. Kode manual (rahasia, berlaku 10 menit):</p><p class="tool-code"></p>';drawPickupQR(out.querySelector('canvas'),data.code);out.querySelector('.tool-code').textContent=data.code;}catch(e){toast(e.message,'error');}finally{qr.disabled=false;}};}}
-async function visualPage(){tool.innerHTML='<h2>Cari dengan foto</h2><p class="tool-notice">ResNet-50 membandingkan kategori objek dari foto. Maksimal 6 laporan terbaru yang memiliki foto; hasil bukan bukti kepemilikan. Foto pencarian dikirim ke Cloudflare AI untuk analisis, tidak disimpan sebagai laporan. Hindari foto identitas atau data sensitif.</p><form class="tool-form" id="visualForm"><label>Foto barang<input name="foto" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>Kategori (opsional)<select name="kategori" class="form-control"><option value="">Semua kategori</option></select></label><button class="btn-yellow">Cari kemiripan foto</button></form><div id="visualResult" role="status"></div>';const f=document.getElementById('visualForm');try{const {data}=await apiFetch('/master/kategori');f.kategori.insertAdjacentHTML('beforeend',data.map(x=>'<option value="'+Number(x.id_kategori)+'">'+escapeHtml(x.nama_kategori)+'</option>').join(''));}catch{}f.onsubmit=async e=>{e.preventDefault();const out=document.getElementById('visualResult'),btn=f.querySelector('button');btn.disabled=true;out.textContent='Menganalisis foto...';try{const img=await createImageBitmap(f.foto.files[0]),scale=Math.min(1,512/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close();const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',.85)),fd=new FormData();fd.append('foto',blob,'query.jpg');fd.append('kategori',f.kategori.value);const r=await apiFetch('/visual-search',{method:'POST',body:fd});out.innerHTML='<p class="tool-notice">'+Number(r.dibandingkan)+' kandidat diperiksa.</p>'+(r.data.length?cards(r.data):'<p>Belum ada hasil yang cukup mirip. Coba kategori atau foto lain.</p>');refreshSaveButtons();}catch(e){out.textContent=e.message||'Pencarian gagal.';}finally{btn.disabled=false;}};}
+
+let visualStream = null;
+let visualBusy = false;
+function stopVisualCamera() {
+  if (visualStream) visualStream.getTracks().forEach(track => track.stop());
+  visualStream = null;
+  const video = document.getElementById('visualCameraVideo');
+  if (video) video.srcObject = null;
+  const preview = document.getElementById('visualCameraPreview');
+  if (preview) preview.hidden = true;
+}
+window.addEventListener('pagehide', stopVisualCamera);
+window.addEventListener('message', (event) => {
+  if (event.origin === location.origin && event.data?.type === 'findcampus:frame:visible' && event.data.visible === false) stopVisualCamera();
+});
+
+async function visualSearchPhoto(file) {
+  const form = document.getElementById('visualForm');
+  const out = document.getElementById('visualResult');
+  const searchBtn = document.getElementById('visualSearchBtn');
+  const takeBtn = document.getElementById('visualCaptureBtn');
+  const cameraBtn = document.getElementById('visualOpenCamera');
+  if (!file || visualBusy) return;
+  visualBusy = true;
+  [searchBtn, takeBtn, cameraBtn].forEach(btn => { if (btn) btn.disabled = true; });
+  out.textContent = 'Menganalisis foto...';
+  try {
+    if (!file.type.startsWith('image/')) throw new Error('Pilih foto atau ambil gambar barang terlebih dahulu.');
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 512 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    img.close();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .85));
+    if (!blob) throw new Error('Foto tidak bisa diproses.');
+    const fd = new FormData();
+    fd.append('foto', blob, 'query.jpg');
+    fd.append('kategori', form.elements.namedItem('kategori').value);
+    const result = await apiFetch('/visual-search', {method:'POST', body: fd});
+    out.innerHTML = '<p class="tool-notice">' + Number(result.dibandingkan) + ' kandidat diperiksa.</p>' +
+      (result.data.length ? cards(result.data) : '<p>Belum ada hasil yang cukup mirip. Coba kategori atau foto lain.</p>');
+    refreshSaveButtons();
+  } catch (error) {
+    out.textContent = error.message || 'Pencarian gagal.';
+  } finally {
+    visualBusy = false;
+    [searchBtn, takeBtn, cameraBtn].forEach(btn => { if (btn) btn.disabled = false; });
+  }
+}
+
+async function visualPage() {
+  tool.innerHTML = `
+    <h2>Cari dengan foto</h2>
+    <p class="tool-notice">ResNet-50 membandingkan kategori objek dari foto. Maksimal 6 laporan terbaru yang memiliki foto; hasil bukan bukti kepemilikan. Foto pencarian dikirim ke Cloudflare AI untuk analisis, tidak disimpan sebagai laporan. Hindari foto identitas atau data sensitif.</p>
+    <form class="tool-form" id="visualForm">
+      <div class="fc-visual-choose">
+        <button class="btn-yellow" type="button" id="visualOpenCamera">📷 Ambil Foto Langsung</button>
+        <label class="fc-visual-file-label">Atau unggah foto
+          <input name="foto" type="file" accept="image/jpeg,image/png,image/webp">
+        </label>
+      </div>
+      <input id="visualCameraFallback" type="file" accept="image/*" capture="environment" hidden aria-label="Ambil foto dengan kamera">
+      <div id="visualCameraPreview" class="fc-visual-camera" hidden>
+        <video id="visualCameraVideo" playsinline autoplay muted aria-label="Pratinjau kamera"></video>
+        <div class="tool-actions">
+          <button type="button" id="visualCaptureBtn" class="btn-yellow">📸 Foto & Cari Sekarang</button>
+          <button type="button" id="visualCancelCamera" class="btn-outline">Tutup Kamera</button>
+        </div>
+      </div>
+      <label>Kategori (opsional)
+        <select name="kategori" class="form-control"><option value="">Semua kategori</option></select>
+      </label>
+      <button type="submit" id="visualSearchBtn" class="btn-outline">Cari menggunakan foto unggahan</button>
+    </form>
+    <div id="visualResult" role="status" aria-live="polite"></div>`;
+  const form = document.getElementById('visualForm');
+  const fileInput = form.elements.namedItem('foto');
+  const fallback = document.getElementById('visualCameraFallback');
+  const cameraBtn = document.getElementById('visualOpenCamera');
+  const cameraPreview = document.getElementById('visualCameraPreview');
+  const video = document.getElementById('visualCameraVideo');
+  const captureBtn = document.getElementById('visualCaptureBtn');
+  const cancelBtn = document.getElementById('visualCancelCamera');
+  const out = document.getElementById('visualResult');
+  try {
+    const {data} = await apiFetch('/master/kategori');
+    form.elements.namedItem('kategori').insertAdjacentHTML('beforeend',
+      data.map(x => '<option value="' + Number(x.id_kategori) + '">' + escapeHtml(x.nama_kategori) + '</option>').join(''));
+  } catch { /* Kategori tetap opsional jika endpoint master gagal. */ }
+
+  cameraBtn.addEventListener('click', async () => {
+    if (visualBusy) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      fallback.click();
+      return;
+    }
+    try {
+      stopVisualCamera();
+      visualStream = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: {facingMode: {ideal:'environment'}}
+      });
+      video.srcObject = visualStream;
+      cameraPreview.hidden = false;
+      await video.play();
+      video.scrollIntoView({behavior:'smooth',block:'nearest'});
+    } catch (error) {
+      stopVisualCamera();
+      if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        out.textContent = 'Izin kamera ditolak. Aktifkan izin kamera atau gunakan unggah foto.';
+      } else {
+        // The native camera capture remains a fallback for browsers without in-page camera.
+        fallback.click();
+      }
+    }
+  });
+
+  captureBtn.addEventListener('click', async () => {
+    if (visualBusy || !video.videoWidth || !video.videoHeight) {
+      out.textContent = 'Kamera belum siap. Coba lagi.';
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 1024 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const photo = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .9));
+    stopVisualCamera();
+    if (photo) await visualSearchPhoto(photo);
+    else out.textContent = 'Foto gagal diambil. Coba ulangi.';
+  });
+  cancelBtn.addEventListener('click', stopVisualCamera);
+  fallback.addEventListener('change', async () => {
+    const photo = fallback.files?.[0];
+    if (photo) {
+      stopVisualCamera();
+      await visualSearchPhoto(photo);
+      fallback.value = '';
+    }
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const photo = fileInput.files?.[0];
+    if (!photo) { out.textContent = 'Pilih foto terlebih dahulu atau tekan Ambil Foto Langsung.'; return; }
+    stopVisualCamera();
+    await visualSearchPhoto(photo);
+  });
+}
+
 (async()=>{try{await requireLogin();mountBell(document.getElementById('bellMount'));mountUserMenu();if(tab==='saved'){await savedPage();document.addEventListener('savedchange',()=>savedPage());}else if(tab==='pickup')await pickupPage();else if(tab==='visual')await visualPage();else throw new Error('Halaman fitur tidak dikenali.');}catch(e){tool.textContent=e.message||'Tidak dapat memuat fitur.';}})();

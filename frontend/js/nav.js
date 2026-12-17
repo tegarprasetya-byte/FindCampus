@@ -269,7 +269,7 @@ function mountBell(container, { dark = false } = {}) {
           <small>${formatTanggal(n.created_at, true)}</small>
         </div>`).join('')
       : '<div class="bell-empty">Belum ada notifikasi.</div>';
-    panel.innerHTML = `<div class="bell-head"><span>Notifikasi</span><button data-act="all">Tandai semua dibaca</button></div>${items}`;
+    panel.innerHTML = `<div class="bell-head"><span>Notifikasi</span><div class="fc-bell-head-actions"><button type="button" data-act="all">Tandai semua dibaca</button><button type="button" class="fc-bell-close" data-act="close" aria-label="Tutup notifikasi" title="Tutup notifikasi">&times;</button></div></div>${items}`;
   }
 
   btn.onclick = async (e) => {
@@ -277,7 +277,7 @@ function mountBell(container, { dark = false } = {}) {
     const open = panel.classList.toggle('open');
     btn.setAttribute('aria-expanded',String(open));
     if (open) {
-      panel.innerHTML = '<div class="bell-head"><span>Notifikasi</span></div>' + Array.from({ length: 3 }, () => '<div class="bell-item"><div class="skeleton" style="height:13px;width:55%;margin-bottom:8px"></div><div class="skeleton" style="height:11px;width:90%"></div></div>').join('');
+      panel.innerHTML = '<div class="bell-head"><span>Notifikasi</span><button type="button" class="fc-bell-close" data-act="close" aria-label="Tutup notifikasi" title="Tutup notifikasi">&times;</button></div>' + Array.from({ length: 3 }, () => '<div class="bell-item"><div class="skeleton" style="height:13px;width:55%;margin-bottom:8px"></div><div class="skeleton" style="height:11px;width:90%"></div></div>').join('');
       positionPanel();
       await refresh(true);
       positionPanel();
@@ -285,6 +285,7 @@ function mountBell(container, { dark = false } = {}) {
   };
   panel.onclick = async (e) => {
     e.stopPropagation();
+    if (e.target.closest('[data-act="close"]')) { closePanel(); return; }
     if (e.target.dataset.act === 'all') {
       await apiFetch('/notifikasi/read-all', { method: 'PUT' });
       return refresh(true);
