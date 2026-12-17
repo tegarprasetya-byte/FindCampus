@@ -45,3 +45,73 @@
 @keyframes fcCursor{50%{opacity:0}}
 @media(max-width:720px){.fc-guide-mascot{width:135px;height:220px}.fc-guide-dialog{width:calc(100vw - 24px);padding:18px}.fc-guide-dialog h2{font-size:19px}.fc-guide-dialog p{min-height:84px}.fc-guide-feedback{font-size:11px}.fc-guide-mascot span{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.fc-guide-target,.fc-guide-next.ready,.fc-guide-mascot{animation:none!important}}
+
+
+/* FindCampus cinematic tutorial v4 — guided spotlight + animated character + fixed story dock. */
+#fcGuide{display:none;position:fixed;inset:0;z-index:2147483000;pointer-events:none;isolation:isolate;overflow:visible}
+#fcGuide.is-open{display:block}
+#fcGuide *{box-sizing:border-box}
+#fcGuide .fc-guide-shade{position:fixed;inset:0;z-index:1;pointer-events:none;width:100vw;height:100vh}
+#fcGuide .fc-guide-guard{position:fixed;z-index:2;pointer-events:auto;background:transparent}
+#fcGuide .fc-guide-outline{position:fixed;z-index:3;pointer-events:none;border:2.5px solid #fff9ea;box-shadow:0 0 0 1px #c9a14c,0 0 23px #c9a14cbb;animation:fcGuideHighlight 2s ease-in-out infinite;transition:left .28s,top .28s,width .28s,height .28s}
+#fcGuide .fc-guide-pointer{position:fixed;z-index:5;pointer-events:none;font-size:26px;text-shadow:0 2px 6px #0008;transition:left .52s cubic-bezier(.2,.8,.2,1),top .52s cubic-bezier(.2,.8,.2,1);animation:fcGuidePointer 1.4s ease-in-out infinite}
+#fcGuide .fc-guide-dialog{position:fixed;z-index:7;width:min(730px,calc(100vw - 26px));max-width:730px;min-height:168px;padding:19px 25px 17px;background:#fffcf6;color:#343e36;border:1px solid #ddcda9;border-radius:22px;box-shadow:0 18px 55px #0006;pointer-events:auto;transition:left .3s ease,top .3s ease;animation:fcGuidePanelIn .4s ease}
+#fcGuide .fc-guide-dialog:after{content:none}
+#fcGuide .fc-guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+#fcGuide .fc-guide-brand{display:inline-flex;gap:9px;align-items:center;padding:7px 12px;border-radius:30px;background:#343e36;color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
+#fcGuide .fc-guide-name{font-style:normal;color:#e6c986;font-size:11px}
+#fcGuide .fc-guide-controls{display:flex;gap:5px;align-items:center}
+#fcGuide .fc-guide-controls button{padding:7px 10px;border-radius:10px;border:0;background:transparent;color:#536157;font-size:12px;font-weight:700;cursor:pointer}
+#fcGuide .fc-guide-controls button[aria-pressed=true]{background:#eae3d6;color:#343e36}
+#fcGuide .fc-guide-controls button:hover{background:#eee6d8}
+#fcGuide .fc-guide-controls .fc-guide-close{position:static;font-size:20px;padding:3px 9px;background:transparent}
+#fcGuide .fc-guide-dialog h2{font-size:clamp(17px,2vw,22px);margin:0 0 5px;color:#343e36}
+#fcGuide .fc-guide-dialog p{font-size:clamp(13px,1.5vw,16px);min-height:40px;color:#475449;margin:0;line-height:1.47}
+#fcGuide .fc-guide-dialog p.is-typing:after{content:'▍';color:#bd953f;animation:fcGuideCursor .6s steps(2,start) infinite}
+#fcGuide .fc-guide-feedback{min-height:18px;margin-top:6px;color:#6d796f;font-size:12px;font-weight:600}
+#fcGuide .fc-guide-dots{display:none}
+#fcGuide .fc-guide-footer{display:flex;align-items:center;gap:18px;margin-top:9px}
+#fcGuide .fc-guide-progress{height:5px;flex:1;background:#dedbd1;border-radius:20px;overflow:hidden}
+#fcGuide .fc-guide-progress-fill{height:100%;background:linear-gradient(90deg,#b48c37,#d4ae58);border-radius:20px;transition:width .48s ease}
+#fcGuide .fc-guide-next{margin:0;border-radius:13px;min-height:43px;padding:10px 19px;min-width:125px;background:#c9a14c;color:#343e36;font-size:14px;font-weight:800;box-shadow:0 3px 0 #0001}
+#fcGuide .fc-guide-next.ready{background:#343e36;color:#fffcf6}
+#fcGuide .fc-guide-next[aria-disabled=true]{opacity:.58}
+#fcGuide .fc-guide-mascot{position:fixed;z-index:6;width:174px;height:268px;pointer-events:none;transition:left .62s cubic-bezier(.22,1,.36,1),top .62s cubic-bezier(.22,1,.36,1);animation:none!important;filter:drop-shadow(0 9px 7px #0006)}
+#fcGuide .fc-guide-mascot:after{content:none}
+#fcGuide .fc-guide-mascot:before{content:'';position:absolute;inset:0;background-image:url('../img/mascot-female.png');background-size:500% 200%;background-position:calc(var(--pose) * 25%) 0%;background-repeat:no-repeat;animation:fcGuideIdle 3.8s ease-in-out infinite;transform-origin:50% 88%}
+#fcGuide[data-role=male] .fc-guide-mascot:before{background-image:url('../img/mascot-male.png')}
+#fcGuide .fc-guide-bubble{position:absolute;top:-27px;left:50%;transform:translateX(-50%);width:max-content;min-width:91px;max-width:165px;padding:8px 11px;background:#fffcf6;border:1px solid #c9a14c;border-radius:13px;color:#343e36;font-size:11px;line-height:1.35;font-weight:700;text-align:center;box-shadow:0 5px 15px #0005}
+#fcGuide .fc-guide-bubble:after{content:'';position:absolute;bottom:-8px;left:calc(50% - 5px);border-width:7px 6px 0;border-style:solid;border-color:#c9a14c transparent transparent}
+#fcGuide .fc-guide-emote{position:absolute;right:8px;top:12px;font-size:22px;animation:fcGuideSpark 2.3s ease-in-out infinite}
+#fcGuide[data-mood=talking] .fc-guide-mascot:before{animation:fcGuideTalk 1s ease-in-out infinite}
+#fcGuide[data-mood=thinking] .fc-guide-mascot:before{animation:fcGuideThink 2s ease-in-out infinite}
+#fcGuide[data-mood=listening] .fc-guide-mascot:before{animation:fcGuideListen 1.8s ease-in-out infinite}
+#fcGuide[data-mood=success] .fc-guide-mascot:before{animation:fcGuideJump .8s cubic-bezier(.2,.85,.3,1) both}
+#fcGuide[data-mood=surprise] .fc-guide-mascot:before{animation:fcGuideSurprise .55s ease both}
+#fcTutorialHelp{z-index:1000}
+@keyframes fcGuideHighlight{0%,100%{box-shadow:0 0 0 1px #c9a14c,0 0 12px #c9a14c99}50%{box-shadow:0 0 0 2px #fff5cf,0 0 27px #c9a14cdd}}
+@keyframes fcGuidePanelIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes fcGuidePointer{0%,100%{transform:translateY(0) rotate(-22deg)}50%{transform:translateY(-7px) rotate(-28deg)}}
+@keyframes fcGuideIdle{0%,100%{transform:translateY(0) scale(1) rotate(0)}25%{transform:translateY(-4px) scale(1.008) rotate(-1deg)}55%{transform:translateY(-9px) scale(1.015) rotate(.8deg)}80%{transform:translateY(-3px) scale(1.005) rotate(-.3deg)}}
+@keyframes fcGuideTalk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-1deg)}65%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes fcGuideThink{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(4deg)}}
+@keyframes fcGuideListen{0%,100%{transform:translateY(0) rotate(-1deg)}55%{transform:translateY(-6px) rotate(1.5deg)}}
+@keyframes fcGuideJump{0%{transform:translateY(0) scale(1)}40%{transform:translateY(-26px) rotate(4deg) scale(1.06)}70%{transform:translateY(3px) rotate(-2deg) scale(.97)}100%{transform:translateY(0) scale(1)}}
+@keyframes fcGuideSurprise{0%,100%{transform:scale(1)}40%{transform:scale(1.11) rotate(-3deg)}}
+@keyframes fcGuideSpark{0%,100%{transform:translateY(0);opacity:.65}50%{transform:translateY(-10px);opacity:1}}
+@keyframes fcGuideCursor{50%{opacity:0}}
+@media(max-width:720px){
+ #fcGuide .fc-guide-dialog{padding:15px 17px;min-height:0;border-radius:17px}
+ #fcGuide .fc-guide-head{flex-wrap:wrap;gap:6px}
+ #fcGuide .fc-guide-controls button{font-size:10px;padding:5px 7px}
+ #fcGuide .fc-guide-dialog p{min-height:54px}
+ #fcGuide .fc-guide-next{min-width:88px;padding:8px 10px;font-size:12px;min-height:38px}
+ #fcGuide .fc-guide-mascot{width:130px;height:205px}
+ #fcGuide .fc-guide-bubble{max-width:130px;min-width:82px;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){#fcGuide .fc-guide-mascot:before,#fcGuide .fc-guide-outline,#fcGuide .fc-guide-pointer,#fcGuide .fc-guide-emote{animation:none!important}#fcGuide .fc-guide-mascot,#fcGuide .fc-guide-progress-fill{transition:none!important}}
+
+/* Sprite and expression layering: suppress the older single-background rendition. */
+#fcGuide .fc-guide-mascot{background:none!important}
+#fcGuide .fc-guide-emote{left:auto;right:8px;top:12px;width:auto;min-width:0;max-width:none;height:auto;padding:0;border:0;background:none;box-shadow:none;color:#e8c66d;font-size:22px;line-height:1;transform:none}
+#fcGuide .fc-guide-emote:after{content:none}
