@@ -11,6 +11,38 @@ test('health endpoint reports Worker staging liveness', async () => {
   assert.equal((await response.json()).runtime, 'cloudflare-workers');
 });
 
+test('accepts each FindCampus staging Pages deployment origin for credentialed login', async () => {
+ for (const origin of [
+   'https://findcampus-migration-preview.pages.dev',
+   'https://56704d8e.findcampus-migration-preview.pages.dev',
+   'https://abcdef12.findcampus-migration-preview.pages.dev',
+   'https://branch-preview.findcampus-migration-preview.pages.dev'
+ ]) {
+   const response = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+     method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' }
+   }), env);
+   assert.equal(response.status, 204, origin);
+   assert.equal(response.headers.get('Access-Control-Allow-Origin'), origin);
+   assert.equal(response.headers.get('Access-Control-Allow-Credentials'), 'true');
+ }
+});
+
+test('rejects lookalike origins and arbitrary external Pages sites', async () => {
+ for (const origin of [
+   'https://evil.pages.dev',
+   'https://findcampus-migration-preview.pages.dev.evil.example',
+   'https://evil.findcampus-migration-preview.pages.dev.attacker.test',
+   'http://56704d8e.findcampus-migration-preview.pages.dev',
+   'https://other-project.pages.dev'
+ ]) {
+   const response = await worker.fetch(new Request('https://worker.test/api/auth/login', {
+     method: 'OPTIONS', headers: { Origin: origin }
+   }), env);
+   assert.equal(response.status, 403, origin);
+   assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
+ }
+});
+
 test('rejects untrusted origins for state-changing requests', async () => {
   const request = new Request('https://worker.test/api/laporan', {
     method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{}'

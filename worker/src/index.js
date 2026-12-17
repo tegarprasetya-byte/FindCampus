@@ -23,7 +23,11 @@ function cors(origin,env){
  const configured=(env.FRONTEND_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
  const allowed=configured.length?configured:DEFAULT_ORIGINS;
  if(!origin)return {};
- if(!allowed.includes(origin))return null;
+ // Cloudflare Pages creates a new 8-character deployment subdomain on each push.
+ // These subdomains all belong to our isolated staging Pages project, so accept
+ // them without allowing arbitrary *.pages.dev websites.
+ const isStagingPreview = /^https:\/\/[a-z0-9-]+\.findcampus-migration-preview\.pages\.dev$/.test(origin);
+ if(!allowed.includes(origin) && !isStagingPreview)return null;
  return {'access-control-allow-origin':origin,'access-control-allow-credentials':'true','access-control-allow-headers':'Content-Type, Authorization','access-control-allow-methods':'GET, POST, PUT, PATCH, DELETE, OPTIONS','vary':'Origin'};
 }
 async function db(env,path,init={}){

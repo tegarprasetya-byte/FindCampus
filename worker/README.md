@@ -24,7 +24,7 @@ The Worker requires:
 - `SUPABASE_SERVICE_ROLE_KEY` — encrypted Supabase API secret.
 - `JWT_SECRET` — separate encrypted staging JWT signing secret.
 
-The default CORS origin is `https://findcampus.pages.dev`. Set `FRONTEND_URLS` to a comma-separated exact-origin allowlist when configuring another frontend domain.
+The default CORS origin is `https://findcampus.pages.dev`. Set `FRONTEND_URLS` to a comma-separated exact-origin allowlist for other frontend domains. The staging Worker also explicitly permits canonical and deployment-preview subdomains of `findcampus-migration-preview.pages.dev` so new Cloudflare Pages preview URLs work without manual allowlist updates; unrelated `*.pages.dev` origins remain blocked.
 
 ## Tests
 
