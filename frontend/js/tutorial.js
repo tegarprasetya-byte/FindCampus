@@ -42,7 +42,7 @@
         }
         const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
         source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1800+Math.random()*700;filter.Q.value=.65;
-        gain.gain.setValueAtTime(.085,now);
+        gain.gain.setValueAtTime(.12,now);
         gain.gain.exponentialRampToValueAtTime(.0001,now+.034);
         source.connect(filter).connect(gain).connect(ctx.destination);
         source.start(now);source.stop(now+.037);
@@ -52,9 +52,9 @@
         type==='move'?[320,480]:type==='error'?[220,165]:
         type==='press'?[530,740]:type==='talk'?[520+Math.random()*110]:
         type==='idle'?[360]:[510];
-      const peak=type==='talk'?.028:
-        type==='success'?.075:type==='error'?.07:type==='press'?.09:
-        type==='move'?.065:type==='idle'?.025:.055;
+      const peak=type==='talk'?.055:
+        type==='success'?.12:type==='error'?.12:type==='press'?.14:
+        type==='move'?.10:type==='idle'?.06:.09;
       const duration=type==='talk'?.055:type==='move'?.16:.18;
       notes.forEach((freq,i)=>{
         const t=now+i*.065,osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -322,6 +322,16 @@
     if(bubble.textContent!==message)typeInto(bubble,message,20,()=>{if(mood==='talking'||mood==='listening')root.dataset.mood='waiting'});
     if(speak)say(message);
   }
+  function mascotAngry(message='Eits, tombol yang kutunjuk belum kepencet! 😤'){
+    if(!root?.classList.contains('is-open'))return;
+    clearTimeout(idleTimer);
+    root.dataset.mood='angry';root.dataset.gesture='angry';
+    q('.fc-guide-emote').textContent='😤';
+    mascotTalk(message,'angry');sound('error');
+    q('.fc-guide-feedback').textContent='Coba tombol yang sedang disorot, lalu kita lanjut.';
+    root.classList.add('fc-guide-angry');
+    setTimeout(()=>root?.classList.remove('fc-guide-angry'),700);
+  }
   function onTarget(){
     const pressedEpoch=stepEpoch;
     if(used)return;
@@ -330,8 +340,8 @@
       if(pressedEpoch!==stepEpoch||!root?.classList.contains('is-open'))return;
       const s=steps[index];
       if(s.target==='#navBuat'&&document.getElementById('modalLaporan')?.classList.contains('active'))isDemoForm=true;
-      if(s.target?.includes('filter-toggle')&&!document.getElementById('filterPanel')?.classList.contains('open'))return;
-      if(s.target==='#navBuat'&&!document.getElementById('modalLaporan')?.classList.contains('active'))return;
+      if(s.target?.includes('filter-toggle')&&!document.getElementById('filterPanel')?.classList.contains('open')){mascotAngry('Aduh, Filter-nya belum kebuka! Coba klik tombolnya lagi 😤');return;}
+      if(s.target==='#navBuat'&&!document.getElementById('modalLaporan')?.classList.contains('active')){mascotAngry('Eh, formulirnya belum muncul. Coba tombol Buat Laporan sekali lagi 😤');return;}
       used=true;unlockAudio();sound('success');
       root.classList.add('fc-guide-success');
       root.dataset.mood='success';root.dataset.gesture='celebrate';
@@ -603,6 +613,7 @@
     clearTimeout(exampleTimer);
     clearTimeout(nextUnlockTimer);
     const s=steps[index];
+    if(s.kind==='click'&&!used){mascotAngry();return;}
     if(root?.querySelector('.fc-guide-story.is-typing')){
       const el=q('.fc-guide-story');
       clearTimeout(el._fcTypeTimer);

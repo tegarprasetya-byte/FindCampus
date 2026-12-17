@@ -151,6 +151,14 @@
 #fcGuide[data-gesture=idle] .fc-mascot-arm-right{animation:fcMascotIdleHandR 4.2s ease-in-out infinite}
 #fcGuide[data-mood=success] .fc-mascot-svg{animation:fcMascotHooray .65s cubic-bezier(.25,.8,.3,1) both}
 #fcGuide[data-mood=surprise] .fc-mascot-svg{animation:fcMascotSurprise 450ms ease-in-out}
+#fcGuide[data-mood=angry] .fc-mascot-svg{animation:fcMascotAngry .34s ease-in-out 4}
+#fcGuide[data-mood=angry] .fc-mascot-brows{transform-box:fill-box;transform-origin:center;transform:translateY(4px) scaleY(-1)}
+#fcGuide[data-mood=angry] .fc-mascot-mouth-smile{opacity:0}
+#fcGuide[data-mood=angry] .fc-mascot-mouth-surprise{opacity:1}
+#fcGuide[data-mood=angry] .fc-guide-bubble{border-color:#e47e5b}
+#fcGuide[data-mood=angry] .fc-guide-emote{animation:fcMascotAngryEmote .36s ease-in-out 4}
+@keyframes fcMascotAngry{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-5px) rotate(-2deg)}75%{transform:translateX(5px) rotate(2deg)}}
+@keyframes fcMascotAngryEmote{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(-16deg) scale(1.2)}}
 #fcGuide .fc-guide-bubble{z-index:2;min-width:90px;max-width:170px;top:-8px;left:50%;transform:translate(-50%,-100%);pointer-events:none}
 #fcGuide .fc-guide-emote{position:absolute;right:10px;top:12px;pointer-events:none}
 @keyframes fcMascotBreathe{0%,100%{transform:translateY(0) rotate(0deg)}30%{transform:translateY(-4px) rotate(-1.3deg)}60%{transform:translateY(-10px) rotate(1.1deg)}80%{transform:translateY(-4px) rotate(.2deg)}}
