@@ -284,16 +284,16 @@ function queueMatches(env,id,ctx){
 }
 const writeJSON=body=>({headers:{'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(body)});
 const publicStatuses='in.(dipublikasikan,proses_klaim)';
-async function pickupAccess(env,id,uid){
+async function pickupAccess(env,id,uid,{includeCompleted=false}={}){
  const report=(await rows(env,'laporan?select=id_laporan,id_user,nama_barang,status,jenis_laporan,konfirmasi_penemu,konfirmasi_pemilik&id_laporan=eq.'+id+'&limit=1'))[0];
- if(!report||report.status!=='siap_diambil'||report.jenis_laporan!=='Ditemukan')return null;
+ if(!report||!(report.status==='siap_diambil'||(includeCompleted&&report.status==='dikembalikan'))||report.jenis_laporan!=='Ditemukan')return null;
  const claim=(await rows(env,'klaim?select=id_klaim,id_user&id_laporan=eq.'+id+'&status_klaim=eq.diterima&limit=1'))[0];
  if(!claim||![Number(report.id_user),Number(claim.id_user)].includes(uid))return null;
  return {report,claim,role:Number(report.id_user)===uid?'penemu':'pemilik',other:Number(report.id_user)===uid?claim.id_user:report.id_user};
 }
 async function pickupData(env,id,access){
  const [s,q]=await Promise.all([rows(env,'jadwal_pengambilan?select=id_laporan,id_klaim,diusulkan_oleh,waktu,tempat,status,revisi&id_laporan=eq.'+id+'&id_klaim=eq.'+access.claim.id_klaim),rows(env,'serah_terima_qr?select=expires_at,used_at&id_laporan=eq.'+id+'&id_klaim=eq.'+access.claim.id_klaim)]);
- return {id_laporan:id,nama_barang:access.report.nama_barang,role:access.role,jadwal:s[0]||null,qr:q[0]||null,konfirmasi_penemu:access.report.konfirmasi_penemu,konfirmasi_pemilik:access.report.konfirmasi_pemilik};
+ return {id_laporan:id,nama_barang:access.report.nama_barang,role:access.role,status_laporan:access.report.status,jadwal:s[0]||null,qr:q[0]||null,konfirmasi_penemu:access.report.konfirmasi_penemu,konfirmasi_pemilik:access.report.konfirmasi_pemilik};
 }
 const digestToken=async token=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),b=>b.toString(16).padStart(2,'0')).join('');
 export function visualLabelScore(a,b){
@@ -465,15 +465,40 @@ export default {async fetch(request,env,ctx){
   if(path==='/api/pengambilan'&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const uid=Number(actor.id_user);
-   const [mine,claims]=await Promise.all([rows(env,'laporan?select=id_laporan&id_user=eq.'+uid+'&status=eq.siap_diambil&limit=50'),rows(env,'klaim?select=id_laporan&id_user=eq.'+uid+'&status_klaim=eq.diterima&limit=50')]);
-   const ids=[...new Set([...mine,...claims].map(x=>Number(x.id_laporan)))].slice(0,10);
-   const data=(await Promise.all(ids.map(async id=>{const a=await pickupAccess(env,id,uid);return a?pickupData(env,id,a):null;}))).filter(Boolean);
+   // Kumpulkan jadwal aktif dan riwayat selesai dengan query batch.
+   const [mine,claims]=await Promise.all([
+    rows(env,'laporan?select=id_laporan&id_user=eq.'+uid+'&status=in.(siap_diambil,dikembalikan)&jenis_laporan=eq.Ditemukan&order=id_laporan.desc&limit=100'),
+    rows(env,'klaim?select=id_laporan&id_user=eq.'+uid+'&status_klaim=eq.diterima&order=id_laporan.desc&limit=100')
+   ]);
+   const ids=[...new Set([...mine,...claims].map(r=>Number(r.id_laporan)).filter(id=>Number.isSafeInteger(id)&&id>0))].slice(0,100);
+   if(!ids.length)return send({success:true,data:[]});
+   const filter='id_laporan=in.('+ids.join(',')+')';
+   const [reports,accepted,schedules,qrCodes]=await Promise.all([
+    rows(env,'laporan?select=id_laporan,id_user,nama_barang,status,jenis_laporan,konfirmasi_penemu,konfirmasi_pemilik&'+filter+'&status=in.(siap_diambil,dikembalikan)&jenis_laporan=eq.Ditemukan'),
+    rows(env,'klaim?select=id_laporan,id_klaim,id_user&'+filter+'&status_klaim=eq.diterima&order=id_klaim.desc'),
+    rows(env,'jadwal_pengambilan?select=id_laporan,id_klaim,diusulkan_oleh,waktu,tempat,status,revisi&'+filter),
+    rows(env,'serah_terima_qr?select=id_laporan,id_klaim,expires_at,used_at&'+filter)
+   ]);
+   const claimById=new Map();
+   for(const c of accepted)if(!claimById.has(Number(c.id_laporan)))claimById.set(Number(c.id_laporan),c);
+   const scheduleById=new Map(schedules.map(row=>[Number(row.id_laporan),row]));
+   const qrById=new Map(qrCodes.map(row=>[Number(row.id_laporan),row]));
+   const data=[];
+   for(const report of reports){
+    const id=Number(report.id_laporan),claim=claimById.get(id);
+    if(!claim||![Number(report.id_user),Number(claim.id_user)].includes(uid))continue;
+    const schedule=scheduleById.get(id),qr=qrById.get(id);
+    data.push({id_laporan:id,nama_barang:report.nama_barang,role:Number(report.id_user)===uid?'penemu':'pemilik',
+     status_laporan:report.status,jadwal:schedule&&Number(schedule.id_klaim)===Number(claim.id_klaim)?schedule:null,
+     qr:qr&&Number(qr.id_klaim)===Number(claim.id_klaim)?{expires_at:qr.expires_at,used_at:qr.used_at}:null,
+     konfirmasi_penemu:Boolean(report.konfirmasi_penemu),konfirmasi_pemilik:Boolean(report.konfirmasi_pemilik)});
+   }
    return send({success:true,data});
   }
   const pickup=path.match(/^\/api\/pengambilan\/(\d+)(?:\/(jadwal|qr|scan))?$/);
   if(pickup){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
-   const id=Number(pickup[1]),uid=Number(actor.id_user),action=pickup[2],a=await pickupAccess(env,id,uid);
+   const id=Number(pickup[1]),uid=Number(actor.id_user),action=pickup[2],a=await pickupAccess(env,id,uid,{includeCompleted:!action&&method==='GET'});
    if(!a)return send({success:false,message:'Hanya penemu dan pemilik dengan klaim diterima yang dapat mengakses pengambilan.'},403);
    if(!action&&method==='GET')return send({success:true,data:await pickupData(env,id,a)});
    const key='id_laporan=eq.'+id+'&id_klaim=eq.'+a.claim.id_klaim;
@@ -496,7 +521,7 @@ export default {async fetch(request,env,ctx){
      changed=await rows(env,'jadwal_pengambilan?'+key+'&revisi=eq.'+current.revisi+'&status=eq.menunggu',{method:'PATCH',...writeJSON({status:body.aksi==='setujui'?'disetujui':'ditolak',revisi:current.revisi+1,updated_at:new Date().toISOString()})});
     }else return send({success:false,message:'Aksi jadwal tidak valid.'},400);
     if(!changed?.length)return send({success:false,message:'Jadwal telah berubah. Muat ulang.'},409);
-    await insertNotifications(env,[{id_user:a.other,id_laporan:id,judul:'Jadwal pengambilan',pesan:'Jadwal '+a.report.nama_barang+' telah '+(body.aksi==='usul'?'diusulkan':body.aksi==='setujui'?'disetujui':'ditolak')+'. Buka menu Pengambilan.'}]).catch(()=>{});
+    await insertNotifications(env,[{id_user:a.other,id_laporan:id,judul:'Jadwal pengambilan',pesan:'Jadwal '+a.report.nama_barang+' telah '+(body.aksi==='usul'?'diusulkan':body.aksi==='setujui'?'disetujui':'ditolak')+'. Buka Jadwal Serah Terima.'}]).catch(()=>{});
     return send({success:true,data:changed[0]});
    }
    if(action==='qr'&&method==='POST'){
