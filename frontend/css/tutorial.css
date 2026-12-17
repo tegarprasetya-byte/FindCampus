@@ -333,3 +333,12 @@
 #fcGuide .fc-mascot-art{position:absolute;inset:0;z-index:1;background-image:url('../img/mascot-female.png');background-repeat:no-repeat;background-size:500% 200%;background-position:0 0;pointer-events:none;will-change:transform}
 #fcGuide .fc-mascot-svg{position:relative;z-index:0;pointer-events:none}
 #fcGuide .fc-guide-bubble,#fcGuide .fc-guide-emote{z-index:2}
+
+/* Keep the art box measurable at every step. The SVG and sprite are not in normal flow. */
+#fcGuide .fc-guide-mascot{
+  --fc-mascot-width:clamp(130px,15vw,215px);
+  width:var(--fc-mascot-width)!important;
+  height:calc(var(--fc-mascot-width) * 1.666667)!important;
+  min-height:217px!important;
+}
+#fcGuide .fc-mascot-art{width:100%!important;height:100%!important;inset:0!important}

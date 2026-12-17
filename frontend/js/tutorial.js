@@ -447,7 +447,7 @@
     }else dialog.style.width='';
     dialog.style.left=Math.max(8,dx)+'px';
     dialog.style.top=Math.max(8,dy)+'px';
-    const mw=Math.max(118,Math.min(215,W*.15)),mh=mw*310/240;
+    const mw=Math.max(130,Math.min(215,W*.15)),mh=mw*5/3;
     const options=[
       {x:r.right+25,y:r.top-mh*.48},
       {x:r.left-mw-25,y:r.top-mh*.48},
