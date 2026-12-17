@@ -369,7 +369,7 @@ function cardHtml(item, { riwayat = false } = {}) {
   const nama = escapeHtml(item.nama_barang || 'Barang tanpa nama');
   const lokasi = escapeHtml([item.nama_lokasi, item.detail_lokasi].filter(Boolean).join(', ') || 'Lokasi belum dicantumkan');
   const waktu = escapeHtml(item.waktu_kejadian ? formatTanggal(item.waktu_kejadian, true) : 'Waktu belum dicantumkan');
-  const labelStatus = (STATUS_INFO[item.status] || {}).label || String(item.status || 'Status belum tersedia').replace(/_/g, ' ');
+  const labelStatus = ((typeof STATUS_INFO !== 'undefined' && STATUS_INFO[item.status]) || {}).label || String(item.status || 'Status belum tersedia').replace(/_/g, ' ');
   const status = escapeHtml(labelStatus);
   const action = canEdit
     ? `<button type="button" class="pc-gold-action" onclick="tandaiDitemukan(${id})">Sudah Ditemukan</button>`
