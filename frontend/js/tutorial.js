@@ -77,7 +77,7 @@
     root=document.createElement('div');root.id='fcGuide';
     root.innerHTML="\n  <svg class=\"fc-guide-shade\" aria-hidden=\"true\" preserveAspectRatio=\"none\"><defs><mask id=\"fcGuideMask\" maskUnits=\"userSpaceOnUse\"><rect id=\"fcGuideMaskBase\" fill=\"white\"/><rect class=\"fc-guide-hole\" fill=\"black\" rx=\"12\"/></mask></defs><rect class=\"fc-guide-shade-fill\" fill=\"rgba(12,19,14,.78)\" mask=\"url(#fcGuideMask)\"/></svg>\n  <div class=\"fc-guide-guard fc-guide-guard-top\"></div><div class=\"fc-guide-guard fc-guide-guard-bottom\"></div>\n  <div class=\"fc-guide-guard fc-guide-guard-left\"></div><div class=\"fc-guide-guard fc-guide-guard-right\"></div>\n  <div class=\"fc-guide-outline\" aria-hidden=\"true\"></div><div class=\"fc-guide-pointer\" aria-hidden=\"true\">☝</div>\n  <div class=\"fc-guide-mascot\" aria-hidden=\"true\"><span class=\"fc-guide-bubble\">Halo!</span><span class=\"fc-guide-emote\">✦</span></div>\n  <section class=\"fc-guide-dialog\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"fcGuideTitle\">\n    <div class=\"fc-guide-head\"><span class=\"fc-guide-brand\">FindCampus <small class=\"fc-guide-name\">Rani</small></span>\n      <div class=\"fc-guide-controls\"><button type=\"button\" class=\"fc-guide-auto\" aria-pressed=\"false\">▶ Auto</button><button type=\"button\" class=\"fc-guide-sound\" aria-pressed=\"true\">♫ Suara aktif</button><button type=\"button\" class=\"fc-guide-skip\">Lewati</button><button type=\"button\" class=\"fc-guide-close\" aria-label=\"Tutup tutorial\">×</button></div>\n    </div>\n    <h2 id=\"fcGuideTitle\"></h2><p class=\"fc-guide-story\"></p><div class=\"fc-guide-feedback\" aria-live=\"polite\"></div>\n    <div class=\"fc-guide-footer\"><div class=\"fc-guide-progress\"><div class=\"fc-guide-progress-fill\"></div></div><button type=\"button\" class=\"fc-guide-next\">Lanjut <span>→</span></button></div>\n  </section>";
     document.body.appendChild(root);
-    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\">\n<g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g>\n<g class=\"fc-mascot-body\"><image class=\"fc-female-sprite\" href=\"img/mascot-female.png\" x=\"0\" y=\"0\" width=\"930\" height=\"620\" preserveAspectRatio=\"none\"/></g>\n</svg>");
+    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\"><g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g><g class=\"fc-mascot-body\"><svg class=\"fc-female-frame\" width=\"186\" height=\"310\" viewBox=\"24 4 285 532\" preserveAspectRatio=\"xMidYMid meet\" overflow=\"hidden\"><defs><clipPath id=\"fcFemaleCrop\" clipPathUnits=\"userSpaceOnUse\"><rect class=\"fc-female-crop\" x=\"24\" y=\"4\" width=\"285\" height=\"532\"/></clipPath></defs><image class=\"fc-female-sprite\" href=\"img/mascot-female.png\" x=\"0\" y=\"0\" width=\"1536\" height=\"1024\" clip-path=\"url(#fcFemaleCrop)\"/></svg></g></svg>");
     motion=window.FindCampusMotion?.create(root,queueLayout)||null;
     q('.fc-guide-close').onclick=close;
     q('.fc-guide-skip').onclick=close;
@@ -336,9 +336,14 @@
   }
   function showEmote(name='sparkle'){
     const glyph={sparkle:'✨',music:'🎵',fire:'🔥',question:'❓',lamp:'💡',celebrate:'✨',wave:'✨',sleepy:'💤',angry:'😤'};
-    const sprite=q('.fc-female-sprite');
-    const cell={sparkle:[0,0],wave:[0,0],music:[1,1],fire:[3,0],question:[4,0],lamp:[2,1],celebrate:[4,1],sleepy:[0,1],angry:[4,0]}[name]||[0,0];
-    if(sprite){sprite.setAttribute('x',-186*cell[0]);sprite.setAttribute('y',-310*cell[1]);}
+    // Each pose has its own bounds: hands and shoes do not fit a uniform grid.
+    const frames={sparkle:[24,4,285,532],wave:[24,4,285,532],music:[335,535,280,489],fire:[938,4,255,532],question:[1225,4,290,532],lamp:[625,532,280,492],celebrate:[1190,530,340,494],sleepy:[12,535,310,489],angry:[1225,4,290,532]};
+    const frame=frames[name]||frames.sparkle;
+    const viewport=q('.fc-female-frame'),crop=q('.fc-female-crop');
+    if(viewport&&crop){
+      viewport.setAttribute('viewBox',frame.join(' '));
+      ['x','y','width','height'].forEach((attr,i)=>crop.setAttribute(attr,String(frame[i])));
+    }
     const el=q('.fc-guide-emote');el.textContent=glyph[name]||name||glyph.sparkle;
     el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
   }
