@@ -1,0 +1,13 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const css=fs.readFileSync(path.join(__dirname,'..','frontend/css/liquid-nav.css'),'utf8');
+const shell=fs.readFileSync(path.join(__dirname,'..','frontend/mobile.html'),'utf8');
+test('mobile liquid icon stays olive and orb size is identical for all six items',()=>{
+ assert.match(css,/\.fc-liquid-orb\s*\{[\s\S]*?width:48px;height:48px/);
+ assert.match(css,/\.fc-liquid-item\.active \.fc-liquid-icon\s*\{[\s\S]*?translateY\(-17px\)/);
+ assert.match(css,/\.fc-liquid-item \.fc-liquid-icon svg\{color:#343E36!important;stroke:#343E36!important\}/);
+ assert.doesNotMatch(css,/\.fc-liquid-orb\{width:44px/);
+ assert.match(shell,/css\/liquid-nav.css\?v=4/);
+ assert.match(css,/--fc-active-index/);
+});
