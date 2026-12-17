@@ -191,3 +191,54 @@
   box-shadow:0 0 0 2px rgba(201,161,76,.8),0 0 22px rgba(201,161,76,.8)!important;
 }
 #fcGuide .fc-guide-target{outline:2px solid #fff9dc!important;outline-offset:3px!important}
+
+/* v7: real requestAnimationFrame physics supersedes discrete keyframe movement. */
+#fcGuide .fc-guide-pointer{display:none!important}
+#fcGuide .fc-guide-outline{transition:none!important}
+#fcGuide .fc-guide-guard{
+  transition:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  background:rgba(10,17,13,.76)!important;
+}
+#fcGuide .fc-guide-mascot{
+  left:0!important;top:0!important;
+  transition:none!important;
+  will-change:transform;
+  animation:none!important;
+}
+#fcGuide .fc-mascot-svg{
+  transform:none!important;
+  scale:1!important;
+  animation:none!important;
+}
+#fcGuide[data-facing=left] .fc-mascot-svg{scale:1!important}
+#fcGuide .fc-mascot-arm{animation:none!important;transition:none!important}
+#fcGuide .fc-mascot-arm-left,#fcGuide .fc-mascot-arm-right{transform:none!important}
+#fcGuide .fc-mascot-body{animation:fcMascotBodyBreathe 3.6s ease-in-out infinite}
+#fcGuide .fc-guide-invisible-remainder{visibility:hidden!important}
+#fcGuide.fc-guide-pressing .fc-guide-outline{
+  border-width:4px!important;
+  filter:brightness(1.25);
+}
+#fcGuide .fc-guide-ripple{
+  position:fixed;
+  z-index:5;
+  width:52px;height:52px;margin:-26px 0 0 -26px;
+  border:3px solid #fff8e4;border-radius:50%;
+  pointer-events:none;
+  animation:fcGuideRipple .7s ease-out forwards;
+}
+@keyframes fcGuideRipple{
+  from{transform:scale(.25);opacity:.95}
+  to{transform:scale(1.9);opacity:0}
+}
+#fcGuide[data-mood=sleepy] .fc-mascot-zzz{opacity:1;animation:fcMascotZzz 2s ease-in-out infinite}
+#fcGuide[data-mood=sleepy] .fc-mascot-eye-left,
+#fcGuide[data-mood=sleepy] .fc-mascot-eye-right{animation:none;transform:scaleY(.11)}
+@media(prefers-reduced-motion:reduce){
+  #fcGuide .fc-mascot-body,#fcGuide .fc-mascot-tassel,#fcGuide .fc-mascot-hat,
+  #fcGuide .fc-mascot-eye-left,#fcGuide .fc-mascot-eye-right{animation:none!important}
+}
+
+#fcGuide .fc-guide-sound[aria-pressed="true"]{background:#eae3d6;color:#343e36}
