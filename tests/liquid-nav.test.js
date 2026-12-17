@@ -9,7 +9,7 @@ test('logged-in pages share one liquid nav and same-origin cross-document transi
  for(const p of ['beranda','dashboard','chat','detail','profil','tersimpan','cari-foto','scan-qr']){
   const html=read(p+'.html');
   assert.match(html,/css\/liquid-nav.css\?v=1/);
-  assert.match(html,/js\/nav.js\?v=liquid-1/);
+  assert.match(html,/js\/nav.js\?v=mobile-shell-1/);
  }
  const css=read('css/liquid-nav.css');
  assert.match(css,/@view-transition\s*\{\s*navigation:\s*auto/);
