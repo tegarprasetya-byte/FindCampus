@@ -34,8 +34,8 @@
    text-decoration:none;text-align:center;cursor:pointer;
  }
  .bottom-nav.fc-liquid-nav .fc-liquid-icon {
-   display:flex;align-items:center;justify-content:center;flex:0 0 26px;
-   width:28px;height:28px;margin:0!important;padding:2px!important;
+   display:flex;align-items:center;justify-content:center;flex:0 0 28px;
+   width:28px;height:28px;margin:0!important;padding:0!important;box-sizing:border-box;
    color:#343E36;transform:translateY(0) scale(1);
    transition:transform 520ms cubic-bezier(.22,1.18,.28,1),color .22s ease;
    background:transparent!important;box-shadow:none!important;border-radius:0!important;
@@ -44,8 +44,9 @@
  .bottom-nav.fc-liquid-nav .fc-liquid-label {display:block;line-height:1.25;white-space:nowrap;font-size:10px;}
  .bottom-nav.fc-liquid-nav .fc-liquid-item.active {color:#343E36!important;}
  .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon {
-   /* 17px places the 28px icon exactly at the centre of the 48px liquid orb. */
-   transform:translateY(-17px) scale(1);
+   /* 8px nav padding + 5px item padding + 14px icon half-height,
+      matched against the orb centre at nav top + 2px. */
+   transform:translateY(-25px) scale(1);
    color:#343E36!important;
  }
  .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-label {
@@ -96,4 +97,20 @@
  .bottom-nav.fc-liquid-nav .fc-liquid-item .fc-liquid-icon svg{color:#343E36!important;stroke:#343E36!important}
  .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon{color:#343E36!important}
  .bottom-nav.fc-liquid-nav .fc-liquid-orb{width:48px;height:48px;min-width:48px;min-height:48px}
+ .bottom-nav.fc-liquid-nav .fc-liquid-item .fc-liquid-icon,
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.plus .fc-liquid-icon{
+   width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;
+   flex:0 0 28px!important;padding:0!important;margin:0!important;
+   border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item.active .fc-liquid-icon{
+   transform:translateY(-25px) scale(1)!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item .fc-liquid-icon svg{
+   display:block;width:23px!important;height:23px!important;flex:none!important;
+   padding:0!important;background:transparent!important;stroke:#343E36!important;
+   box-sizing:border-box!important;
+ }
+ .bottom-nav.fc-liquid-nav .fc-liquid-item .fc-liquid-label{color:#343E36}
+ .bottom-nav.fc-liquid-nav .fc-liquid-item:active .fc-liquid-icon{filter:brightness(.93)}
 }
