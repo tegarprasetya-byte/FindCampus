@@ -3,8 +3,46 @@ const tool=document.getElementById('toolContent'),params=new URLSearchParams(loc
 const titles={saved:['Barang tersimpan','Simpan barang yang ingin diperiksa kembali.'],visual:['AI Visual Search','Bandingkan foto barang dengan laporan aktif.'],pickup:['Scan QR & Pengambilan','Sepakati jadwal dengan pihak lain, lalu verifikasi QR saat bertemu.']};
 document.getElementById('toolTitle').textContent=titles[tab][0];document.getElementById('toolSubtitle').textContent=titles[tab][1];
 function cards(items){return '<div class="tool-grid">'+items.map(r=>'<article class="tool-card">'+(r.foto_utama?'<img src="'+escapeHtml(r.foto_utama)+'" alt="Foto barang">':'')+jenisBadge(r.jenis)+'<h3>'+escapeHtml(r.nama_barang)+'</h3><p>'+escapeHtml(r.nama_lokasi||'-')+'</p>'+(r.visual_score!==undefined?'<p>Skor kemiripan klasifikasi: '+Number(r.visual_score)+'%</p>':'')+'<div class="tool-actions"><a class="btn-outline btn-sm" href="detail.html?id='+Number(r.id_laporan)+'&from='+tab+'">Lihat detail</a>'+saveButton(r.id_laporan)+'</div></article>').join('')+'</div>';}
+
+/* Tersimpan uses the same compact, warm-sand report card language as Beranda.
+   Keep visual-search cards separate so its result layout does not change. */
+function savedCards(items) {
+  const icons = {
+    image: '<svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+    location: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    calendar: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'
+  };
+  return '<div class="tool-grid fc-saved-grid">' + items.map(r => {
+    const id = Number(r.id_laporan);
+    const name = escapeHtml(r.nama_barang || 'Barang tanpa nama');
+    const location = escapeHtml([r.nama_lokasi, r.detail_lokasi].filter(Boolean).join(', ') || 'Lokasi belum dicantumkan');
+    const date = r.waktu_kejadian || r.waktu;
+    const dateLine = date ? '<p class="fc-saved-meta">' + icons.calendar + '<span>' + escapeHtml(formatTanggal(date, true)) + '</span></p>' : '';
+    const source = String(r.foto_utama || '');
+    const photo = source && (/^https?:\/\//i.test(source) || source.startsWith('/') || !/^[a-z][a-z\d+.-]*:/i.test(source))
+      ? '<img src="' + escapeHtml(/^https?:\/\//i.test(source) || source.startsWith('/') ? source : '/uploads/' + encodeURIComponent(source)) +
+        '" alt="Foto ' + name + '" loading="lazy" decoding="async" onerror="this.style.display=\'none\'">'
+      : '';
+    const status = r.status ? '<span class="fc-saved-status">' +
+      escapeHtml((typeof STATUS_INFO !== 'undefined' && STATUS_INFO[r.status] ? STATUS_INFO[r.status].label : String(r.status).replace(/_/g, ' '))) +
+      '</span>' : '';
+    return '<article class="fc-saved-card">' +
+      '<div class="fc-saved-photo">' +
+        '<span class="fc-saved-placeholder">' + icons.image + '<span>Foto tidak tersedia</span></span>' + photo +
+      '</div>' +
+      '<div class="fc-saved-body">' +
+        '<h3 class="fc-saved-title">' + name + '</h3>' +
+        '<div class="fc-saved-badges"><span class="fc-saved-jenis">' + (r.jenis === 'hilang' ? 'Hilang' : 'Ditemukan') + '</span>' + status + '</div>' +
+        '<div class="fc-saved-details"><p class="fc-saved-meta">' + icons.location + '<span>' + location + '</span></p>' + dateLine + '</div>' +
+        '<div class="fc-saved-actions"><a class="fc-saved-detail" href="detail.html?id=' + id + '&from=saved">Lihat Detail</a>' +
+          saveButton(id, { compact: true }) + '</div>' +
+      '</div>' +
+    '</article>';
+  }).join('') + '</div>';
+}
+
 let savedPageNumber=1;
-async function savedPage(page=savedPageNumber){const r=await refreshSaved(page);if(!r){tool.textContent='Gagal memuat barang tersimpan.';return;}savedPageNumber=r.page||1;const visible=new Set((r.visible_ids||r.data.map(x=>x.id_laporan)).map(Number));tool.innerHTML=(r.data.length?cards(r.data):'<p>Belum ada barang tersimpan.</p>')+(r.pages>1?'<div class="tool-actions" style="margin-top:16px"><button class="btn-outline" id="savedPrev" '+(savedPageNumber<=1?'disabled':'')+'>Sebelumnya</button><span>Halaman '+savedPageNumber+' / '+r.pages+'</span><button class="btn-outline" id="savedNext" '+(savedPageNumber>=r.pages?'disabled':'')+'>Berikutnya</button></div>':'')+r.ids.filter(x=>!visible.has(Number(x))).map(id=>'<div class="tool-card">Laporan tidak lagi tersedia '+saveButton(id)+'</div>').join('');refreshSaveButtons();document.getElementById('savedPrev')?.addEventListener('click',()=>savedPage(savedPageNumber-1));document.getElementById('savedNext')?.addEventListener('click',()=>savedPage(savedPageNumber+1));}
+async function savedPage(page=savedPageNumber){const r=await refreshSaved(page);if(!r){tool.textContent='Gagal memuat barang tersimpan.';return;}savedPageNumber=r.page||1;const visible=new Set((r.visible_ids||r.data.map(x=>x.id_laporan)).map(Number));tool.innerHTML=(r.data.length?savedCards(r.data):'<p>Belum ada barang tersimpan.</p>')+(r.pages>1?'<div class="tool-actions" style="margin-top:16px"><button class="btn-outline" id="savedPrev" '+(savedPageNumber<=1?'disabled':'')+'>Sebelumnya</button><span>Halaman '+savedPageNumber+' / '+r.pages+'</span><button class="btn-outline" id="savedNext" '+(savedPageNumber>=r.pages?'disabled':'')+'>Berikutnya</button></div>':'')+r.ids.filter(x=>!visible.has(Number(x))).map(id=>'<div class="tool-card">Laporan tidak lagi tersedia '+saveButton(id)+'</div>').join('');refreshSaveButtons();document.getElementById('savedPrev')?.addEventListener('click',()=>savedPage(savedPageNumber-1));document.getElementById('savedNext')?.addEventListener('click',()=>savedPage(savedPageNumber+1));}
 
 let camera=null,scanTimer=null;
 function stopCamera(){if(camera)camera.getTracks().forEach(t=>t.stop());camera=null;if(scanTimer)clearInterval(scanTimer);scanTimer=null;}

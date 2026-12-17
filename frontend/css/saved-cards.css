@@ -1,0 +1,169 @@
+/* Saved-report cards: fixed compact width, matching Beranda rather than stretching a few
+   items across the full dashboard. Scoped so AI search cards are untouched. */
+body[data-feature="saved"] #toolContent .fc-saved-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 255px));
+  gap: 16px;
+  align-items: start;
+  justify-content: start;
+}
+body[data-feature="saved"] #toolContent .fc-saved-card {
+  min-width: 0;
+  align-self: start;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: 15px;
+  border: 1px solid rgba(52,62,54,.13);
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(52,62,54,.08);
+}
+body[data-feature="saved"] #toolContent .fc-saved-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1.43 / 1;
+  min-height: 0;
+  border-radius: 10px;
+  background: #e3e2d8;
+  color: #6a736a;
+}
+body[data-feature="saved"] #toolContent .fc-saved-placeholder {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 12px;
+  font-size: 11px;
+  text-align: center;
+}
+body[data-feature="saved"] #toolContent .fc-saved-photo img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+body[data-feature="saved"] #toolContent .fc-saved-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 7px 6px;
+  min-width: 0;
+}
+body[data-feature="saved"] #toolContent .fc-saved-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.28;
+  font-weight: 750;
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
+}
+body[data-feature="saved"] #toolContent .fc-saved-badges {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+body[data-feature="saved"] #toolContent .fc-saved-jenis,
+body[data-feature="saved"] #toolContent .fc-saved-status {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #343E36;
+  color: #FFFCF6;
+  font-size: 10px;
+  line-height: 1.25;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+body[data-feature="saved"] #toolContent .fc-saved-status { background: #526050; }
+body[data-feature="saved"] #toolContent .fc-saved-details { display: grid; gap: 5px; }
+body[data-feature="saved"] #toolContent .fc-saved-meta {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.38;
+  color: var(--text-dark);
+}
+body[data-feature="saved"] #toolContent .fc-saved-meta svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+  margin-top: 1px;
+}
+body[data-feature="saved"] #toolContent .fc-saved-meta span { min-width: 0; overflow-wrap: anywhere; }
+body[data-feature="saved"] #toolContent .fc-saved-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  margin-top: 5px;
+}
+body[data-feature="saved"] #toolContent .fc-saved-detail {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 5px;
+  border-radius: 8px;
+  background: #343E36;
+  color: #FFFCF6;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+body[data-feature="saved"] #toolContent .fc-saved-detail:hover { background: #475648; color: #FFFCF6; }
+body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid rgba(52,62,54,.23);
+  background: #EAE3D6;
+  color: #343E36;
+  cursor: pointer;
+}
+body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon[aria-pressed="true"] {
+  background: #343E36;
+  color: #FFFCF6;
+}
+body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon[aria-pressed="true"] svg { fill: currentColor; }
+body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon svg { width: 20px; height: 20px; }
+body[data-feature="saved"] #toolContent .fc-saved-detail:focus-visible,
+body[data-feature="saved"] #toolContent .pc-save-icon:focus-visible {
+  outline: 3px solid #C9A14C;
+  outline-offset: 2px;
+}
+@media (max-width: 660px) {
+  body[data-feature="saved"] #toolContent .fc-saved-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  body[data-feature="saved"] #toolContent .fc-saved-card { padding: 5px; border-radius: 12px; }
+  body[data-feature="saved"] #toolContent .fc-saved-body { gap: 5px; padding: 8px 4px 4px; }
+  body[data-feature="saved"] #toolContent .fc-saved-title { font-size: 13px; }
+  body[data-feature="saved"] #toolContent .fc-saved-jenis,
+  body[data-feature="saved"] #toolContent .fc-saved-status { font-size: 9px; padding: 3px 6px; }
+  body[data-feature="saved"] #toolContent .fc-saved-meta { font-size: 10px; }
+  body[data-feature="saved"] #toolContent .fc-saved-detail { font-size: 10px; }
+  body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon {
+    flex-basis: 40px;
+    width: 40px;
+    height: 42px;
+  }
+}
+:root[data-theme="dark"] body[data-feature="saved"] #toolContent .fc-saved-actions .pc-save-icon {
+  background: #343E36;
+  color: #FFFCF6;
+}
