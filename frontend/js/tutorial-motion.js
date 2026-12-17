@@ -34,6 +34,7 @@
       [n, root.querySelector('.fc-guide-guard-' + n)]));
 
     let running = false, id = 0, last = 0, tracked = null;
+    const travel = { started: 0, duration: 0, lift: 0 };
     let lastTargetRect = null, facing = 'right';
     let lastOnTargetMove = 0, activeFocus = false, pressUntil = 0;
     const px = coord(innerWidth / 2 - 90), py = coord(innerHeight / 3);
@@ -91,6 +92,11 @@
     }
 
     function moveTo(x, y, aimX, aimY) {
+      const distance=Math.hypot(x-dest.x,y-dest.y);
+      if(distance>24&&!reduced()){
+        travel.started=performance.now();travel.duration=clamp(430+distance*.38,480,900);
+        travel.lift=clamp(15+distance*.045,17,38);
+      }
       dest.x = x; dest.y = y;
       if (Number.isFinite(aimX)) dest.aimX = aimX;
       if (Number.isFinite(aimY)) dest.aimY = aimY;
@@ -133,6 +139,12 @@
     function drawMascot(now, dt, snap) {
       const w = box.offsetWidth || 175, h = box.offsetHeight || 240;
       const floatY = Math.sin(now * .0019) * 3;
+      let arcY=0;
+      if(!snap&&travel.duration){
+        const progress=clamp((now-travel.started)/travel.duration,0,1);
+        if(progress<1)arcY=-Math.sin(progress*Math.PI)*travel.lift;
+        else{const settle=clamp((now-travel.started-travel.duration)/420,0,1);arcY=-Math.sin(settle*Math.PI*3)*4*(1-settle);}
+      }
       if (snap) {
         px.x = dest.x; py.x = dest.y; px.v = py.v = 0;
       } else {
@@ -142,7 +154,7 @@
         }
       }
       box.style.transform = 'translate3d(' + px.x.toFixed(2) + 'px,' +
-        (py.x + (snap ? 0 : floatY)).toFixed(2) + 'px,0)';
+        (py.x + (snap ? 0 : floatY + arcY)).toFixed(2) + 'px,0)';
       const facingLeft = (dest.aimX < px.x + w * .5);
       facing = facingLeft ? 'left' : 'right';
       root.dataset.facing = facing;

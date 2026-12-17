@@ -3,26 +3,26 @@
   const KEY='findcampus_guided_tutorial_v10';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
   const steps=[
-    {role:'female',pose:0,title:'Hai! Selamat datang di FindCampus!',text:'Hai! Aku Findy, maskot FindCampus! Aku akan memandumu mengenal fitur di website ini. Yuk, kita mulai!',emote:'wave'},
-    {role:'male',pose:1,title:'Coba cari barang',text:'Lihat Findy mengetik contoh pencarian sampai selesai. Setelah itu, cukup tekan Lanjut.',target:'#filterKeyword',kind:'input',demo:'jaket almamater'},
-    {role:'female',pose:1,title:'Buka filter pencarian',text:'Findy akan menekan Filter untuk membuka pilihan pencarian. Setelah panel terbuka, tekan Lanjut.',target:'#heroSearch [data-filter-toggle]',kind:'click'},
-    {role:'male',pose:2,title:'Filter mempermudah pencarian',text:'Di panel ini kamu bisa memilih lokasi dan jenis barang. Kita lanjut ke fitur lain, ya!',target:'#filterPanel'},
-    {role:'female',pose:3,title:'Jelajahi kategori barang',text:'Kategori membantu kamu menemukan barang tanpa harus mengetik nama barang.',target:'#catStrip'},
-    {role:'male',pose:1,title:'Sekarang buat laporan',text:'Findy akan membuka formulir contoh. Kamu hanya perlu menekan Lanjut untuk melihat cara mengisinya.',target:'#navBuat',kind:'click'},
-    {role:'female',pose:2,title:'Pilih jenis laporan',text:'Findy akan memilih jenis laporan sebagai contoh. Pilihan ini hanya untuk tutorial.',target:'#formBuatLaporan .radio-toggle-group',demo:'radio'},
-    {role:'male',pose:1,title:'Isi nama barang',text:'Perhatikan Findy mengetik nama barang contoh. Setelah selesai, tinggal tekan Lanjut.',target:'#lapNama',kind:'input',demo:'Dompet kulit cokelat'},
-    {role:'female',pose:2,title:'Pilih kategori',text:'Findy akan memilih kategori barang contoh, lalu kamu bisa lanjut.',target:'#lapKategori',kind:'input',demo:'choice'},
-    {role:'male',pose:3,title:'Atur waktu kejadian',text:'Findy akan mengisi contoh tanggal dan waktu kejadian, lalu kamu bisa lanjut.',target:'#lapWaktu',kind:'input',demo:'date'},
-    {role:'female',pose:1,title:'Pilih area kampus',text:'Findy akan memilih area kampus sebagai contoh.',target:'#lapLokasi',kind:'input',demo:'choice'},
-    {role:'male',pose:1,title:'Tambahkan detail lokasi',text:'Findy akan mengetik contoh detail lokasi secara otomatis.',target:'#lapDetailLokasi',kind:'input',demo:'Dekat Kantin Fakultas Teknik'},
-    {role:'female',pose:3,title:'Ceritakan ciri-ciri barang',text:'Findy akan menuliskan contoh ciri-ciri barang sampai selesai.',target:'#lapDeskripsi',kind:'input',demo:'Dompet cokelat dengan gantungan kunci kecil.'},
-    {role:'male',pose:2,title:'Foto barang (opsional)',text:'Di sini kamu bisa mengunggah sampai tiga foto. Saat latihan, kamu tidak perlu mengunggah foto.',target:'#formBuatLaporan .upload-dropzone'},
-    {role:'female',pose:1,title:'Latihan formulir selesai!',text:'Findy akan menutup formulir latihan secara otomatis. Tidak ada laporan yang dikirim.',target:'#modalLaporan .btn-outline',kind:'click'},
-    {role:'male',pose:2,title:'Laporan Saya',text:'Di menu ini, kamu bisa melihat laporan dan memantau perubahan statusnya.',target:'[data-nav="riwayat"]'},
-    {role:'female',pose:1,title:'Chat dengan pengguna lain',text:'Chat membantu komunikasi antara pelapor, penemu, dan pihak yang mengajukan klaim.',target:'.fc-rail-link[aria-label="Chat"]'},
-    {role:'male',pose:2,title:'Jadwal serah terima',text:'Setelah klaim diterima, atur jadwal pengembalian dan verifikasi serah terima melalui QR.',target:'.fc-rail-link[aria-label="Jadwal Serah Terima"]'},
-    {role:'female',pose:3,title:'Notifikasi',text:'Perubahan status laporan, klaim, dan pesan baru bisa kamu pantau lewat tombol notifikasi.',target:'#bellMount .bell-btn, #bellMount button'},
-    {role:'female',pose:4,title:'Selesai! Selamat menjelajah!',text:'Yeay! Kamu sudah siap menggunakan FindCampus. Jika butuh bantuan lagi, klik tombol tanda tanya.',emote:'celebrate'}
+    {role:'female',pose:0,title:'Hai, aku Findy!',text:'Aku bakal temani kamu kenalan sama FindCampus. Yuk, mulai!',emote:'sparkle'},
+    {role:'male',pose:1,title:'Cari barang',text:'Aku contohkan cari “jaket almamater”. Perhatikan caranya, ya.',target:'#filterKeyword',kind:'input',demo:'jaket almamater',emote:'music'},
+    {role:'female',pose:1,title:'Buka Filter',text:'Aku buka Filter biar pencarianmu lebih terarah. Coba lihat pilihannya!',target:'#heroSearch [data-filter-toggle]',kind:'click',emote:'fire'},
+    {role:'male',pose:2,title:'Atur pencarian',text:'Pilih lokasi dan jenis laporan di sini. Ini tips biar hasilnya lebih pas.',target:'#filterPanel',emote:'lamp'},
+    {role:'female',pose:3,title:'Pilih kategori',text:'Kategori bantu kamu menemukan barang lebih cepat. Yuk, lihat daftarnya!',target:'#catStrip',emote:'lamp'},
+    {role:'male',pose:1,title:'Buat laporan',text:'Aku buka formulir latihan buat kamu. Kita isi pakai data contoh, ya.',target:'#navBuat',kind:'click',emote:'fire'},
+    {role:'female',pose:2,title:'Pilih jenis laporan',text:'Aku pilih jenis laporan sebagai contoh. Kamu boleh coba ubah pilihannya.',target:'#formBuatLaporan .radio-toggle-group',demo:'radio',emote:'question'},
+    {role:'male',pose:1,title:'Nama barang',text:'Aku isi nama barang contoh. Kamu boleh coba ubah datanya setelah itu.',target:'#lapNama',kind:'input',demo:'Dompet kulit cokelat',emote:'music'},
+    {role:'female',pose:2,title:'Kategori barang',text:'Aku pilih kategori untuk contoh ini. Coba lihat pilihannya, ya.',target:'#lapKategori',kind:'input',demo:'choice',emote:'lamp'},
+    {role:'male',pose:3,title:'Waktu kejadian',text:'Aku isi waktu contoh supaya laporan lebih jelas. Kamu bisa sesuaikan nanti.',target:'#lapWaktu',kind:'input',demo:'date',emote:'lamp'},
+    {role:'female',pose:1,title:'Area kampus',text:'Aku pilih area kampus sebagai contoh. Kamu boleh ganti lokasinya.',target:'#lapLokasi',kind:'input',demo:'choice',emote:'lamp'},
+    {role:'male',pose:1,title:'Detail lokasi',text:'Aku tambahkan patokan lokasi. Contohnya dekat Kantin Fakultas Teknik.',target:'#lapDetailLokasi',kind:'input',demo:'Dekat Kantin Fakultas Teknik',emote:'music'},
+    {role:'female',pose:3,title:'Ciri-ciri barang',text:'Aku tulis ciri khas barangnya. Detail kecil bantu orang mengenalinya.',target:'#lapDeskripsi',kind:'input',demo:'Dompet cokelat dengan gantungan kunci kecil.',emote:'question'},
+    {role:'male',pose:2,title:'Foto barang',text:'Kamu bisa unggah sampai tiga foto. Untuk latihan ini, kita lewati dulu.',target:'#formBuatLaporan .upload-dropzone',emote:'lamp'},
+    {role:'female',pose:1,title:'Latihan selesai',text:'Aku tutup formulir latihannya. Tenang, tidak ada laporan yang terkirim.',target:'#modalLaporan .btn-outline',kind:'click',emote:'sparkle'},
+    {role:'male',pose:2,title:'Laporan Saya',text:'Pantau laporan dan statusnya lewat menu ini. Coba lihat, ya.',target:'[data-nav="riwayat"]',emote:'lamp'},
+    {role:'female',pose:1,title:'Chat',text:'Kamu bisa ngobrol dengan pelapor atau penemu lewat Chat. Yuk, lanjut!',target:'.fc-rail-link[aria-label="Chat"]',emote:'music'},
+    {role:'male',pose:2,title:'Serah terima',text:'Atur jadwal pengembalian setelah klaim diterima. QR bantu verifikasi serah terima.',target:'.fc-rail-link[aria-label="Jadwal Serah Terima"]',emote:'lamp'},
+    {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',emote:'question'},
+    {role:'female',pose:4,title:'Kamu siap!',text:'Hore, sekarang kamu siap pakai FindCampus! Tekan tanda tanya kalau butuh panduan lagi.',emote:'celebrate'}
   ];
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
   // Louder, distinct sound families: realistic short key clicks for input,
@@ -139,13 +139,13 @@
       if(epoch!==stepEpoch||!root?.classList.contains('is-open')||used)return;
       root.dataset.mood='thinking';root.dataset.gesture='thinking';
       q('.fc-guide-bubble').textContent='Hmm, aku tunggu kamu~';
-      q('.fc-guide-emote').textContent='?';
+      showEmote('question');
       sound('idle');
       idleTimer=setTimeout(()=>{
         if(epoch!==stepEpoch||!root?.classList.contains('is-open')||used)return;
         root.dataset.mood='sleepy';root.dataset.gesture='thinking';
         q('.fc-guide-bubble').textContent='Huaaah... santai saja~';
-        q('.fc-guide-emote').textContent='💤';
+        showEmote('sleepy');
         sound('idle');
       },19000);
     },6000);
@@ -173,18 +173,19 @@
     }
     if(root)root.dataset.demo='off';
   }
-  function completeExample(message='Berhasil! Findy sudah mengisinya. Tekan Lanjut.'){
+  function completeExample(message='Contoh selesai. Kamu boleh coba ubah, atau tekan Lanjut.'){
     stopExample(false);
     used=true;
     clearTimeout(idleTimer);
     q('.fc-guide-next').setAttribute('aria-disabled','false');
     q('.fc-guide-next').classList.add('ready');
+    refreshNextLabel();
     q('.fc-guide-feedback').textContent=message;
     root.dataset.demo='done';
     root.dataset.mood='success';
     root.dataset.gesture='celebrate';
-    q('.fc-guide-emote').textContent='✨';
-    q('.fc-guide-bubble').textContent='Sudah! Yuk, lanjut!';
+    showEmote('sparkle');
+    q('.fc-guide-bubble').textContent='Selesai! Kamu boleh coba ubah datanya, atau lanjut.';
     motion?.press();sound('success');
     const epoch=stepEpoch;
     setTimeout(()=>{
@@ -231,7 +232,7 @@
     root.dataset.demo='choosing';
     root.dataset.mood='talking';
     root.dataset.gesture='point';
-    q('.fc-guide-feedback').textContent='Findy sedang memilih contoh di kolom yang disorot...';
+    q('.fc-guide-feedback').textContent='Aku memilih contoh di kolom yang disorot...';
     const choose=(tries=0)=>{
       if(epoch!==stepEpoch||!root?.classList.contains('is-open')||target!==field)return;
       if(mode==='date'){
@@ -259,7 +260,7 @@
     root.dataset.demo='clicking';
     root.dataset.mood='talking';
     root.dataset.gesture='point';
-    q('.fc-guide-feedback').textContent='Findy sedang menunjukkan cara menekan tombol...';
+    q('.fc-guide-feedback').textContent='Aku contohkan cara menekan tombol ini...';
     exampleTimer=setTimeout(()=>{
       if(!root?.classList.contains('is-open')||epoch!==stepEpoch||target!==el||used)return;
       // Only harmless UI buttons are demonstrated; never click Submit or links.
@@ -327,11 +328,20 @@
     if(!root?.classList.contains('is-open'))return;
     clearTimeout(idleTimer);
     root.dataset.mood='angry';root.dataset.gesture='angry';
-    q('.fc-guide-emote').textContent='😤';
+    showEmote('angry');
     mascotTalk(message,'angry');sound('error');
     q('.fc-guide-feedback').textContent='Coba tombol yang sedang disorot, lalu kita lanjut.';
     root.classList.add('fc-guide-angry');
     setTimeout(()=>root?.classList.remove('fc-guide-angry'),700);
+  }
+  function showEmote(name='sparkle'){
+    const glyph={sparkle:'✨',music:'🎵',fire:'🔥',question:'❓',lamp:'💡',celebrate:'✨',wave:'✨',sleepy:'💤',angry:'😤'};
+    const el=q('.fc-guide-emote');el.textContent=glyph[name]||name||glyph.sparkle;
+    el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
+  }
+  function refreshNextLabel(){
+    const busy=q('.fc-guide-story')?.classList.contains('is-typing')||!!example||!used;
+    q('.fc-guide-next').innerHTML=index===steps.length-1&&!busy?'Mulai Gunakan FindCampus ✓':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
   }
   function onTarget(){
     const pressedEpoch=stepEpoch;
@@ -346,11 +356,12 @@
       used=true;unlockAudio();sound('success');
       root.classList.add('fc-guide-success');
       root.dataset.mood='success';root.dataset.gesture='celebrate';
-      q('.fc-guide-emote').textContent='✨';
-      q('.fc-guide-bubble').textContent='Mantap, berhasil!';
+      showEmote('sparkle');
+      q('.fc-guide-bubble').textContent='Yeay! Kamu berhasil!';
       q('.fc-guide-next').classList.add('ready');
       q('.fc-guide-next').setAttribute('aria-disabled','false');
-      q('.fc-guide-feedback').textContent='Bagus! Lihat hasilnya, lalu tekan Lanjut.';
+      refreshNextLabel();
+      q('.fc-guide-feedback').textContent='Berhasil! Lihat hasilnya, lalu tekan Lanjut.';
       scheduleAuto();
       clearTimeout(idleTimer);
       setTimeout(()=>{root?.classList.remove('fc-guide-success');if(root)root.dataset.mood='waiting';if(root)root.dataset.gesture='idle'},1050);
@@ -374,7 +385,7 @@
     const kind=target.tagName==='SELECT'||target.type==='datetime-local'?'choice':'text';
     const valid=(target.checkValidity?.()??true)&&count>=inputRule(target);
     const wasUsed=used;
-    used=valid;
+    used=valid;refreshNextLabel();
     q('.fc-guide-next').setAttribute('aria-disabled',String(!valid));
     q('.fc-guide-next').classList.toggle('ready',valid);
     q('.fc-guide-feedback').textContent=valid
@@ -387,7 +398,7 @@
       unlockAudio();sound('success');
       root.dataset.mood='success';
       root.dataset.gesture='celebrate';
-      q('.fc-guide-emote').textContent='✨';
+      showEmote('sparkle');
       mascotTalk('Yeay! Kamu berhasil!','success');
       root.classList.add('fc-guide-success');
       setTimeout(()=>{
@@ -507,18 +518,18 @@
     stepEpoch++;
     root.dataset.role='findy';root.dataset.mood='talking';root.dataset.gesture=(s.emote==='celebrate'?'celebrate':!s.target?'wave':s.kind==='input'?'typing':'point');root.style.setProperty('--pose',s.pose);
     q('.fc-guide-name').textContent='Findy';
-    q('.fc-guide-emote').textContent=s.emote==='celebrate'?'✨':'✦';
+    showEmote(s.emote||'sparkle');
     q('.fc-guide-dialog h2').textContent=s.title;
     q('.fc-guide-progress-fill').style.width=((index+1)/steps.length*100)+'%';
     q('.fc-guide-next').classList.toggle('ready',!(s.kind||s.demo==='radio'));
-    q('.fc-guide-next').innerHTML=index===steps.length-1?'Mulai Gunakan FindCampus ✓':'Lanjut <span>→</span>';
+    q('.fc-guide-next').innerHTML='Percepat <span>»</span>';
     clearTimeout(autoTimer);
     mascotTalk(s.kind==='input'?'Aku tunggu kamu mengisi, ya~':s.emote==='celebrate'?'Yeay! Kita berhasil!':'Lihat yang kutunjuk!', 'talking');
     sound(index===0?'step':'move');say(s.text);
     typeInto(q('.fc-guide-dialog p'),s.text,23,()=>{
       if(root?.classList.contains('is-open')){
         root.dataset.mood='waiting';if(!used){root.dataset.gesture=s.kind==='input'?'typing':'point';startIdle();}
-        scheduleAuto();
+        refreshNextLabel();scheduleAuto();
       }
     });
     bind(s);
@@ -543,7 +554,7 @@
       btn.setAttribute('aria-disabled','false');
       btn.classList.add('ready');
       q('.fc-guide-feedback').textContent=example?
-        'Findy sedang mengetik. Kamu boleh tekan Lanjut sekarang untuk mempercepat contoh.':
+        'Aku lagi mencontohkan. Tekan Percepat kalau mau langsung lanjut.':
         'Kamu bisa tekan Lanjut untuk melanjutkan tutorial.';
     },1000);
   }
@@ -608,7 +619,7 @@
   function next(){
     unlockAudio();
     if(!nextUnlocked){
-      q('.fc-guide-feedback').textContent='Tombol Lanjut aktif satu detik setelah langkah dimulai.';
+      q('.fc-guide-feedback').textContent='Sebentar, tombolnya aktif satu detik lagi.';
       return;
     }
     clearTimeout(exampleTimer);

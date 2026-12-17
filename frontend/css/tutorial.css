@@ -316,3 +316,9 @@
   background:#343e36!important;
   color:#fffaf0!important;
 }
+
+/* Step emotion: pop in, float gently, then fade away. */
+#fcGuide .fc-guide-emote{animation:none;opacity:0;transform-origin:50% 100%}
+#fcGuide .fc-guide-emote.is-pop{animation:fcGuideEmotePop 1.8s cubic-bezier(.2,.75,.25,1) both}
+@keyframes fcGuideEmotePop{0%{opacity:0;transform:translateY(8px) scale(.45)}13%{opacity:1;transform:translateY(-2px) scale(1.25)}24%{opacity:1;transform:translateY(0) scale(1)}70%{opacity:.9;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-18px) scale(.92)}}
+@media(prefers-reduced-motion:reduce){#fcGuide .fc-guide-emote.is-pop{animation:none;opacity:1;transform:none}}
