@@ -227,9 +227,13 @@ function openFilterPanel(btn) {
   filterPanel.classList.add('open');
   const r = btn.getBoundingClientRect();
   const w = Math.min(320, window.innerWidth - 24);
+  const viewportH = Math.min(window.innerHeight, window.visualViewport?.height || window.innerHeight);
   filterPanel.style.width = `${w}px`;
-  filterPanel.style.top = `${Math.round(r.bottom + 10)}px`;
+  filterPanel.style.maxHeight = `${Math.max(180, viewportH - 24)}px`;
+  filterPanel.style.overflowY = 'auto';
   filterPanel.style.left = `${Math.max(12, Math.min(window.innerWidth - w - 12, r.right - w))}px`;
+  const panelH = filterPanel.offsetHeight;
+  filterPanel.style.top = `${Math.max(12, Math.min(viewportH - panelH - 12, r.bottom + 10))}px`;
 }
 function closeFilterPanel() { filterPanel.classList.remove('open'); filterAnchor = null; }
 
