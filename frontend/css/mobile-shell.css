@@ -48,3 +48,14 @@
   bottom:auto;
  }
 }
+
+@media(max-width:860px){
+ .fc-mobile-host.fc-guide-create-active .bottom-nav [data-mobile-tab="create"] .fc-liquid-icon{
+  border-radius:50%!important;outline:3px solid #fff9dc;outline-offset:5px;
+  box-shadow:0 0 0 8px #c9a14c,0 0 20px 13px #c9a14c99!important;
+  animation:fcMobileGuideCreate 2.4s ease-in-out infinite;
+ }
+ .fc-mobile-host.fc-guide-create-active .bottom-nav [data-mobile-tab="create"]{z-index:2}
+}
+@keyframes fcMobileGuideCreate{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+@media(prefers-reduced-motion:reduce){.fc-mobile-host.fc-guide-create-active .bottom-nav [data-mobile-tab="create"] .fc-liquid-icon{animation:none!important}}

@@ -19,6 +19,7 @@
  let desiredRoute='';
  let pendingFrame=null;
  let seq=0;
+ let guideCreateActive=false;
 
  function normalize(input){
    let u;
@@ -57,10 +58,26 @@
    if(typeof setMobileNavActive==='function')setMobileNavActive(tabFor(route));
  }
  if(tutorialHelp)tutorialHelp.onclick=()=>{const fn=currentFrame?.contentWindow?.fcOpenTutorial;if(typeof fn==='function')fn(0)};
- window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==currentFrame?.contentWindow||event.data?.type!=='findcampus:guide:state')return;if(tutorialHelp)tutorialHelp.hidden=!!event.data.open});
+ window.addEventListener('message',event=>{
+   if(event.origin!==location.origin||event.source!==currentFrame?.contentWindow)return;
+   if(event.data?.type==='findcampus:guide:target'&&event.data.target==='create'){
+     guideCreateActive=!!event.data.active;
+     document.body.classList.toggle('fc-guide-create-active',guideCreateActive);
+   }else if(event.data?.type==='findcampus:guide:state'){
+     if(tutorialHelp)tutorialHelp.hidden=!!event.data.open;
+     if(!event.data.open){guideCreateActive=false;document.body.classList.remove('fc-guide-create-active')}
+   }
+ });
+ document.addEventListener('click',e=>{
+   if(!guideCreateActive||!currentFrame?.contentWindow)return;
+   const create=e.target.closest?.('[data-mobile-tab="create"]');
+   e.preventDefault();e.stopImmediatePropagation();
+   currentFrame.contentWindow.postMessage({type:create?'findcampus:guide:create-click':'findcampus:guide:wrong-click'},location.origin);
+ },true);
  function show(frame){
    if(tutorialHelp){tutorialHelp.disabled=false;tutorialHelp.hidden=!!frame.contentDocument?.getElementById('fcGuide')?.classList.contains('is-open');}
    if(currentFrame&&currentFrame!==frame){
+     guideCreateActive=false;document.body.classList.remove('fc-guide-create-active');
      currentFrame.classList.remove('is-active');
      currentFrame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:false},location.origin);
    }

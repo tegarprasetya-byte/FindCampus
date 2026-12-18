@@ -8,7 +8,7 @@
     {role:'female',pose:1,title:'Buka Filter',text:'Aku buka Filter biar pencarianmu lebih terarah. Coba lihat pilihannya!',target:'#heroSearch [data-filter-toggle]',kind:'click',emote:'fire'},
     {role:'female',pose:2,title:'Atur lokasi pencarian',text:'Pilih lokasi yang ingin kamu cari di sini. Aku sorot langsung pilihannya supaya kamu tahu bagian yang perlu diatur.',target:'#filterLokasi',kind:'input',demo:'choice',emote:'lamp'},
     {role:'female',pose:3,title:'Pilih kategori',text:'Kategori bantu kamu menemukan barang lebih cepat. Yuk, lihat daftarnya!',target:'#catStrip',emote:'lamp'},
-    {role:'female',pose:1,title:'Buat laporan',text:'Aku buka formulir latihan buat kamu. Kita isi pakai data contoh, ya.',target:'#navBuat',kind:'click',emote:'fire'},
+    {role:'female',pose:1,title:'Buat laporan',text:'Sekarang kamu tekan ikon Buat Laporan yang kusorot. Setelah formulir terbuka, aku bantu isi data contohnya.',target:'#navBuat',kind:'click',manual:true,emote:'fire'},
     {role:'female',pose:2,title:'Pilih jenis laporan',text:'Aku pilih jenis laporan sebagai contoh. Kamu boleh coba ubah pilihannya.',target:'#formBuatLaporan .radio-toggle-group',demo:'radio',emote:'question'},
     {role:'female',pose:1,title:'Nama barang',text:'Aku isi nama barang contoh. Kamu boleh coba ubah datanya setelah itu.',target:'#lapNama',kind:'input',demo:'Dompet kulit cokelat',emote:'music'},
     {role:'female',pose:2,title:'Kategori barang',text:'Aku pilih kategori untuk contoh ini. Coba lihat pilihannya, ya.',target:'#lapKategori',kind:'input',demo:'choice',emote:'lamp'},
@@ -152,7 +152,7 @@
       'cari-foto.html':'visual','scan-qr.html':'pickup','profil.html':'profil','detail.html':'detail'})[page]]||homeSteps;
   }
   let poseRequest=0,dialogDock='bottom';
-  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0,musicTimer=0,musicBus=null,musicStep=0,musicAt=0;
+  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,mobileGuideTarget=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0,musicTimer=0,musicBus=null,musicStep=0,musicAt=0;
   // Louder, distinct sound families: realistic short key clicks for input,
   // softer character blips for dialog, a whoosh for motion and chimes for success.
   function sound(type){
@@ -276,12 +276,21 @@
       sound('error');
     },true);
     document.addEventListener('click',e=>{
-      if(!root?.classList.contains('is-open')||!steps[index]?.manual||used||!target?.isConnected)return;
+      if(!root?.classList.contains('is-open')||!steps[index]?.manual||used||(!target?.isConnected&&!mobileGuideTarget))return;
       if(e.target.closest?.('.fc-guide-skip, .fc-guide-close'))return;
       if(e.composedPath().includes(target))return;
       e.preventDefault();e.stopImmediatePropagation();
-      mascotAngry('Hei, klik Batal yang kusorot dulu, ya! 😤');
+      mascotAngry(steps[index].target==='#navBuat'?'Hei, klik ikon Buat Laporan yang kusorot dulu, ya! 😤':'Hei, klik Batal yang kusorot dulu, ya! 😤');
     },true);
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||e.source!==window.parent||!root?.classList.contains('is-open')||!mobileGuideTarget||used||steps[index]?.target!=='#navBuat')return;
+      if(e.data?.type==='findcampus:guide:create-click'){
+        if(typeof window.openModalLaporan==='function')window.openModalLaporan();
+        onTarget();
+      }else if(e.data?.type==='findcampus:guide:wrong-click'){
+        mascotAngry('Hei, klik ikon Buat Laporan yang kusorot dulu, ya! 😤');
+      }
+    });
     const help=document.getElementById('fcTutorialHelp')||document.createElement('button');
     help.id='fcTutorialHelp';help.type='button';help.textContent='?';
     help.setAttribute('aria-label','Buka tutorial FindCampus');help.title='Buka tutorial';
@@ -456,7 +465,7 @@
       },460);
     },700);
   }
-  function clearTarget(){stopExample(false);motion?.follow(null);if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
+  function clearTarget(){stopExample(false);motion?.follow(null);if(mobileGuideTarget){mobileGuideTarget=false;window.parent.postMessage({type:'findcampus:guide:target',target:'create',active:false},location.origin)}if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
   function typeInto(element,text,delay=24,done=()=>{}){
     clearTimeout(element._fcTypeTimer);
     const version=(element._fcTypeVersion||0)+1;
@@ -564,7 +573,7 @@
   }
   function refreshNextLabel(){
     const busy=q('.fc-guide-story')?.classList.contains('is-typing')||!!example||!used;
-    q('.fc-guide-next').innerHTML=steps[index]?.manual&&!used?'Tekan Batal dulu':index===steps.length-1?'Selesai <span>✓</span>':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
+    q('.fc-guide-next').innerHTML=steps[index]?.manual&&!used?(steps[index].target==='#navBuat'?'Tekan ikon Buat dulu':'Tekan Batal dulu'):index===steps.length-1?'Selesai <span>✓</span>':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
   }
   function onTarget(){
     const pressedEpoch=stepEpoch;
@@ -577,7 +586,7 @@
       if(s.target?.includes('filter-toggle')&&!document.getElementById('filterPanel')?.classList.contains('open')){mascotAngry('Aduh, Filter-nya belum kebuka! Coba klik tombolnya lagi 😤');return;}
       if(s.target==='#navBuat'&&!document.getElementById('modalLaporan')?.classList.contains('active')){mascotAngry('Eh, formulirnya belum muncul. Coba tombol Buat Laporan sekali lagi 😤');return;}
       used=true;unlockAudio();sound('success');
-      if(s.manual){isDemoForm=false;document.getElementById('formBuatLaporan')?.reset();clearTarget();queueLayout()}
+      if(s.manual){if(s.target==='#modalLaporan .btn-outline'){isDemoForm=false;document.getElementById('formBuatLaporan')?.reset()}clearTarget();queueLayout()}
       root.classList.add('fc-guide-success');
       root.dataset.mood='success';root.dataset.gesture='celebrate';
       showEmote('celebrate');
@@ -649,6 +658,19 @@
     root.dataset.mascotCompact='false';
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';
+      if(mobileGuideTarget){
+        dialog.style.top='12px';
+        const icon=window.parent.document.querySelector('[data-mobile-tab="create"]')?.getBoundingClientRect();
+        const frame=window.frameElement?.getBoundingClientRect();
+        const aimX=icon&&frame?icon.left+icon.width/2-frame.left:W/2;
+        const aimY=icon&&frame?icon.top+icon.height/2-frame.top:H+45;
+        if(H-dh<370)root.dataset.mascotCompact='true';
+        const mw=q('.fc-guide-mascot')?.offsetWidth||160,mh=q('.fc-guide-mascot')?.offsetHeight||267;
+        const mx=Math.max(8,Math.min(W-mw-8,aimX-mw/2));
+        const my=Math.max(8,Math.min(H-mh-8,dh+48));
+        motion?.moveTo(mx,my,aimX,aimY);
+        return;
+      }
       dialog.style.top=Math.max(8,dy)+'px';
       motion?.moveTo(Math.max(8,W/2-(q('.fc-guide-mascot')?.offsetWidth||200)/2),Math.max(100,Math.min(H*.22,H-dh-310)),W/2,H*.42);
       return;
@@ -704,7 +726,7 @@
   function bind(s){
     clearTarget();used=!(s.kind||s.demo==='radio');
     const feedback=q('.fc-guide-feedback'),nextButton=q('.fc-guide-next');
-    feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':s.manual?'Sekarang giliranmu: tekan Batal yang disorot.':used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
+    feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':s.manual?(s.target==='#navBuat'?'Sekarang giliranmu: tekan ikon Buat Laporan yang disorot.':'Sekarang giliranmu: tekan Batal yang disorot.'):used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
     nextButton.setAttribute('aria-disabled',String(!used));
     nextButton.classList.toggle('ready',used);
     clearTimeout(idleTimer);
@@ -715,6 +737,11 @@
       }
     }
     if(s.target==='#filterLokasi'&&!q('#filterPanel')?.classList.contains('open'))q('#heroSearch [data-filter-toggle]')?.click();
+    if(s.manual&&s.target==='#navBuat'&&window.parent!==window&&!visibleTarget(s)){
+      mobileGuideTarget=true;
+      window.parent.postMessage({type:'findcampus:guide:target',target:'create',active:true},location.origin);
+      queueLayout();return;
+    }
     if((location.pathname.split('/').pop()||'').split('.')[0]==='chat'){
       if(s.target?.includes('chat-list')||s.target?.includes('listPercakapan'))window.fcChatShowList?.();
       else window.fcChatShowRoom?.();
@@ -799,7 +826,7 @@
       root.dataset.nextReady='true';
       btn.setAttribute('aria-disabled','false');
       btn.classList.add('ready');refreshNextLabel();
-      q('.fc-guide-feedback').textContent=steps[index]?.manual?'Tekan tombol Batal yang disorot untuk menutup form latihan.':example?
+      q('.fc-guide-feedback').textContent=steps[index]?.manual?(steps[index].target==='#navBuat'?'Tekan ikon Buat Laporan yang disorot.':'Tekan tombol Batal yang disorot untuk menutup form latihan.'):example?
         'Aku lagi mencontohkan. Tekan Percepat kalau mau langsung lanjut.':
         'Kamu bisa tekan Lanjut untuk melanjutkan tutorial.';
     },1000);
@@ -834,7 +861,7 @@
     if(s.kind==='click'){
       if(s.target==='#heroSearch [data-filter-toggle]'){
         if(!document.getElementById('filterPanel')?.classList.contains('open'))target?.click();
-      }else if(s.target==='#navBuat'){
+      }else if(s.target==='#navBuat'&&!s.manual){
         if(!document.getElementById('modalLaporan')?.classList.contains('active')){
           if(typeof window.openModalLaporan==='function')window.openModalLaporan();
           else target?.click();

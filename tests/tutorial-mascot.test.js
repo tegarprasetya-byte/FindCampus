@@ -115,9 +115,44 @@ test('typing uses dedicated louder per-keystroke sound rather than every third k
 test('manual Batal remains highlighted until the visitor clicks, then spotlight clears', () => {
  const js=get('js/tutorial.js');
  assert.match(js,/target:'#modalLaporan \.btn-outline',kind:'click',manual:true/);
+ assert.match(js,/target:'#navBuat',kind:'click',manual:true/);
  assert.match(js,/s\.kind==='click'&&!s\.manual/);
- assert.match(js,/if\(s\.manual\)\{isDemoForm=false;.*clearTarget\(\);queueLayout\(\)/);
+ assert.match(js,/if\(s\.manual\)\{if\(s\.target==='#modalLaporan \.btn-outline'\).*clearTarget\(\);queueLayout\(\)/);
  assert.doesNotMatch(js,/s\.target==='#modalLaporan \.btn-outline'\)endDemo\(\)/);
+});
+
+test('mobile Buat icon forwards the real click and wrong clicks to the tutorial', () => {
+ const js=get('js/mobile-shell.js');
+ const start=js.indexOf("document.addEventListener('click',e=>{\n   if(!guideCreateActive");
+ assert.ok(start>0);
+ const source=js.slice(start,js.indexOf('},true);',start)+8);
+ const sent=[];let handler,prevented=0;
+ vm.runInNewContext(source,{
+  document:{addEventListener:(_,fn)=>{handler=fn}},guideCreateActive:true,
+  currentFrame:{contentWindow:{postMessage:data=>sent.push(data.type)}},location:{origin:'https://example.test'}
+ });
+ for(const create of [true,false])handler({target:{closest:()=>create?{}:null},preventDefault:()=>{prevented++},stopImmediatePropagation:()=>{}});
+ assert.deepEqual(sent,['findcampus:guide:create-click','findcampus:guide:wrong-click']);
+ assert.equal(prevented,2);
+});
+
+test('mobile tutorial opens practice form only after Buat icon activation', () => {
+ const js=get('js/tutorial.js');
+ const start=js.indexOf("window.addEventListener('message',e=>{\n      if(e.origin!==location.origin");
+ assert.ok(start>0);
+ const source=js.slice(start,js.indexOf('    });',start)+7);
+ let handler,opened=0,confirmed=0,angry=0;
+ const parent={};
+ vm.runInNewContext(source,{
+  window:{parent,addEventListener:(_,fn)=>{handler=fn},openModalLaporan:()=>{opened++}},
+  location:{origin:'https://example.test'},root:{classList:{contains:()=>true}},
+  mobileGuideTarget:true,used:false,steps:[{target:'#navBuat'}],index:0,
+  onTarget:()=>{confirmed++},mascotAngry:()=>{angry++}
+ });
+ handler({origin:'https://example.test',source:parent,data:{type:'findcampus:guide:wrong-click'}});
+ assert.equal(opened,0);assert.equal(angry,1);
+ handler({origin:'https://example.test',source:parent,data:{type:'findcampus:guide:create-click'}});
+ assert.equal(opened,1);assert.equal(confirmed,1);
 });
 
 test('wrong click during Batal triggers anger; waiting and skip or close do not', () => {
