@@ -44,24 +44,36 @@
     let focusGoal = null;
 
     function setGuard(el, x, y, w, h) {
+      const key = Math.round(x) + ',' + Math.round(y) + ',' + Math.max(0, Math.ceil(w)) + ',' + Math.max(0, Math.ceil(h));
+      if (el._fcKey === key) return;
+      el._fcKey = key;
       el.style.left = Math.round(x) + 'px';
       el.style.top = Math.round(y) + 'px';
       el.style.width = Math.max(0, Math.ceil(w)) + 'px';
       el.style.height = Math.max(0, Math.ceil(h)) + 'px';
     }
-    function clipRect(el) {
-      if (!el || !el.isConnected || !el.getClientRects().length) return null;
-      let r = el.getBoundingClientRect();
-      let x1 = r.left, y1 = r.top, x2 = r.right, y2 = r.bottom;
+    let clipCache = { el: null, parents: [], radius: 9 };
+    function resolveClip(el) {
+      if (clipCache.el === el) return clipCache;
+      const parents = [];
       for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
         const style = getComputedStyle(p);
-        if (/auto|scroll|hidden|clip/.test(style.overflowX + ' ' + style.overflowY)) {
-          const b = p.getBoundingClientRect();
-          x1 = Math.max(x1, b.left);
-          y1 = Math.max(y1, b.top);
-          x2 = Math.min(x2, b.right);
-          y2 = Math.min(y2, b.bottom);
-        }
+        if (/auto|scroll|hidden|clip/.test(style.overflowX + ' ' + style.overflowY)) parents.push(p);
+      }
+      clipCache = { el, parents, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 9 };
+      return clipCache;
+    }
+    function clipRect(el) {
+      if (!el || !el.isConnected || !el.getClientRects().length) return null;
+      const cache = resolveClip(el);
+      const r = el.getBoundingClientRect();
+      let x1 = r.left, y1 = r.top, x2 = r.right, y2 = r.bottom;
+      for (const p of cache.parents) {
+        const b = p.getBoundingClientRect();
+        x1 = Math.max(x1, b.left);
+        y1 = Math.max(y1, b.top);
+        x2 = Math.min(x2, b.right);
+        y2 = Math.min(y2, b.bottom);
       }
       if (x2 - x1 < 3 || y2 - y1 < 3) return null;
       const p = 8;
@@ -69,12 +81,12 @@
       const y = clamp(y1 - p, 4, innerHeight - 4);
       const w = clamp(x2 + p, x, innerWidth - 4) - x;
       const h = clamp(y2 + p, y, innerHeight - 4) - y;
-      const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 9;
-      return { x, y, w, h, r: clamp(radius + p, 5, Math.min(w, h) / 2) };
+      return { x, y, w, h, r: clamp(cache.radius + p, 5, Math.min(w, h) / 2) };
     }
 
     function follow(el) {
       tracked = el || null;
+      clipCache = { el: null, parents: [], radius: 9 };
       lastTargetRect = null;
       if (tracked) {
         const r = clipRect(tracked);
@@ -122,6 +134,7 @@
         setGuard(guards.top, 0, 0, W, H);
         for (const n of ['left', 'right', 'bottom']) setGuard(guards[n], 0, 0, 0, 0);
         ring.style.opacity = '0';
+        ring._fcKey = null;
         return;
       }
       const x = clamp(focus.x.x, 0, W), y = clamp(focus.y.x, 0, H);
@@ -130,6 +143,9 @@
       setGuard(guards.bottom, 0, y + h, W, H - y - h);
       setGuard(guards.left, 0, y, x, h);
       setGuard(guards.right, x + w, y, W - x - w, h);
+      const ringKey = [x, y, w, h, focus.r.x].map(v => v.toFixed(1)).join(',') + (activeFocus ? 1 : 0);
+      if (ring._fcKey === ringKey) return;
+      ring._fcKey = ringKey;
       ring.style.left = x + 'px'; ring.style.top = y + 'px';
       ring.style.width = w + 'px'; ring.style.height = h + 'px';
       ring.style.borderRadius = Math.max(3, focus.r.x) + 'px';

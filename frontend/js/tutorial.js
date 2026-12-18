@@ -24,7 +24,7 @@
     {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',emote:'question'},
     {role:'female',pose:4,title:'Kamu siap!',text:'Hore, sekarang kamu siap pakai FindCampus! Tekan tanda tanya kalau butuh panduan lagi.',emote:'celebrate'}
   ];
-  let poseRequest=0;
+  let poseRequest=0,dialogDock='bottom';
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
   // Louder, distinct sound families: realistic short key clicks for input,
   // softer character blips for dialog, a whoosh for motion and chimes for success.
@@ -375,6 +375,24 @@
     }
     const el=q('.fc-guide-emote');el.textContent=glyph[name]||name||glyph.sparkle;
     el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop');
+    spawnEmoteBurst(glyph[name]||glyph.sparkle,name);
+  }
+  function spawnEmoteBurst(char,name){
+    if(!root||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const host=q('.fc-guide-mascot');if(!host)return;
+    host.querySelectorAll('.fc-guide-emote-extra').forEach(n=>n.remove());
+    const count={music:3,sparkle:3,celebrate:4,fire:2}[name]||0;
+    const spots=[[-2,34],[84,4],[10,-4],[74,40]];
+    for(let i=0;i<count;i++){
+      const n=document.createElement('span');
+      n.className='fc-guide-emote-extra';n.setAttribute('aria-hidden','true');
+      n.textContent=char;
+      n.style.left=spots[i][0]+'%';n.style.top=spots[i][1]+'%';
+      n.style.animationDelay=(i*.16)+'s';
+      n.style.fontSize=(15+(i%2)*5)+'px';
+      n.addEventListener('animationend',()=>n.remove(),{once:true});
+      host.appendChild(n);
+    }
   }
   function refreshNextLabel(){
     const busy=q('.fc-guide-story')?.classList.contains('is-typing')||!!example||!used;
@@ -463,23 +481,26 @@
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';
       dialog.style.top=Math.max(8,dy)+'px';
-      motion?.moveTo(Math.max(8,W/2-95),Math.max(12,Math.min(H*.22,H-dh-255)),W/2,H*.42);
+      motion?.moveTo(Math.max(8,W/2-95),Math.max(100,Math.min(H*.22,H-dh-255)),W/2,H*.42);
       return;
     }
     const r=target.getBoundingClientRect(), pad=9;
     const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),
       w=Math.max(0,Math.min(W-4,r.right+pad)-x),
       h=Math.max(0,Math.min(H-4,r.bottom+pad)-y);
-    if(y+h>dy-10 && y<dy+dh+10)dy=16;
-    if(y<dy+dh+10 && y+h>dy-10)dy=y>H/2?16:H-dh-16;
-    if(y<dy+dh+10 && y+h>dy-10 && W>880){
+    const dockY={bottom:H-dh-16,top:16};
+    const covers=top=>y<top+dh+10&&y+h>top-10;
+    const order=dialogDock==='top'?['top','bottom']:['bottom','top'];
+    const free=order.find(k=>!covers(dockY[k]));
+    if(free){dialogDock=free;dy=dockY[free];dialog.style.width='';}
+    else if(W>880){
       const sideWidth=Math.min(530,Math.max(300,Math.max(x,W-x-w)-24));
       if(sideWidth>300){
         dialog.style.width=sideWidth+'px';
         dx=(x>W-x-w)?14:W-sideWidth-14;
         dy=Math.max(12,Math.min(H-dh-12,y));
-      }
-    }else dialog.style.width='';
+      }else{dialog.style.width='';dy=dockY[dialogDock];}
+    }else{dialog.style.width='';dy=y>H/2?dockY.top:dockY.bottom;}
     dialog.style.left=Math.max(8,dx)+'px';
     dialog.style.top=Math.max(8,dy)+'px';
     // On phones, fit the whole mascot in the narrow gap below the dialog.
@@ -490,6 +511,7 @@
       return;
     }
     const mw=Math.max(130,Math.min(215,W*.15)),mh=mw*5/3;
+    const bubbleH=(q('.fc-guide-bubble')?.offsetHeight||44)+14,topSafe=Math.max(8,bubbleH+40);
     const options=[
       {x:r.right+25,y:r.top-mh*.48},
       {x:r.left-mw-25,y:r.top-mh*.48},
@@ -501,7 +523,7 @@
       Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
     let best=null;
     options.forEach((o,i)=>{
-      const px=Math.max(8,Math.min(W-mw-8,o.x)),py=Math.max(8,Math.min(H-mh-8,o.y));
+      const px=Math.max(8,Math.min(W-mw-8,o.x)),py=Math.max(topSafe,Math.min(H-mh-8,o.y));
       const box={left:px,top:py,right:px+mw,bottom:py+mh};
       const penalty=intersect(box,{left:x,top:y,right:x+w,bottom:y+h})*3.2+
         intersect(box,panel)*3.6+
@@ -582,7 +604,7 @@
     unlockNextAfterOneSecond(stepEpoch);
     queueLayout();
   }
-  function open(n=0){ensure();index=n;root.classList.add('is-open');motion?.start();render()}
+  function open(n=0){ensure();dialogDock='bottom';index=n;root.classList.add('is-open');motion?.start();render()}
   function close(){clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
     if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
 

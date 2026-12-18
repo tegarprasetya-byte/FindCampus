@@ -353,3 +353,10 @@
 #fcGuide .fc-mascot-art{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:contain!important;object-position:center center!important;background:none!important;opacity:1;visibility:visible!important;z-index:1!important}
 
 #fcGuide .fc-mascot-art{transform-origin:50% 70%;backface-visibility:hidden;will-change:opacity,transform}
+
+#fcGuide .fc-guide-emote-extra{position:absolute;z-index:2;pointer-events:none;line-height:1;opacity:0;animation:fcGuideEmoteFloat 1.7s cubic-bezier(.2,.75,.25,1) both}
+@keyframes fcGuideEmoteFloat{0%{opacity:0;transform:translateY(10px) scale(.4) rotate(-8deg)}18%{opacity:1;transform:translateY(0) scale(1.15) rotate(6deg)}70%{opacity:.9;transform:translateY(-14px) scale(1) rotate(-4deg)}100%{opacity:0;transform:translateY(-26px) scale(.9) rotate(4deg)}}
+@media(prefers-reduced-motion:reduce){#fcGuide .fc-guide-emote-extra{display:none}}
+
+#fcGuide .fc-guide-emote-extra{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;width:auto!important;max-width:none!important;color:inherit!important}
+#fcGuide .fc-guide-emote-extra:before,#fcGuide .fc-guide-emote-extra:after{content:none!important}
