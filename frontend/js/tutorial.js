@@ -30,8 +30,10 @@
     riwayat:[
       {pose:0,title:'Laporan Saya',text:'Di sini semua laporan yang kamu buat terkumpul. Aku tunjukkan cara memantau perkembangannya!',target:'#pageTitle',emote:'sparkle'},
       {pose:1,title:'Saring status',text:'Pilih status supaya daftar laporan lebih mudah dicek.',target:'#statusFilter',fallback:'#statusFilterWrap',emote:'lamp'},
-      {pose:2,title:'Daftar laporan',text:'Setiap kartu menunjukkan barang, jenis, dan status laporannya. Kalau masih kosong, buat laporan pertamamu, ya!',target:'#containerLaporan .fc-report-card',fallback:'#containerLaporan',emote:'music'},
-      {pose:1,title:'Buka detail',text:'Buka kartu laporan untuk melihat informasi dan tindak lanjutnya.',target:'#containerLaporan a[href*="detail.html"]',fallback:'#containerLaporan',emote:'fire'},
+      {pose:2,title:'Daftar laporan',text:'Setiap kartu menunjukkan barang, jenis, dan status laporannya. Kalau masih kosong, buat laporan pertamamu, ya!',target:'#containerLaporan .pcard',fallback:'#containerLaporan',emote:'music'},
+      {pose:1,title:'Buka detail',text:'Buka kartu laporan untuk melihat informasi dan tindak lanjutnya.',target:'#containerLaporan .pc-btn',fallback:'#containerLaporan',emote:'fire'},
+      {pose:2,title:'Edit laporan hilang',text:'Laporan hilang yang sudah dipublikasikan dapat diedit lewat ikon ini.',target:'#containerLaporan .pc-icon-action',fallback:'#containerLaporan',emote:'lamp'},
+      {pose:3,title:'Tindakan sesuai status',text:'Kamu bisa menandai barang ditemukan atau membatalkan laporan bila tombolnya tersedia.',target:'#containerLaporan .pc-gold-action',fallback:'#containerLaporan',emote:'question'},
       {pose:3,title:'Buat laporan baru',text:'Barangmu hilang atau kamu menemukan barang? Tombol ini membuka formulir laporan.',target:'#navBuat',fallback:'#pageTitle',emote:'lamp'},
       {pose:4,title:'Siap memantau!',text:'Cek halaman ini lagi saat ada perubahan status. Aku siap membantu kapan saja!',emote:'celebrate'}
     ],
