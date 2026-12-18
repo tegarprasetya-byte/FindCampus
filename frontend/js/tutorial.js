@@ -141,7 +141,8 @@
   };
   let steps=homeSteps;
   function currentGuideSteps(){
-    const page=location.pathname.split('/').pop().toLowerCase();
+    const route=location.pathname.replace(/\/+$/,'').split('/').pop().toLowerCase();
+    const page=route.endsWith('.html')?route:route+'.html';
     if(page==='beranda.html'||page==='beranda'){
       return new URLSearchParams(location.search).get('tab')==='riwayat'?guideSteps.riwayat:homeSteps;
     }
