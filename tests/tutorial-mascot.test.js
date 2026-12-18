@@ -106,9 +106,27 @@ test('typing uses dedicated louder per-keystroke sound rather than every third k
  const js=get('js/tutorial.js');
  assert.match(js, /if\(type==='typing'\)/);
  assert.match(js, /createBufferSource\(\)/);
- assert.match(js, /gain\.gain\.setValueAtTime\(\.085,now\)/);
+ assert.match(js, /gain\.gain\.setValueAtTime\(\.12,now\)/);
  assert.match(js, /if\(offset>0\)sound\('typing'\)/);
  assert.doesNotMatch(js, /if\(offset && offset%3===0\)sound\('tick'\)/);
+});
+
+test('manual Batal remains highlighted until the visitor clicks, then spotlight clears', () => {
+ const js=get('js/tutorial.js');
+ assert.match(js,/target:'#modalLaporan \.btn-outline',kind:'click',manual:true/);
+ assert.match(js,/s\.kind==='click'&&!s\.manual/);
+ assert.match(js,/if\(s\.manual\)\{isDemoForm=false;.*clearTarget\(\);queueLayout\(\)/);
+ assert.doesNotMatch(js,/s\.target==='#modalLaporan \.btn-outline'\)endDemo\(\)/);
+});
+
+test('waiting mascot animates, reminds, then gets angry until a step advances', () => {
+ const js=get('js/tutorial.js'),css=get('css/tutorial.css');
+ assert.match(js,/mascotAngry\(steps\[index\]\?\.manual/);
+ assert.match(js,/if\(!auto\)startIdle\(\)/);
+ assert.match(css,/@keyframes fcFindyIdle/);
+ assert.match(css,/@keyframes fcFindyAngry/);
+ assert.match(js,/function startMusic\(\)/);
+ assert.match(js,/function stopMusic\(\)/);
 });
 
 test('Next unlocks in one second even while Findy is still typing', () => {

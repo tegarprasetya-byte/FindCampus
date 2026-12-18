@@ -17,7 +17,7 @@
     {role:'female',pose:1,title:'Detail lokasi',text:'Aku tambahkan patokan lokasi. Contohnya dekat Kantin Fakultas Teknik.',target:'#lapDetailLokasi',kind:'input',demo:'Dekat Kantin Fakultas Teknik',emote:'music'},
     {role:'female',pose:3,title:'Ciri-ciri barang',text:'Aku tulis ciri khas barangnya. Detail kecil bantu orang mengenalinya.',target:'#lapDeskripsi',kind:'input',demo:'Dompet cokelat dengan gantungan kunci kecil.',emote:'question'},
     {role:'female',pose:2,title:'Foto barang',text:'Kamu bisa unggah sampai tiga foto. Untuk latihan ini, kita lewati dulu.',target:'#formBuatLaporan .upload-dropzone',emote:'lamp'},
-    {role:'female',pose:1,title:'Latihan selesai',text:'Aku tutup formulir latihannya. Tenang, tidak ada laporan yang terkirim.',target:'#modalLaporan .btn-outline',kind:'click',emote:'sparkle'},
+    {role:'female',pose:1,title:'Akhiri latihan',text:'Sekarang kamu tekan Batal untuk menutup formulir latihan. Tenang, laporan contoh ini tidak dikirim.',target:'#modalLaporan .btn-outline',kind:'click',manual:true,emote:'fire'},
     {role:'female',pose:2,title:'Laporan Saya',text:'Pantau laporan dan statusnya lewat menu ini. Coba lihat, ya.',target:'[data-nav="riwayat"]',emote:'lamp'},
     {role:'female',pose:1,title:'Chat',text:'Kamu bisa ngobrol dengan pelapor atau penemu lewat Chat. Yuk, lanjut!',target:'.fc-rail-link[aria-label="Chat"]',emote:'music'},
     {role:'female',pose:2,title:'Serah terima',text:'Atur jadwal pengembalian setelah klaim diterima. QR bantu verifikasi serah terima.',target:'.fc-rail-link[aria-label="Jadwal Serah Terima"]',emote:'lamp'},
@@ -170,8 +170,8 @@
         }
         const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
         source.buffer=buffer;filter.type='bandpass';filter.frequency.value=1800+Math.random()*700;filter.Q.value=.65;
-        gain.gain.setValueAtTime(.085,now);
-        gain.gain.linearRampToValueAtTime(.12,now+.004);
+        gain.gain.setValueAtTime(.12,now);
+        gain.gain.linearRampToValueAtTime(.19,now+.004);
         gain.gain.exponentialRampToValueAtTime(.0001,now+.034);
         source.connect(filter).connect(gain).connect(ctx.destination);
         source.start(now);source.stop(now+.037);
@@ -181,9 +181,9 @@
         type==='move'?[320,480]:type==='error'?[220,165]:
         type==='press'?[530,740]:type==='talk'?[520+Math.random()*110]:
         type==='idle'?[360]:[510];
-      const peak=type==='talk'?.055:
-        type==='success'?.12:type==='error'?.12:type==='press'?.14:
-        type==='move'?.10:type==='idle'?.06:.09;
+      const peak=type==='talk'?.09:
+        type==='success'?.20:type==='error'?.19:type==='press'?.22:
+        type==='move'?.16:type==='idle'?.09:.15;
       const duration=type==='talk'?.055:type==='move'?.16:.18;
       notes.forEach((freq,i)=>{
         const t=now+i*.065,osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -234,7 +234,7 @@
     if(musicTimer||!voice||!root?.classList.contains('is-open')||document.hidden)return;
     if(!audio||audio.state!=='running')return;
     musicBus=audio.createGain();musicBus.gain.setValueAtTime(.0001,audio.currentTime);
-    musicBus.gain.linearRampToValueAtTime(.35,audio.currentTime+.3);
+    musicBus.gain.linearRampToValueAtTime(.55,audio.currentTime+.3);
     musicBus.connect(audio.destination);
     musicAt=audio.currentTime+.05;musicStep=0;
     scheduleMusic();musicTimer=setInterval(scheduleMusic,120);
@@ -263,7 +263,7 @@
       unlockAudio();auto=!auto;
       q('.fc-guide-auto').setAttribute('aria-pressed',String(auto));
       q('.fc-guide-auto').textContent=auto?'❚❚ Auto':'▶ Auto';
-      scheduleAuto();
+      clearTimeout(idleTimer);scheduleAuto();if(!auto)startIdle();
     };
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else{unlockAudio();startMusic()}});
     window.addEventListener('resize',queueLayout);
@@ -306,22 +306,19 @@
   }
   function startIdle(){
     clearTimeout(idleTimer);
-    if(!root?.classList.contains('is-open')||used)return;
+    if(!root?.classList.contains('is-open')||auto)return;
     const epoch=stepEpoch;
     idleTimer=setTimeout(()=>{
-      if(epoch!==stepEpoch||!root?.classList.contains('is-open')||used)return;
+      if(epoch!==stepEpoch||!root?.classList.contains('is-open')||auto)return;
       root.dataset.mood='thinking';root.dataset.gesture='thinking';
-      q('.fc-guide-bubble').textContent='Hmm, aku tunggu kamu~';
+      q('.fc-guide-bubble').textContent=used?'Masih di sini? Yuk, tekan Lanjut~':'Hmm, aku tunggu kamu~';
       showEmote('question');
       sound('idle');
       idleTimer=setTimeout(()=>{
-        if(epoch!==stepEpoch||!root?.classList.contains('is-open')||used)return;
-        root.dataset.mood='sleepy';root.dataset.gesture='thinking';
-        q('.fc-guide-bubble').textContent='Huaaah... santai saja~';
-        showEmote('sleepy');
-        sound('idle');
-      },19000);
-    },6000);
+        if(epoch!==stepEpoch||!root?.classList.contains('is-open')||auto)return;
+        mascotAngry(steps[index]?.manual?'Hei, tombol Batal di sana! Aku tunggu kamu menekannya 😤':used?'Hei, jangan tinggalin aku! Tekan Lanjut, dong 😤':'Hei, coba tombol yang kutunjuk dulu, dong 😤');
+      },7000);
+    },5000);
   }
   function endDemo(){
     if(isDemoForm){
@@ -449,10 +446,9 @@
           return;
         }
       }
-      if(!['#heroSearch [data-filter-toggle]','#navBuat','#modalLaporan .btn-outline'].includes(s.target))return;
+      if(!['#heroSearch [data-filter-toggle]','#navBuat'].includes(s.target))return;
       motion?.press();sound('press');
       el.click();
-      if(s.target==='#modalLaporan .btn-outline')isDemoForm=true;
       exampleTimer=setTimeout(()=>{
         if(epoch!==stepEpoch||!root?.classList.contains('is-open'))return;
         if(!used)completeExample('Findy-chan telah memperagakan tombol ini. Tekan Lanjut.');
@@ -567,7 +563,7 @@
   }
   function refreshNextLabel(){
     const busy=q('.fc-guide-story')?.classList.contains('is-typing')||!!example||!used;
-    q('.fc-guide-next').innerHTML=index===steps.length-1?'Selesai <span>✓</span>':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
+    q('.fc-guide-next').innerHTML=steps[index]?.manual&&!used?'Tekan Batal dulu':index===steps.length-1?'Selesai <span>✓</span>':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
   }
   function onTarget(){
     const pressedEpoch=stepEpoch;
@@ -580,6 +576,7 @@
       if(s.target?.includes('filter-toggle')&&!document.getElementById('filterPanel')?.classList.contains('open')){mascotAngry('Aduh, Filter-nya belum kebuka! Coba klik tombolnya lagi 😤');return;}
       if(s.target==='#navBuat'&&!document.getElementById('modalLaporan')?.classList.contains('active')){mascotAngry('Eh, formulirnya belum muncul. Coba tombol Buat Laporan sekali lagi 😤');return;}
       used=true;unlockAudio();sound('success');
+      if(s.manual){isDemoForm=false;document.getElementById('formBuatLaporan')?.reset();clearTarget();queueLayout()}
       root.classList.add('fc-guide-success');
       root.dataset.mood='success';root.dataset.gesture='celebrate';
       showEmote('celebrate');
@@ -588,8 +585,8 @@
       q('.fc-guide-next').setAttribute('aria-disabled','false');
       refreshNextLabel();
       q('.fc-guide-feedback').textContent='Berhasil! Lihat hasilnya, lalu tekan Lanjut.';
-      scheduleAuto();
       clearTimeout(idleTimer);
+      scheduleAuto();if(!auto)startIdle();
       setTimeout(()=>{root?.classList.remove('fc-guide-success');if(root)root.dataset.mood='waiting';if(root)root.dataset.gesture='idle'},1050);
     },110);
   }
@@ -652,7 +649,7 @@
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';
       dialog.style.top=Math.max(8,dy)+'px';
-      motion?.moveTo(Math.max(8,W/2-95),Math.max(100,Math.min(H*.22,H-dh-255)),W/2,H*.42);
+      motion?.moveTo(Math.max(8,W/2-(q('.fc-guide-mascot')?.offsetWidth||200)/2),Math.max(100,Math.min(H*.22,H-dh-310)),W/2,H*.42);
       return;
     }
     const r=target.getBoundingClientRect(), pad=9;
@@ -681,7 +678,7 @@
       motion?.moveTo(W-111,dy+dialog.offsetHeight+8,x+w/2,y+h/2);
       return;
     }
-    const mw=Math.max(130,Math.min(215,W*.15)),mh=mw*5/3;
+    const mw=q('.fc-guide-mascot')?.offsetWidth||Math.max(160,Math.min(260,W*.19)),mh=mw*5/3;
     const bubbleH=(q('.fc-guide-bubble')?.offsetHeight||44)+14,topSafe=Math.max(8,bubbleH+40);
     const options=[
       {x:r.right+25,y:r.top-mh*.48},
@@ -706,7 +703,7 @@
   function bind(s){
     clearTarget();used=!(s.kind||s.demo==='radio');
     const feedback=q('.fc-guide-feedback'),nextButton=q('.fc-guide-next');
-    feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
+    feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':s.manual?'Sekarang giliranmu: tekan Batal yang disorot.':used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
     nextButton.setAttribute('aria-disabled',String(!used));
     nextButton.classList.toggle('ready',used);
     clearTimeout(idleTimer);
@@ -746,7 +743,7 @@
         if(s.demo==='choice'||s.demo==='date')demoSelect(target,s.demo);
         else if(s.demo)beginExample(target,s.demo);
         else completeExample('Findy-chan sudah menunjukkan kolom ini. Tekan Lanjut.');
-      }else if(s.kind==='click'){
+      }else if(s.kind==='click'&&!s.manual){
         demoClick(s,target);
       }else if(s.demo==='radio'){
         demoSelect(target,'radio');
@@ -771,7 +768,7 @@
     sound(index===0?'step':'move');say(s.text);
     typeInto(q('.fc-guide-dialog p'),s.text,23,()=>{
       if(root?.classList.contains('is-open')){
-        root.dataset.mood='waiting';if(!used){root.dataset.gesture=s.kind==='input'?'typing':'point';startIdle();}
+        root.dataset.mood='waiting';root.dataset.gesture=used?'idle':s.kind==='input'?'typing':'point';startIdle();
         refreshNextLabel();scheduleAuto();
       }
     });
@@ -800,8 +797,8 @@
       nextUnlocked=true;
       root.dataset.nextReady='true';
       btn.setAttribute('aria-disabled','false');
-      btn.classList.add('ready');
-      q('.fc-guide-feedback').textContent=example?
+      btn.classList.add('ready');refreshNextLabel();
+      q('.fc-guide-feedback').textContent=steps[index]?.manual?'Tekan tombol Batal yang disorot untuk menutup form latihan.':example?
         'Aku lagi mencontohkan. Tekan Percepat kalau mau langsung lanjut.':
         'Kamu bisa tekan Lanjut untuk melanjutkan tutorial.';
     },1000);
@@ -842,8 +839,6 @@
           else target?.click();
         }
         isDemoForm=true;
-      }else if(s.target==='#modalLaporan .btn-outline'){
-        endDemo();
       }
     }
   }
@@ -889,7 +884,6 @@
       const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;
     }
     if(s.target==='#filterPanel'&&typeof window.closeFilterPanel==='function')window.closeFilterPanel();
-    if(s.target?.includes('#modalLaporan .btn-outline'))endDemo();
     index++;
     render();
   }
