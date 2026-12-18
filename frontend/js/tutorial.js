@@ -205,8 +205,8 @@
     root=document.createElement('div');root.id='fcGuide';
     root.innerHTML="\n  <svg class=\"fc-guide-shade\" aria-hidden=\"true\" preserveAspectRatio=\"none\"><defs><mask id=\"fcGuideMask\" maskUnits=\"userSpaceOnUse\"><rect id=\"fcGuideMaskBase\" fill=\"white\"/><rect class=\"fc-guide-hole\" fill=\"black\" rx=\"12\"/></mask></defs><rect class=\"fc-guide-shade-fill\" fill=\"rgba(12,19,14,.78)\" mask=\"url(#fcGuideMask)\"/></svg>\n  <div class=\"fc-guide-guard fc-guide-guard-top\"></div><div class=\"fc-guide-guard fc-guide-guard-bottom\"></div>\n  <div class=\"fc-guide-guard fc-guide-guard-left\"></div><div class=\"fc-guide-guard fc-guide-guard-right\"></div>\n  <div class=\"fc-guide-outline\" aria-hidden=\"true\"></div><div class=\"fc-guide-pointer\" aria-hidden=\"true\">☝</div>\n  <div class=\"fc-guide-mascot\" aria-hidden=\"true\"><span class=\"fc-guide-bubble\">Halo!</span><span class=\"fc-guide-emote\">✦</span></div>\n  <section class=\"fc-guide-dialog\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"fcGuideTitle\">\n    <div class=\"fc-guide-head\"><span class=\"fc-guide-brand\">FindCampus <small class=\"fc-guide-name\">Rani</small></span>\n      <div class=\"fc-guide-controls\"><button type=\"button\" class=\"fc-guide-auto\" aria-pressed=\"false\">▶ Auto</button><button type=\"button\" class=\"fc-guide-sound\" aria-pressed=\"true\">♫ Suara aktif</button><button type=\"button\" class=\"fc-guide-skip\">Lewati</button><button type=\"button\" class=\"fc-guide-close\" aria-label=\"Tutup tutorial\">×</button></div>\n    </div>\n    <h2 id=\"fcGuideTitle\"></h2><p class=\"fc-guide-story\"></p><div class=\"fc-guide-feedback\" aria-live=\"polite\"></div>\n    <div class=\"fc-guide-footer\"><div class=\"fc-guide-progress\"><div class=\"fc-guide-progress-fill\"></div></div><button type=\"button\" class=\"fc-guide-next\">Lanjut <span>→</span></button></div>\n  </section>";
     document.body.appendChild(root);
-    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<img class=\"fc-mascot-art\" data-pose=\"wave\" src=\"img/findy-wave.png\" alt=\"\" draggable=\"false\"><svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\"><g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g><g class=\"fc-mascot-body\"></g></svg>");
-    ['wave','point','pointleft','fire','angry','sleepy','music','lamp','qr','celebrate'].forEach(name=>{const img=new Image();img.src='img/findy-'+name+'.png'});
+    root.querySelector('.fc-guide-mascot').insertAdjacentHTML('afterbegin',"<img class=\"fc-mascot-art\" data-pose=\"wave\" src=\"img/findy-wave.png?v=2\" alt=\"\" draggable=\"false\"><svg class=\"fc-mascot-svg\" viewBox=\"0 0 186 310\" xmlns=\"http://www.w3.org/2000/svg\" role=\"presentation\"><g class=\"fc-mascot-arm fc-mascot-arm-left\"></g><g class=\"fc-mascot-arm fc-mascot-arm-right\"></g><g class=\"fc-mascot-body\"></g></svg>");
+    ['wave','point','pointleft','fire','angry','sleepy','music','lamp','qr','celebrate'].forEach(name=>{const img=new Image();img.src='img/findy-'+name+'.png?v=2'});
     motion=window.FindCampusMotion?.create(root,queueLayout)||null;
     q('.fc-guide-close').onclick=close;
     q('.fc-guide-skip').onclick=close;
@@ -468,7 +468,7 @@
     const pose={sparkle:'wave',wave:'wave',music:'music',fire:'fire',question:'angry',lamp:'lamp',celebrate:'celebrate',sleepy:'sleepy',angry:'angry'}[name]||'wave';
     const mascot=q('.fc-guide-mascot');
     const current=[...mascot.querySelectorAll('.fc-mascot-art')].at(-1);
-    const src='img/findy-'+pose+'.png';
+    const src='img/findy-'+pose+'.png?v=2';
     if(current?.dataset.pose!==pose){
       const request=++poseRequest;
       const incoming=new Image();
