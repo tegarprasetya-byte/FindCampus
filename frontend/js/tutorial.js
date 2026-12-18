@@ -567,7 +567,7 @@
   }
   function refreshNextLabel(){
     const busy=q('.fc-guide-story')?.classList.contains('is-typing')||!!example||!used;
-    q('.fc-guide-next').innerHTML=index===steps.length-1&&!busy?'Mulai Gunakan FindCampus ✓':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
+    q('.fc-guide-next').innerHTML=index===steps.length-1?'Selesai <span>✓</span>':busy?'Percepat <span>»</span>':'Lanjut <span>→</span>';
   }
   function onTarget(){
     const pressedEpoch=stepEpoch;
@@ -706,7 +706,7 @@
   function bind(s){
     clearTarget();used=!(s.kind||s.demo==='radio');
     const feedback=q('.fc-guide-feedback'),nextButton=q('.fc-guide-next');
-    feedback.textContent=used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
+    feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
     nextButton.setAttribute('aria-disabled',String(!used));
     nextButton.classList.toggle('ready',used);
     clearTimeout(idleTimer);
@@ -761,7 +761,7 @@
     q('.fc-guide-dialog h2').textContent=s.title;
     q('.fc-guide-progress-fill').style.width=((index+1)/steps.length*100)+'%';
     q('.fc-guide-next').classList.toggle('ready',!(s.kind||s.demo==='radio'));
-    q('.fc-guide-next').innerHTML='Percepat <span>»</span>';
+    q('.fc-guide-next').innerHTML=index===steps.length-1?'Selesai <span>✓</span>':'Percepat <span>»</span>';
     clearTimeout(autoTimer);
     mascotTalk(s.kind==='input'?'Aku tunggu kamu mengisi, ya~':s.emote==='celebrate'?'Yeay! Kita berhasil!':'Lihat yang kutunjuk!', 'talking');
     sound(index===0?'step':'move');say(s.text);
@@ -781,9 +781,14 @@
 
   function unlockNextAfterOneSecond(epoch){
     clearTimeout(nextUnlockTimer);
-    nextUnlocked=false;
-    root.dataset.nextReady='false';
+    nextUnlocked=index===steps.length-1;
+    root.dataset.nextReady=String(nextUnlocked);
     const btn=q('.fc-guide-next');
+    if(nextUnlocked){
+      btn.setAttribute('aria-disabled','false');
+      btn.classList.add('ready');
+      return;
+    }
     btn.setAttribute('aria-disabled','true');
     btn.classList.remove('ready');
     nextUnlockTimer=setTimeout(()=>{
@@ -857,6 +862,8 @@
     }
   }
   function next(){
+    if(!root?.classList.contains('is-open'))return;
+    if(index===steps.length-1){close();return;}
     unlockAudio();
     if(!nextUnlocked){
       q('.fc-guide-feedback').textContent='Sebentar, tombolnya aktif satu detik lagi.';
@@ -874,7 +881,6 @@
       el.classList.remove('is-typing');
     }
     completeCurrentDemonstration();
-    if(index===steps.length-1){close();return}
     if(s.target==='#filterKeyword'&&searchBeforeDemo!==null){
       const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;
     }
