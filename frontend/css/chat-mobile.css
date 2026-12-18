@@ -41,3 +41,12 @@
   .fc-app-shell .chat-page .room-input{padding:8px 6px}
   .fc-app-shell .chat-page .input-box{gap:3px;padding:5px}
 }
+
+/* Keep the tutorial launcher clear of the chat composer and Send button. */
+@media(max-width:860px){
+  body:has(.chat-page) #fcTutorialHelp{
+    top:calc(16px + env(safe-area-inset-top));
+    right:18px;
+    bottom:auto;
+  }
+}
