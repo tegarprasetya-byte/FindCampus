@@ -152,7 +152,7 @@
       'cari-foto.html':'visual','scan-qr.html':'pickup','profil.html':'profil','detail.html':'detail'})[page]]||homeSteps;
   }
   let poseRequest=0,dialogDock='bottom';
-  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
+  let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0,musicTimer=0,musicBus=null,musicStep=0,musicAt=0;
   // Louder, distinct sound families: realistic short key clicks for input,
   // softer character blips for dialog, a whoosh for motion and chimes for success.
   function sound(type){
@@ -198,6 +198,47 @@
       });
     }catch(e){}
   }
+  // Schedule a gentle looping melody ahead in Web Audio.
+  function stopMusic(){
+    clearInterval(musicTimer);musicTimer=0;
+    if(!musicBus)return;
+    const bus=musicBus;musicBus=null,at=audio?.currentTime||0;
+    bus.gain.cancelScheduledValues(at);
+    bus.gain.setValueAtTime(bus.gain.value,at);
+    bus.gain.linearRampToValueAtTime(0,at+.14);
+    setTimeout(()=>{try{bus.disconnect()}catch(e){}},220);
+  }
+  function musicNote(freq,at,duration,level,type){
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=type;osc.frequency.setValueAtTime(freq,at);
+    gain.gain.setValueAtTime(.0001,at);
+    gain.gain.exponentialRampToValueAtTime(level,at+.015);
+    gain.gain.exponentialRampToValueAtTime(.0001,at+duration);
+    osc.connect(gain).connect(musicBus);
+    osc.start(at);osc.stop(at+duration+.01);
+  }
+  function scheduleMusic(){
+    if(!audio||audio.state!=='running'||!musicBus)return;
+    const melody=[392,440,494,587,494,440,392,0,392,494,587,659,587,494,440,0,
+      392,440,494,587,659,587,494,0,440,392,330,392,440,494,392,0];
+    const bass=[196,165,174.61,196,196,165,174.61,196],beat=60/108/2;
+    while(musicAt<audio.currentTime+.45){
+      const i=musicStep%32,n=melody[i];
+      if(n)musicNote(n,musicAt,beat*.78,.12,'triangle');
+      if(i%4===0)musicNote(bass[Math.floor(i/4)],musicAt,beat*3.45,.095,'sine');
+      if(i%8===6)musicNote(n||392,musicAt,beat*.42,.045,'sine');
+      musicStep++;musicAt+=beat;
+    }
+  }
+  function startMusic(){
+    if(musicTimer||!voice||!root?.classList.contains('is-open')||document.hidden)return;
+    if(!audio||audio.state!=='running')return;
+    musicBus=audio.createGain();musicBus.gain.setValueAtTime(.0001,audio.currentTime);
+    musicBus.gain.linearRampToValueAtTime(.35,audio.currentTime+.3);
+    musicBus.connect(audio.destination);
+    musicAt=audio.currentTime+.05;musicStep=0;
+    scheduleMusic();musicTimer=setInterval(scheduleMusic,120);
+  }
   // EventArt-style voices are short synthesized bleeps synchronized to typed text.
   function say(_text){ /* spoken TTS intentionally replaced with rhythmic character SFX */ }
   function ensure(){
@@ -214,8 +255,9 @@
     q('.fc-guide-sound').onclick=()=>{
       unlockAudio();voice=!voice;
       q('.fc-guide-sound').setAttribute('aria-pressed',String(voice));
-      q('.fc-guide-sound').textContent=voice?'♫ Suara aktif':'♫ Suara';
-      if(voice)sound('step');
+      q('.fc-guide-sound').textContent=voice?'♫ Audio aktif':'♫ Audio mati';
+      q('.fc-guide-sound').title='Musik tutorial dan efek suara';
+      if(voice){startMusic();sound('step')}else stopMusic();
     };
     q('.fc-guide-auto').onclick=()=>{
       unlockAudio();auto=!auto;
@@ -223,6 +265,7 @@
       q('.fc-guide-auto').textContent=auto?'❚❚ Auto':'▶ Auto';
       scheduleAuto();
     };
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else{unlockAudio();startMusic()}});
     window.addEventListener('resize',queueLayout);
     window.addEventListener('scroll',queueLayout,{passive:true,capture:true});
     document.addEventListener('submit',e=>{
@@ -241,7 +284,8 @@
   function unlockAudio(){
     const A=window.AudioContext||window.webkitAudioContext;
     if(!audio&&A)try{audio=new A()}catch(e){}
-    if(audio?.state==='suspended')audio.resume().catch(()=>{});
+    if(audio?.state==='suspended')audio.resume().then(startMusic).catch(()=>{});
+    else startMusic();
   }
   function scheduleAuto(){
     clearTimeout(autoTimer);
@@ -731,8 +775,8 @@
     unlockNextAfterOneSecond(stepEpoch);
     queueLayout();
   }
-  function open(n=0){ensure();if(root.classList.contains('is-open'))close();if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:true},location.origin);steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');motion?.start();render()}
-  function close(){clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
+  function open(n=0){ensure();if(root.classList.contains('is-open'))close();if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:true},location.origin);steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');unlockAudio();startMusic();motion?.start();render()}
+  function close(){stopMusic();clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
     if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:false},location.origin);localStorage.setItem(KEY,'1')}
 
   function unlockNextAfterOneSecond(epoch){
