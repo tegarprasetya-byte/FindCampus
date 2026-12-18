@@ -53,6 +53,7 @@
  function announce(route,replace){
    history[replace?'replaceState':'pushState']({fcMobileRoute:route},'',shellUrl(route));
    document.title='FindCampus';
+   document.body.dataset.fcMobileTab=tabFor(route);
    if(typeof setMobileNavActive==='function')setMobileNavActive(tabFor(route));
  }
  if(tutorialHelp)tutorialHelp.onclick=()=>{const fn=currentFrame?.contentWindow?.fcOpenTutorial;if(typeof fn==='function')fn(0)};
@@ -64,6 +65,7 @@
      currentFrame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:false},location.origin);
    }
    currentFrame=frame;
+   document.body.dataset.fcMobileTab=tabFor(desiredRoute||frame.dataset.route||'beranda.html');
    frame.classList.add('is-active');
    frame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:true},location.origin);
    frame.setAttribute('aria-hidden','false');
