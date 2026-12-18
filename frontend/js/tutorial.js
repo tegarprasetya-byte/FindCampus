@@ -508,7 +508,7 @@
     if(!voice)return;
     try{
       if(!angryClip){
-        angryClip=new Audio('img/findy-angry-hmph.mp3?v=1');
+        angryClip=new Audio('img/findy-angry-hmph.mp3?v=2');
         angryClip.preload='auto';
         angryClip.volume=0.95;
       }
