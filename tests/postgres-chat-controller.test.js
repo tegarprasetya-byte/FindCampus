@@ -79,3 +79,30 @@ test('returns chat images as short-lived private signed URLs',async()=>{
  assert.equal(res.body.data[0].gambar,'https://storage.example/signed');
  assert.deepEqual(signed,[{bucket:'findcampus-private-chat',key:'chat/7/photo.png',expiresIn:180}]);
 });
+
+test('typing presence is scoped to an existing two-person conversation',async()=>{
+ const calls=[];
+ const pool={async query(sql,params){calls.push({sql,params});return sql.includes('SELECT 1 FROM public.chat')?{rowCount:1,rows:[{x:1}]}:{rowCount:1,rows:[]}}};
+ const controller=createPostgresChatController(pool),res=response();
+ await controller.setPresence({user:{id_user:7},body:{online:true,typing:true,report_id:5,to_user_id:8}},res);
+ assert.equal(res.code,200);
+ assert.deepEqual(calls[0].params,[5,7,8]);
+ assert.equal(calls[1].params[2],5);
+ assert.equal(calls[1].params[3],8);
+});
+test('typing presence never targets a user without a shared chat',async()=>{
+ const calls=[];
+ const pool={async query(sql,params){calls.push({sql,params});return sql.includes('SELECT 1 FROM public.chat')?{rowCount:0,rows:[]}:{rowCount:1,rows:[]}}};
+ const controller=createPostgresChatController(pool),res=response();
+ await controller.setPresence({user:{id_user:7},body:{online:true,typing:true,report_id:5,to_user_id:9}},res);
+ assert.equal(res.code,200);
+ assert.equal(calls[1].params[2],null);
+ assert.equal(calls[1].params[3],null);
+});
+
+test('presence lookup requires a report relationship before revealing online state',async()=>{
+ const pool={async query(sql){if(sql.startsWith('SELECT id_user FROM public.laporan'))return {rows:[{id_user:10}]};return {rows:[],rowCount:0}}};
+ const controller=createPostgresChatController(pool),res=response();
+ await controller.getPresence({user:{id_user:7},query:{report:'5',user:'8'}},res);
+ assert.equal(res.code,403);
+});

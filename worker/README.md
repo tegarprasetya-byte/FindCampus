@@ -33,7 +33,7 @@ Run with `npm test` from this directory. The repository includes a dedicated Git
 ## Remaining blockers before full feature parity
 
 - Registration and OTP verification/resend/password reset require an outbound transactional email provider. Cloudflare Email Sending is the preferred native option, but this Cloudflare account currently has no onboarded DNS zones, so there is no verified sender domain or `send_email` binding yet. No SMTP credential was read or copied from any `.env` file.
-- Chat now uses REST polling rather than Socket.IO; typing indicators and instant push delivery are not available in this Worker adapter.
+- Chat uses REST polling. Presence and typing indicators use short-lived database timestamps; messages still refresh through polling rather than instant push.
 - Several multi-step writes are performed as sequential PostgREST requests rather than single PostgreSQL transactions. They need atomic RPCs before production cutover.
 - Existing media files were deliberately not migrated. Old media URLs may not resolve from Supabase Storage; old file keys and references remain unchanged.
 - The Pages project is still attached to a different GitHub repository, so do not point its production frontend at this staging Worker yet.

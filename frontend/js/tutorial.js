@@ -717,6 +717,10 @@
       }
     }
     if(s.target==='#filterLokasi'&&!q('#filterPanel')?.classList.contains('open'))q('#heroSearch [data-filter-toggle]')?.click();
+    if((location.pathname.split('/').pop()||'').split('.')[0]==='chat'){
+      if(s.target?.includes('chat-list')||s.target?.includes('listPercakapan'))window.fcChatShowList?.();
+      else window.fcChatShowRoom?.();
+    }
     target=visibleTarget(s);
     if(!target){
       used=true;nextButton.classList.add('ready');nextButton.setAttribute('aria-disabled','false');

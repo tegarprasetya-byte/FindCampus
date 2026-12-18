@@ -49,9 +49,14 @@ async function listConversations(pool, userId) {
     )
     SELECT r.id_laporan, l.nama_barang,
            u.id_user AS id_lawan_bicara, u.nama AS nama_lawan_bicara,
-           u.role AS role_lawan_bicara, l.foto AS foto_barang,
+           u.role AS role_lawan_bicara, u.foto_profil AS foto_profil_lawan, l.foto AS foto_barang,
            r.pesan AS pesan_terakhir, r.gambar AS gambar_terakhir,
            r.tanggal_kirim AS waktu_terakhir,
+           (p.last_seen_at > now() - interval '45 seconds') AS online,
+           (p.last_seen_at > now() - interval '45 seconds'
+             AND p.typing_until > now()
+             AND p.typing_report_id = r.id_laporan
+             AND p.typing_to_user_id = $1) AS typing,
            (SELECT COUNT(*)::integer FROM public.chat x
              WHERE x.id_laporan = r.id_laporan
                AND x.id_pengirim = r.id_lawan
@@ -60,6 +65,7 @@ async function listConversations(pool, userId) {
     FROM ranked r
     JOIN public.laporan l ON l.id_laporan = r.id_laporan
     JOIN public.users u ON u.id_user = r.id_lawan
+    LEFT JOIN public.chat_presence p ON p.id_user = u.id_user
     WHERE r.rn = 1
     ORDER BY r.id_chat DESC
   `, [userId]);

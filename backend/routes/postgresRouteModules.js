@@ -99,6 +99,8 @@ function createPostgresRouteModules({pool,storage,sendOtp,getJwtSecret=()=>proce
  const chatRoutes=express.Router();
  chatRoutes.get('/riwayat/:id_laporan',auth,chat.getRiwayatChat);
  chatRoutes.get('/percakapan',auth,chat.getDaftarPercakapan);
+ chatRoutes.get('/presence',auth,chat.getPresence);
+ chatRoutes.post('/presence',auth,chat.setPresence);
  chatRoutes.post('/gambar',auth,...privateUpload('chat','gambar',false,false,'findcampus-private-chat'),chat.uploadGambar);
  chatRoutes.delete('/gambar',auth,chat.hapusGambar);
 

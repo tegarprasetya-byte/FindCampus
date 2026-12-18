@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="css/style.css?v=warm-sand-2">
   <link rel="stylesheet" href="css/app-shell.css?v=split-2">
   <link rel="stylesheet" href="css/liquid-nav.css?v=8">
-  <link rel="stylesheet" href="css/chat-mobile.css?v=2">
+  <link rel="stylesheet" href="css/chat-mobile.css?v=3">
   <script src="js/mobile-entry.js?v=1"></script>
   <link rel="stylesheet" href="css/mobile-frame.css?v=2">
 <link rel="stylesheet" href="css/camera-search.css?v=1"><link rel="stylesheet" href="css/tutorial.css?v=10&rev=22"></head>
@@ -29,11 +29,15 @@
 
       <section class="chat-room">
         <div class="room-head" id="roomHead" style="visibility:hidden;">
-          <div class="avatar lg" id="roomAvatar"></div>
-          <div>
-            <h3 id="txtNamaLawan"></h3>
-            <small id="txtRoleLawan"></small>
-          </div>
+          <button type="button" class="chat-back" id="chatBack" aria-label="Kembali ke daftar chat">←</button>
+          <button type="button" class="chat-profile" id="chatProfile" aria-label="Lihat profil kontak">
+            <span class="avatar lg" id="roomAvatar"></span>
+            <span class="chat-profile-info">
+              <strong id="txtNamaLawan"></strong>
+              <small id="txtRoleLawan"></small>
+              <small class="chat-status" id="chatStatus">Offline</small>
+            </span>
+          </button>
         </div>
 
         <div class="item-card" id="itemCard">
@@ -72,7 +76,7 @@
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="js/nav.js?v=bell-close-1"></script>
-  <script src="js/chat.js"></script>
+  <script src="js/chat.js?v=2"></script>
   <script src="js/fx.js"></script>
-<script src="js/tutorial-motion.js?v=10&rev=12"></script><script src="js/tutorial.js?v=10&rev=28"></script></body>
+<script src="js/tutorial-motion.js?v=10&rev=12"></script><script src="js/tutorial.js?v=10&rev=29"></script></body>
 </html>

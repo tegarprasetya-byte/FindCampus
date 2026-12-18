@@ -914,11 +914,61 @@ export default {async fetch(request,env,ctx){
    if(!existing.length)await insertNotifications(env,[{id_user:receiverId,judul:title,pesan:(actor.nama||'Pengguna')+' mengirim pesan tentang "'+report.nama_barang+'".',id_laporan:reportId}]);
    return send({success:true,data:{...saved,created_at:saved.tanggal_kirim,nama_pengirim:actor.nama}},201);
   }
+  if(path==='/api/chat/presence'&&method==='GET'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const other=Number(url.searchParams.get('user')),reportId=Number(url.searchParams.get('report'));
+   if(!Number.isSafeInteger(other)||other<1||other===Number(actor.id_user)||!Number.isSafeInteger(reportId)||reportId<1)return send({success:false,message:'Percakapan tidak valid.'},400);
+   const reports=await rows(env,'laporan?select=id_user&id_laporan=eq.'+reportId+'&limit=1');
+   const owner=Number(reports[0]?.id_user);
+   if(!owner||(owner!==other&&owner!==Number(actor.id_user)))return send({success:false,message:'Percakapan tidak tersedia.'},403);
+   if(owner===Number(actor.id_user)){
+    const pair=await rows(env,'chat?select=id_chat&id_laporan=eq.'+reportId+'&id_pengirim=eq.'+actor.id_user+'&id_penerima=eq.'+other+'&limit=1');
+    const reverse=pair.length?pair:await rows(env,'chat?select=id_chat&id_laporan=eq.'+reportId+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&limit=1');
+    if(!reverse.length)return send({success:false,message:'Percakapan tidak tersedia.'},403);
+   }
+   const states=await rows(env,'chat_presence?select=last_seen_at,typing_report_id,typing_to_user_id,typing_until&id_user=eq.'+other+'&limit=1');
+   const state=states[0],now=Date.now(),online=Boolean(state&&Date.parse(state.last_seen_at)>now-45000);
+   return send({success:true,data:{online,typing:Boolean(online&&Number(state.typing_report_id)===reportId&&Number(state.typing_to_user_id)===Number(actor.id_user)&&Date.parse(state.typing_until)>now)}});
+  }
+  if(path==='/api/chat/presence'&&method==='POST'){
+   const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
+   const body=await request.json().catch(()=>({}));
+   const online=body.online!==false,reportId=Number(body.report_id),toId=Number(body.to_user_id);
+   let typing=false;
+   if(online&&body.typing===true&&Number.isSafeInteger(reportId)&&reportId>0&&Number.isSafeInteger(toId)&&toId>0&&toId!==Number(actor.id_user)){
+    const pair='id_laporan=eq.'+reportId+'&id_pengirim=eq.'+actor.id_user+'&id_penerima=eq.'+toId+'&limit=1';
+    const reverse='id_laporan=eq.'+reportId+'&id_pengirim=eq.'+toId+'&id_penerima=eq.'+actor.id_user+'&limit=1';
+    typing=Boolean((await rows(env,'chat?select=id_chat&'+pair)).length||(await rows(env,'chat?select=id_chat&'+reverse)).length);
+   }
+   await db(env,'chat_presence?on_conflict=id_user',{method:'POST',headers:{'content-type':'application/json',prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({
+    id_user:actor.id_user,last_seen_at:new Date(Date.now()+(online?0:-60000)).toISOString(),
+    typing_report_id:typing?reportId:null,typing_to_user_id:typing?toId:null,
+    typing_until:typing?new Date(Date.now()+5500).toISOString():null
+   })});
+   return send({success:true});
+  }
   if(path==='/api/chat/percakapan'&&method==='GET'){
    const actor=await requireUser(request,env);if(!actor)return send({success:false,message:'Tidak terautentikasi.'},401);
    const all=await rows(env,'chat?select=*&or='+encodeURIComponent('(id_pengirim.eq.'+actor.id_user+',id_penerima.eq.'+actor.id_user+')')+'&order=id_chat.desc&limit=500');
    const grouped=new Map();for(const msg of all){const other=Number(msg.id_pengirim)===Number(actor.id_user)?msg.id_penerima:msg.id_pengirim;const key=msg.id_laporan+':'+other;if(!grouped.has(key))grouped.set(key,{msg,other});}
-   const data=await Promise.all([...grouped.values()].map(async ({msg,other})=>{const [report,person,unread]=await Promise.all([rows(env,'laporan?select=nama_barang,foto&id_laporan=eq.'+msg.id_laporan+'&limit=1'),rows(env,'users?select=id_user,nama,role&id_user=eq.'+other+'&limit=1'),countRows(env,'chat?select=id_chat&id_laporan=eq.'+msg.id_laporan+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false')]);return {id_laporan:msg.id_laporan,nama_barang:report[0]?.nama_barang||null,id_lawan_bicara:other,nama_lawan_bicara:person[0]?.nama||null,role_lawan_bicara:person[0]?.role||null,foto_barang:publicPhoto(splitPhotos(report[0]?.foto)[0]),pesan_terakhir:msg.pesan,ada_gambar_terakhir:Boolean(msg.gambar),gambar_terakhir:await chatAttachmentUrl(env,msg.gambar,msg.id_pengirim),waktu_terakhir:msg.tanggal_kirim,belum_dibaca:unread};}));
+   const ids=[...new Set([...grouped.values()].map(({other})=>Number(other)))];
+   const presence=ids.length?await rows(env,'chat_presence?select=id_user,last_seen_at,typing_report_id,typing_to_user_id,typing_until&id_user=in.('+ids.join(',')+')'):[];
+   const byUser=new Map(presence.map(p=>[Number(p.id_user),p])),now=Date.now();
+   const data=await Promise.all([...grouped.values()].map(async ({msg,other})=>{
+    const [report,person,unread]=await Promise.all([
+     rows(env,'laporan?select=nama_barang,foto&id_laporan=eq.'+msg.id_laporan+'&limit=1'),
+     rows(env,'users?select=id_user,nama,role,foto_profil&id_user=eq.'+other+'&limit=1'),
+     countRows(env,'chat?select=id_chat&id_laporan=eq.'+msg.id_laporan+'&id_pengirim=eq.'+other+'&id_penerima=eq.'+actor.id_user+'&status_baca=eq.false')
+    ]);
+    const state=byUser.get(Number(other)),online=Boolean(state&&Date.parse(state.last_seen_at)>now-45000);
+    const typing=Boolean(online&&Number(state.typing_report_id)===Number(msg.id_laporan)&&Number(state.typing_to_user_id)===Number(actor.id_user)&&Date.parse(state.typing_until)>now);
+    return {id_laporan:msg.id_laporan,nama_barang:report[0]?.nama_barang||null,id_lawan_bicara:other,
+     nama_lawan_bicara:person[0]?.nama||null,role_lawan_bicara:person[0]?.role||null,
+     foto_profil_lawan:publicPhoto(person[0]?.foto_profil),foto_barang:publicPhoto(splitPhotos(report[0]?.foto)[0]),
+     pesan_terakhir:msg.pesan,ada_gambar_terakhir:Boolean(msg.gambar),
+     gambar_terakhir:await chatAttachmentUrl(env,msg.gambar,msg.id_pengirim),
+     waktu_terakhir:msg.tanggal_kirim,belum_dibaca:unread,online,typing};
+   }));
    return send({success:true,data});
   }
   if(path==='/api/chat/gambar'&&method==='POST'){
