@@ -2,7 +2,7 @@
   'use strict';
   const KEY='findcampus_guided_tutorial_v10';
   const q=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
-  const steps=[
+  const homeSteps=[
     {role:'female',pose:0,title:'Hai, aku Findy-chan!',text:'Aku Findy-chan, maskot FindCampus. Aku bakal temani kamu kenalan, yuk!',emote:'sparkle'},
     {role:'female',pose:1,title:'Cari barang',text:'Aku contohkan cari “jaket almamater”. Perhatikan caranya, ya.',target:'#filterKeyword',kind:'input',demo:'jaket almamater',emote:'music'},
     {role:'female',pose:1,title:'Buka Filter',text:'Aku buka Filter biar pencarianmu lebih terarah. Coba lihat pilihannya!',target:'#heroSearch [data-filter-toggle]',kind:'click',emote:'fire'},
@@ -24,6 +24,88 @@
     {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',emote:'question'},
     {role:'female',pose:4,title:'Kamu siap!',text:'Hore, sekarang kamu siap pakai FindCampus! Tekan tanda tanya kalau butuh panduan lagi.',emote:'celebrate'}
   ];
+  // The help button teaches the page the visitor is viewing. Each step reuses
+  // the same mascot, typewriter, spotlight, sound and motion engine.
+  const guideSteps={
+    riwayat:[
+      {pose:0,title:'Laporan Saya',text:'Di sini semua laporan yang kamu buat terkumpul. Aku tunjukkan cara memantau perkembangannya!',target:'#pageTitle',emote:'sparkle'},
+      {pose:1,title:'Saring status',text:'Pilih status supaya daftar laporan lebih mudah dicek.',target:'#statusFilter',fallback:'#statusFilterWrap',emote:'lamp'},
+      {pose:2,title:'Daftar laporan',text:'Setiap kartu menunjukkan barang, jenis, dan status laporannya. Kalau masih kosong, buat laporan pertamamu, ya!',target:'#containerLaporan .fc-report-card',fallback:'#containerLaporan',emote:'music'},
+      {pose:1,title:'Buka detail',text:'Buka kartu laporan untuk melihat informasi dan tindak lanjutnya.',target:'#containerLaporan a[href*="detail.html"]',fallback:'#containerLaporan',emote:'fire'},
+      {pose:3,title:'Buat laporan baru',text:'Barangmu hilang atau kamu menemukan barang? Tombol ini membuka formulir laporan.',target:'#navBuat',fallback:'#pageTitle',emote:'lamp'},
+      {pose:4,title:'Siap memantau!',text:'Cek halaman ini lagi saat ada perubahan status. Aku siap membantu kapan saja!',emote:'celebrate'}
+    ],
+    dashboard:[
+      {pose:0,title:'Dasbor FindCampus',text:'Hai! Ini ringkasan kegiatanmu di FindCampus. Yuk, aku ajak berkeliling.',target:'.dash-welcome',emote:'sparkle'},
+      {pose:1,title:'Ringkasan akun',text:'Angka di sini merangkum aktivitas laporan dan klaimmu.',target:'#dashStats',fallback:'.dash-welcome',emote:'lamp'},
+      {pose:2,title:'Smart Matching',text:'Rekomendasi ini mencocokkan kategori, kata kunci, lokasi, dan waktu. Kecocokan bukan bukti kepemilikan, ya.',target:'#dashMatches',fallback:'#dashContent',emote:'question'},
+      {pose:1,title:'Perbarui rekomendasi',text:'Tekan Perbarui untuk memuat hasil terbaru saat kamu ingin memeriksanya lagi.',target:'#dashRefresh',fallback:'#dashContent',emote:'fire'},
+      {pose:3,title:'Laporan terbarumu',text:'Lihat ringkasan laporanmu di sini. Tekan Lihat semua untuk membuka Laporan Saya.',target:'#dashReports',fallback:'#dashContent',emote:'music'},
+      {pose:4,title:'Ayo jelajahi!',text:'Dari dasbor, kamu bisa lanjut mencari barang atau memeriksa laporan.',emote:'celebrate'}
+    ],
+    chat:[
+      {pose:0,title:'Chat FindCampus',text:'Hai, aku Findy-chan! Di sini kamu bisa berbicara tentang barang dengan pengguna terkait.',target:'.chat-page',emote:'sparkle'},
+      {pose:1,title:'Pilih percakapan',text:'Daftar ini berisi percakapanmu. Pilih salah satu untuk membaca dan membalas pesan.',target:'#listPercakapan',fallback:'.chat-list-card',emote:'fire'},
+      {pose:2,title:'Konteks barang',text:'Saat percakapan dipilih, barang yang sedang dibahas muncul di ruang chat.',target:'#itemCard',fallback:'.chat-room',emote:'lamp'},
+      {pose:1,title:'Baca pesan',text:'Ikuti obrolan di area ini dan cocokkan informasi barang dengan teliti.',target:'#chatBody',fallback:'.chat-room',emote:'music'},
+      {pose:3,title:'Tulis pesan',text:'Ketik pesan setelah kamu memilih percakapan. Jelaskan ciri barang tanpa membagikan data sensitif.',target:'#inputPesan',fallback:'.chat-room',emote:'lamp'},
+      {pose:2,title:'Kirim foto dan ekspresi',text:'Tombol gambar menambah foto, sedangkan tombol wajah membuka emoji.',target:'#btnGambar',fallback:'.chat-room',emote:'sparkle'},
+      {pose:1,title:'Kirim balasan',text:'Sudah siap? Tekan tombol kirim untuk mengirim pesanmu.',target:'#btnKirim',fallback:'.chat-room',emote:'fire'},
+      {pose:4,title:'Selesai!',text:'Sekarang kamu tahu cara memakai Chat. Aku tunggu kabar baiknya!',emote:'celebrate'}
+    ],
+    tersimpan:[
+      {pose:0,title:'Barang Tersimpan',text:'Hai! Barang yang kamu simpan dari katalog terkumpul di sini.',target:'#toolTitle',emote:'sparkle'},
+      {pose:1,title:'Lihat koleksi',text:'Periksa foto, jenis, status, dan lokasi barang pada kartu yang tersimpan.',target:'.fc-saved-card',fallback:'#toolContent',emote:'music'},
+      {pose:2,title:'Buka detail barang',text:'Pilih Lihat Detail untuk membaca laporan lengkap sebelum menghubungi pelapor.',target:'.fc-saved-detail',fallback:'#toolContent',emote:'lamp'},
+      {pose:3,title:'Kelola simpanan',text:'Gunakan tombol simpan pada kartu jika barang itu tidak perlu dipantau lagi.',target:'.fc-saved-actions',fallback:'#toolContent',emote:'fire'},
+      {pose:4,title:'Tetap terpantau!',text:'Kamu bisa kembali ke sini kapan saja untuk mengecek barang yang menarik.',emote:'celebrate'}
+    ],
+    visual:[
+      {pose:0,title:'Cari dengan Foto',text:'Aku bantu jelaskan pencarian foto. Siapkan gambar barang yang jelas, ya!',target:'#toolTitle',emote:'sparkle'},
+      {pose:1,title:'Ambil foto',text:'Tombol ini membuka kamera kalau perangkatmu mendukungnya.',target:'#visualOpenCamera',fallback:'#toolContent',emote:'fire'},
+      {pose:2,title:'Atau unggah foto',text:'Kamu juga bisa memilih foto yang sudah tersimpan di perangkat.',target:'.fc-visual-file-label',fallback:'#toolContent',emote:'lamp'},
+      {pose:1,title:'Saring kategori',text:'Kategori ini opsional dan bisa membantu mempersempit perbandingan.',target:'#visualForm select[name="kategori"]',fallback:'#visualForm',emote:'music'},
+      {pose:3,title:'Mulai pencarian',text:'Tekan Cari untuk membandingkan foto dengan laporan aktif yang punya gambar.',target:'#visualSearchBtn',fallback:'#visualForm',emote:'fire'},
+      {pose:2,title:'Periksa hasil',text:'Hasil mirip membantu penelusuran, tetapi belum membuktikan barang itu milikmu.',target:'#visualResult',fallback:'#toolContent',emote:'question'},
+      {pose:4,title:'Siap mencari!',text:'Hindari mengunggah foto identitas atau informasi pribadi. Semoga cepat ketemu!',emote:'celebrate'}
+    ],
+    pickup:[
+      {pose:0,title:'Jadwal Serah Terima',text:'Di sini kamu mengatur pengembalian barang setelah klaim diterima. Aku tunjukkan alurnya!',target:'#toolTitle',emote:'sparkle'},
+      {pose:1,title:'Jadwal aktif dan riwayat',text:'Pilih Jadwal Aktif untuk proses berjalan, atau Riwayat untuk yang sudah selesai.',target:'.fc-pickup-tabs',fallback:'#toolContent',emote:'lamp'},
+      {pose:2,title:'Periksa barang dan jadwal',text:'Kartu ini menampilkan peranmu, status, waktu, dan tempat bertemu.',target:'.fc-pickup-card',fallback:'#pickupCards',emote:'music'},
+      {pose:1,title:'Usulkan waktu',text:'Buka bagian jadwal pada kartu untuk mengusulkan waktu dan tempat. Usulan dikirim hanya kalau kamu menekan tombol kirim.',target:'.fc-pickup-edit',fallback:'#pickupCards',emote:'fire'},
+      {pose:3,title:'Tanggapi usulan',text:'Jika kamu menerima usulan dari pihak lain, setujui atau tolak melalui tombol pada kartu.',target:'.fc-pickup-actions',fallback:'#pickupCards',emote:'question'},
+      {pose:2,title:'Verifikasi QR',text:'Gunakan Scan QR setelah barang benar-benar diterima. Kode yang valid menandai pengembalian selesai.',target:'#pickupShowScan',fallback:'#toolContent',emote:'lamp'},
+      {pose:4,title:'Serah terima aman!',text:'Pastikan barang dan pihak yang bertemu sesuai sebelum memindai kode, ya.',emote:'celebrate'}
+    ],
+    profil:[
+      {pose:0,title:'Profil Saya',text:'Hai! Ini halaman identitas dan aktivitas akunmu.',target:'#pfCover',emote:'sparkle'},
+      {pose:1,title:'Identitas akun',text:'Di bagian ini kamu bisa memeriksa nama, peran, dan status verifikasi.',target:'.pf-head',fallback:'#pfWrap',emote:'lamp'},
+      {pose:2,title:'Foto dan latar',text:'Pemilik akun dapat mengubah foto profil atau latarnya melalui tombol kamera.',target:'[data-act="foto"]',fallback:'#pfCover',emote:'music'},
+      {pose:3,title:'Statistik laporan',text:'Pantau jumlah laporan hilang, temuan, dan barang yang sudah kembali.',target:'[aria-label="Statistik laporan"]',fallback:'#pfWrap',emote:'fire'},
+      {pose:1,title:'Riwayat laporan',text:'Bagian ini merangkum laporanmu. Tekan Lihat semua untuk membuka daftar lengkap.',target:'[aria-label="Riwayat laporan"]',fallback:'#pfWrap',emote:'lamp'},
+      {pose:4,title:'Profil siap!',text:'Periksa kembali identitas akunmu saat ada perubahan. Aku siap membantu!',emote:'celebrate'}
+    ],
+    detail:[
+      {pose:0,title:'Detail Barang',text:'Di sini informasi satu laporan barang ditampilkan lengkap. Ayo kita periksa bersama!',target:'#txtNamaBarang',fallback:'#galleryMain',emote:'sparkle'},
+      {pose:1,title:'Foto barang',text:'Perhatikan foto dan sudut lainnya supaya barang mudah dikenali.',target:'#galleryMain',emote:'lamp'},
+      {pose:2,title:'Status laporan',text:'Lihat jenis dan status laporan sebelum mengambil tindakan.',target:'#badgeRow',fallback:'#timeline',emote:'question'},
+      {pose:1,title:'Lokasi dan ciri',text:'Cocokkan lokasi serta deskripsi dengan barang yang kamu cari atau temukan.',target:'#txtDeskripsi',fallback:'#txtLokasi',emote:'music'},
+      {pose:3,title:'Hubungi pengguna',text:'Kalau tersedia, tombol Chat membuka percakapan terkait barang ini.',target:'#btnChat',fallback:'#sidebarAksi',emote:'fire'},
+      {pose:2,title:'Ajukan klaim',text:'Jika memenuhi syarat, kamu bisa mengajukan klaim dengan bukti kepemilikan.',target:'#btnKlaim',fallback:'#sidebarAksi',emote:'lamp'},
+      {pose:3,title:'Laporkan masalah',text:'Gunakan tombol laporkan jika isi laporan ini bermasalah.',target:'#btnAbuse',fallback:'#sidebarAksi',emote:'question'},
+      {pose:4,title:'Periksa dengan teliti!',text:'Pilih tindakan setelah informasi barang benar-benar cocok, ya.',emote:'celebrate'}
+    ]
+  };
+  let steps=homeSteps;
+  function currentGuideSteps(){
+    const page=location.pathname.split('/').pop().toLowerCase();
+    if(page==='beranda.html'||page==='beranda'){
+      return new URLSearchParams(location.search).get('tab')==='riwayat'?guideSteps.riwayat:homeSteps;
+    }
+    return guideSteps[({'dashboard.html':'dashboard','chat.html':'chat','tersimpan.html':'tersimpan',
+      'cari-foto.html':'visual','scan-qr.html':'pickup','profil.html':'profil','detail.html':'detail'})[page]]||homeSteps;
+  }
   let poseRequest=0,dialogDock='bottom';
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0;
   // Louder, distinct sound families: realistic short key clicks for input,
@@ -470,7 +552,7 @@
       sound('tick');
     }
   }
-  function visibleTarget(s){if(!s.target)return null;return all(s.target).find(e=>e.getClientRects().length&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden')||null}
+  function visibleTarget(s){for(const selector of [s.target,s.fallback]){if(!selector)continue;const match=all(selector).find(e=>e.getClientRects().length&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden');if(match)return match}return null}
   function layout(){
     if(!root?.classList.contains('is-open'))return;
     const dialog=q('.fc-guide-dialog');
@@ -604,7 +686,7 @@
     unlockNextAfterOneSecond(stepEpoch);
     queueLayout();
   }
-  function open(n=0){ensure();dialogDock='bottom';index=n;root.classList.add('is-open');motion?.start();render()}
+  function open(n=0){ensure();if(root.classList.contains('is-open'))close();steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');motion?.start();render()}
   function close(){clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
     if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
 
@@ -713,5 +795,5 @@
     render();
   }
   window.fcOpenTutorial=open;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root?.classList.contains('is-open'))close()});
-  document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda'))setTimeout(()=>open(0),900)});
+  document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda')&&new URLSearchParams(location.search).get('tab')!=='riwayat')setTimeout(()=>open(0),900)});
 })();
