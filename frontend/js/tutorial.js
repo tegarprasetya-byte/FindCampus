@@ -503,12 +503,27 @@
     if(bubble.textContent!==message)typeInto(bubble,message,20,()=>{if(mood==='talking'||mood==='listening')root.dataset.mood='waiting'});
     if(speak)say(message);
   }
+  let angryClip=null;
+  function playAngryHmph(){
+    if(!voice)return;
+    try{
+      if(!angryClip){
+        angryClip=new Audio('img/findy-angry-hmph.mp3?v=1');
+        angryClip.preload='auto';
+        angryClip.volume=0.95;
+      }
+      angryClip.pause();
+      angryClip.currentTime=0;
+      const playing=angryClip.play();
+      if(playing&&typeof playing.catch==='function')playing.catch(()=>sound('error'));
+    }catch(e){sound('error')}
+  }
   function mascotAngry(message='Eits, tombol yang kutunjuk belum kepencet! 😤'){
     if(!root?.classList.contains('is-open'))return;
     clearTimeout(idleTimer);
     root.dataset.mood='angry';root.dataset.gesture='angry';
     showEmote('angry');
-    mascotTalk(message,'angry');sound('error');
+    mascotTalk(message,'angry');playAngryHmph();
     q('.fc-guide-feedback').textContent='Coba tombol yang sedang disorot, lalu kita lanjut.';
     root.classList.add('fc-guide-angry');
     setTimeout(()=>root?.classList.remove('fc-guide-angry'),700);
