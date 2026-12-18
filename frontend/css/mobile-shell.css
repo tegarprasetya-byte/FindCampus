@@ -35,3 +35,7 @@
 @media(prefers-reduced-motion:reduce){
  .fc-mobile-frame{transition:none!important}
 }
+@media(max-width:860px){
+ .fc-mobile-host #fcMobileTutorialHelp{position:fixed;right:20px;bottom:calc(108px + env(safe-area-inset-bottom));z-index:450;width:46px;height:46px;border:0;border-radius:50%;background:#c9a14c;color:#fff;font-size:23px;font-weight:800;line-height:1;box-shadow:0 8px 22px #0004;cursor:pointer}
+ .fc-mobile-host #fcMobileTutorialHelp[hidden],.fc-mobile-host #fcMobileTutorialHelp:disabled{display:none}
+}

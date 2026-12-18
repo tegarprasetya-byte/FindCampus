@@ -88,6 +88,46 @@
       {pose:1,title:'Riwayat laporan',text:'Bagian ini merangkum laporanmu. Tekan Lihat semua untuk membuka daftar lengkap.',target:'[aria-label="Riwayat laporan"]',fallback:'#pfWrap',emote:'lamp'},
       {pose:4,title:'Profil siap!',text:'Periksa kembali identitas akunmu saat ada perubahan. Aku siap membantu!',emote:'celebrate'}
     ],
+    adminStats:[
+      {pose:0,title:'Dashboard Admin',text:'Di sini kamu memantau aktivitas FindCampus. Aku tunjukkan bagian utamanya!',target:'#tabContentStats',emote:'sparkle'},
+      {pose:1,title:'Ringkasan statistik',text:'Kartu ini merangkum data laporan dan aktivitas yang perlu diperhatikan.',target:'#statGrid',fallback:'#tabContentStats',emote:'lamp'},
+      {pose:2,title:'Grafik mingguan',text:'Amati perubahan laporan pada grafik ini untuk melihat polanya.',target:'#chartMinggu',fallback:'#tabContentStats',emote:'music'},
+      {pose:1,title:'Status laporan',text:'Grafik status membantu kamu membaca kondisi laporan saat ini.',target:'#chartStatus',fallback:'#tabContentStats',emote:'question'},
+      {pose:3,title:'Ekspor data',text:'Pilih bulan dan jenis data, lalu gunakan Ekspor jika butuh rekap.',target:'#btnExport',fallback:'#tabContentStats',emote:'fire'},
+      {pose:4,title:'Lanjut kerja!',text:'Pilih menu admin untuk memeriksa laporan, klaim, atau pengguna.',emote:'celebrate'}
+    ],
+    adminVerifikasi:[
+      {pose:0,title:'Verifikasi Laporan',text:'Di sini laporan baru menunggu pemeriksaanmu.',target:'#tabContentVerifikasi',emote:'sparkle'},
+      {pose:1,title:'Antrean laporan',text:'Periksa identitas barang, isi, dan bukti pada setiap laporan.',target:'#tableAntrean',fallback:'#tabContentVerifikasi',emote:'lamp'},
+      {pose:2,title:'Ambil keputusan',text:'Buka aksi pada baris laporan untuk menyetujui atau menolak setelah diperiksa.',target:'#tableAntrean .kebab-btn',fallback:'#tableAntrean',emote:'question'},
+      {pose:4,title:'Selesai!',text:'Pastikan alasan keputusan sesuai informasi laporan, ya.',emote:'celebrate'}
+    ],
+    adminKlaim:[
+      {pose:0,title:'Verifikasi Klaim',text:'Klaim kepemilikan barang perlu diperiksa sebelum diterima.',target:'#tabContentKlaim',emote:'sparkle'},
+      {pose:1,title:'Daftar klaim',text:'Bandingkan bukti pemohon dengan ciri barang dan laporan.',target:'#tableKlaim',fallback:'#tabContentKlaim',emote:'lamp'},
+      {pose:2,title:'Tindakan klaim',text:'Gunakan aksi pada klaim setelah bukti dan identitasnya jelas.',target:'#tableKlaim .kebab-btn',fallback:'#tableKlaim',emote:'fire'},
+      {pose:4,title:'Selesai!',text:'Keputusan klaim memengaruhi proses serah terima berikutnya.',emote:'celebrate'}
+    ],
+    adminUsers:[
+      {pose:0,title:'Kelola Pengguna',text:'Halaman ini berisi akun pengguna FindCampus.',target:'#tabContentUsers',emote:'sparkle'},
+      {pose:1,title:'Periksa akun',text:'Lihat data dan status verifikasi pengguna pada tabel ini.',target:'#tableUsers',fallback:'#tabContentUsers',emote:'lamp'},
+      {pose:2,title:'Aksi pengguna',text:'Buka aksi akun hanya setelah memeriksa datanya dengan teliti.',target:'#tableUsers .kebab-btn',fallback:'#tableUsers',emote:'question'},
+      {pose:4,title:'Selesai!',text:'Akun yang terverifikasi membantu menjaga kepercayaan pengguna.',emote:'celebrate'}
+    ],
+    adminLokasi:[
+      {pose:0,title:'Lokasi dan Kategori',text:'Di sini kamu mengelola pilihan yang dipakai dalam laporan.',target:'#tabContentLokasi',emote:'sparkle'},
+      {pose:1,title:'Tambah lokasi',text:'Isi nama lokasi kampus lalu simpan untuk menambahkannya.',target:'#formLokasi',fallback:'#tabContentLokasi',emote:'lamp'},
+      {pose:2,title:'Daftar lokasi',text:'Tabel ini menampilkan lokasi yang sudah tersedia.',target:'#tableLokasi',fallback:'#tabContentLokasi',emote:'music'},
+      {pose:1,title:'Tambah kategori',text:'Isi kategori barang baru bila memang dibutuhkan.',target:'#formKategori',fallback:'#tabContentLokasi',emote:'fire'},
+      {pose:3,title:'Daftar kategori',text:'Periksa kategori yang ada agar tidak membuat duplikat.',target:'#tableKategori',fallback:'#tabContentLokasi',emote:'question'},
+      {pose:4,title:'Siap!',text:'Perubahan di sini akan dipakai oleh formulir dan filter pengguna.',emote:'celebrate'}
+    ],
+    adminAbuse:[
+      {pose:0,title:'Laporan Penyalahgunaan',text:'Di sini kamu meninjau laporan konten yang bermasalah.',target:'#tabContentAbuse',emote:'sparkle'},
+      {pose:1,title:'Periksa laporan',text:'Baca pelapor, konten terlapor, alasan, dan statusnya.',target:'#tableAbuse',fallback:'#tabContentAbuse',emote:'lamp'},
+      {pose:2,title:'Tinjau tindakan',text:'Buka aksi pada baris setelah informasi dan bukti diperiksa.',target:'#tableAbuse .kebab-btn',fallback:'#tableAbuse',emote:'question'},
+      {pose:4,title:'Selesai!',text:'Jaga keputusan moderasi tetap sesuai hasil pemeriksaan.',emote:'celebrate'}
+    ],
     detail:[
       {pose:0,title:'Detail Barang',text:'Di sini informasi satu laporan barang ditampilkan lengkap. Ayo kita periksa bersama!',target:'#txtNamaBarang',fallback:'#galleryMain',emote:'sparkle'},
       {pose:1,title:'Foto barang',text:'Perhatikan foto dan sudut lainnya supaya barang mudah dikenali.',target:'#galleryMain',emote:'lamp'},
@@ -105,6 +145,7 @@
     if(page==='beranda.html'||page==='beranda'){
       return new URLSearchParams(location.search).get('tab')==='riwayat'?guideSteps.riwayat:homeSteps;
     }
+    if(page==='admin.html')return guideSteps[({menuStats:'adminStats',menuVerifikasi:'adminVerifikasi',menuKlaim:'adminKlaim',menuUsers:'adminUsers',menuLokasi:'adminLokasi',menuAbuse:'adminAbuse'})[document.querySelector('.admin-menu-btn.active')?.id]||'adminStats'];
     return guideSteps[({'dashboard.html':'dashboard','chat.html':'chat','tersimpan.html':'tersimpan',
       'cari-foto.html':'visual','scan-qr.html':'pickup','profil.html':'profil','detail.html':'detail'})[page]]||homeSteps;
   }
@@ -688,9 +729,9 @@
     unlockNextAfterOneSecond(stepEpoch);
     queueLayout();
   }
-  function open(n=0){ensure();if(root.classList.contains('is-open'))close();steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');motion?.start();render()}
+  function open(n=0){ensure();if(root.classList.contains('is-open'))close();if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:true},location.origin);steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');motion?.start();render()}
   function close(){clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
-    if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');localStorage.setItem(KEY,'1')}
+    if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:false},location.origin);localStorage.setItem(KEY,'1')}
 
   function unlockNextAfterOneSecond(epoch){
     clearTimeout(nextUnlockTimer);
@@ -797,5 +838,5 @@
     render();
   }
   window.fcOpenTutorial=open;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root?.classList.contains('is-open'))close()});
-  document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda')&&new URLSearchParams(location.search).get('tab')!=='riwayat')setTimeout(()=>open(0),900)});
+  document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar')&&!document.body.classList.contains('admin-page'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda')&&new URLSearchParams(location.search).get('tab')!=='riwayat')setTimeout(()=>open(0),900)});
 })();

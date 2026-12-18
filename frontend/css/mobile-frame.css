@@ -18,3 +18,5 @@
  html.fc-in-mobile-frame .chat-page .room-body{min-height:0;overflow-y:auto}
  html.fc-in-mobile-frame .chat-page .room-input{flex-shrink:0}
 }
+
+@media(max-width:860px){html.fc-in-mobile-frame #fcTutorialHelp{display:none!important}}

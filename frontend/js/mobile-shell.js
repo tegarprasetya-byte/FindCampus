@@ -4,6 +4,7 @@
  'use strict';
  const stage=document.getElementById('fcMobileStage');
  const loading=document.getElementById('fcMobileLoading');
+ const tutorialHelp=document.getElementById('fcMobileTutorialHelp');
  if(!stage)return;
  const allowed=new Set(['beranda.html','dashboard.html','chat.html','detail.html',
     'profil.html','tersimpan.html','cari-foto.html','scan-qr.html']);
@@ -54,7 +55,10 @@
    document.title='FindCampus';
    if(typeof setMobileNavActive==='function')setMobileNavActive(tabFor(route));
  }
+ if(tutorialHelp)tutorialHelp.onclick=()=>{const fn=currentFrame?.contentWindow?.fcOpenTutorial;if(typeof fn==='function')fn(0)};
+ window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==currentFrame?.contentWindow||event.data?.type!=='findcampus:guide:state')return;if(tutorialHelp)tutorialHelp.hidden=!!event.data.open});
  function show(frame){
+   if(tutorialHelp){tutorialHelp.disabled=false;tutorialHelp.hidden=!!frame.contentDocument?.getElementById('fcGuide')?.classList.contains('is-open');}
    if(currentFrame&&currentFrame!==frame){
      currentFrame.classList.remove('is-active');
      currentFrame.contentWindow?.postMessage({type:'findcampus:frame:visible',visible:false},location.origin);
