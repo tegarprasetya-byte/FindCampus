@@ -363,15 +363,15 @@
 
 /* Findy keeps moving even when the guide is waiting for a tap. */
 #fcGuide .fc-guide-mascot{--fc-mascot-width:clamp(185px,19vw,260px)}
-#fcGuide .fc-mascot-art{animation:fcFindyIdle 3.2s ease-in-out infinite;transform-origin:50% 72%}
+#fcGuide .fc-mascot-art{animation:fcFindyIdle 5.6s ease-in-out infinite;transform-origin:50% 72%}
 #fcGuide[data-mood=talking] .fc-mascot-art,
-#fcGuide[data-gesture=typing] .fc-mascot-art{animation:fcFindyTalk .9s ease-in-out infinite}
-#fcGuide[data-mood=thinking] .fc-mascot-art{animation:fcFindyThink 1.6s ease-in-out infinite}
+#fcGuide[data-gesture=typing] .fc-mascot-art{animation:fcFindyTalk 1.5s ease-in-out infinite}
+#fcGuide[data-mood=thinking] .fc-mascot-art{animation:fcFindyThink 4.8s ease-in-out infinite}
 #fcGuide[data-mood=angry] .fc-mascot-art{animation:fcFindyAngry .34s ease-in-out infinite}
 #fcGuide[data-mood=success] .fc-mascot-art{animation:fcFindyCheer .72s ease-in-out infinite}
-@keyframes fcFindyIdle{0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}35%{transform:translate3d(0,-7px,0) rotate(1deg)}68%{transform:translate3d(0,-3px,0) rotate(-.5deg)}}
-@keyframes fcFindyTalk{0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}50%{transform:translate3d(0,-9px,0) rotate(2deg)}}
-@keyframes fcFindyThink{0%,100%{transform:translate3d(0,0,0) rotate(-3deg)}50%{transform:translate3d(0,-5px,0) rotate(4deg)}}
+@keyframes fcFindyIdle{0%,100%{transform:translate3d(0,0,0) rotate(-.6deg)}50%{transform:translate3d(0,-6px,0) rotate(.6deg)}}
+@keyframes fcFindyTalk{0%,100%{transform:translate3d(0,0,0) rotate(-.8deg)}50%{transform:translate3d(0,-6px,0) rotate(1deg)}}
+@keyframes fcFindyThink{0%,100%{transform:translate3d(0,0,0) rotate(-1deg)}50%{transform:translate3d(0,-5px,0) rotate(1deg)}}
 @keyframes fcFindyAngry{0%,100%{transform:translate3d(0,0,0) rotate(0)}25%{transform:translate3d(-6px,-3px,0) rotate(-4deg)}75%{transform:translate3d(6px,-3px,0) rotate(4deg)}}
 @keyframes fcFindyCheer{0%,100%{transform:translate3d(0,0,0) rotate(-2deg)}48%{transform:translate3d(0,-15px,0) rotate(3deg)}}
 @media(max-width:700px){#fcGuide .fc-guide-mascot{--fc-mascot-width:160px}#fcGuide[data-mascot-compact="true"] .fc-guide-mascot{--fc-mascot-width:115px}}

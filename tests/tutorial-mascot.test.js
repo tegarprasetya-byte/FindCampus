@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const get = file => fs.readFileSync(path.join(__dirname, '..', 'frontend', file), 'utf8');
 
 test('mascot guided tutorial uses FindCampus pin character with articulated hands', () => {
@@ -119,12 +120,30 @@ test('manual Batal remains highlighted until the visitor clicks, then spotlight 
  assert.doesNotMatch(js,/s\.target==='#modalLaporan \.btn-outline'\)endDemo\(\)/);
 });
 
-test('waiting mascot animates, reminds, then gets angry until a step advances', () => {
+test('wrong click during Batal triggers anger; waiting and skip or close do not', () => {
  const js=get('js/tutorial.js'),css=get('css/tutorial.css');
- assert.match(js,/mascotAngry\(steps\[index\]\?\.manual/);
- assert.match(js,/if\(!auto\)startIdle\(\)/);
+ const start=js.indexOf("document.addEventListener('click',e=>{");
+ const click=js.slice(start,js.indexOf('},true);',start)+8);
+ const idle=js.slice(js.indexOf('function startIdle()'),js.indexOf('function endDemo()'));
+ let handler,angry=0,prevented=0;
+ const target={isConnected:true};
+ vm.runInNewContext(click,{
+  document:{addEventListener:(_,fn)=>{handler=fn}},
+  root:{classList:{contains:()=>true}},steps:[{manual:true}],index:0,used:false,target,
+  mascotAngry:()=>{angry++}
+ });
+ const fire=(kind,hitTarget=false)=>handler({
+  target:{closest:()=>kind==='skip'||kind==='close'},
+  composedPath:()=>hitTarget?[target]:[],
+  preventDefault:()=>{prevented++},stopImmediatePropagation:()=>{}
+ });
+ fire('other');assert.equal(angry,1);assert.equal(prevented,1);
+ fire('batal',true);fire('skip');fire('close');assert.equal(angry,1);
+ assert.doesNotMatch(idle,/mascotAngry\(/);
+ assert.match(idle,/root\.dataset\.gesture='idle'/);
  assert.match(css,/@keyframes fcFindyIdle/);
  assert.match(css,/@keyframes fcFindyAngry/);
+ assert.match(css,/fcFindyIdle 5\.6s ease-in-out/);
  assert.match(js,/function startMusic\(\)/);
  assert.match(js,/function stopMusic\(\)/);
 });

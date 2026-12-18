@@ -275,6 +275,13 @@
       mascotTalk('Eits, ini masih latihan ya!','surprise',true);
       sound('error');
     },true);
+    document.addEventListener('click',e=>{
+      if(!root?.classList.contains('is-open')||!steps[index]?.manual||used||!target?.isConnected)return;
+      if(e.target.closest?.('.fc-guide-skip, .fc-guide-close'))return;
+      if(e.composedPath().includes(target))return;
+      e.preventDefault();e.stopImmediatePropagation();
+      mascotAngry('Hei, klik Batal yang kusorot dulu, ya! 😤');
+    },true);
     const help=document.getElementById('fcTutorialHelp')||document.createElement('button');
     help.id='fcTutorialHelp';help.type='button';help.textContent='?';
     help.setAttribute('aria-label','Buka tutorial FindCampus');help.title='Buka tutorial';
@@ -310,14 +317,8 @@
     const epoch=stepEpoch;
     idleTimer=setTimeout(()=>{
       if(epoch!==stepEpoch||!root?.classList.contains('is-open')||auto)return;
-      root.dataset.mood='thinking';root.dataset.gesture='thinking';
-      q('.fc-guide-bubble').textContent=used?'Masih di sini? Yuk, tekan Lanjut~':'Hmm, aku tunggu kamu~';
-      showEmote('question');
-      sound('idle');
-      idleTimer=setTimeout(()=>{
-        if(epoch!==stepEpoch||!root?.classList.contains('is-open')||auto)return;
-        mascotAngry(steps[index]?.manual?'Hei, tombol Batal di sana! Aku tunggu kamu menekannya 😤':used?'Hei, jangan tinggalin aku! Tekan Lanjut, dong 😤':'Hei, coba tombol yang kutunjuk dulu, dong 😤');
-      },7000);
+      root.dataset.mood='waiting';root.dataset.gesture='idle';
+      q('.fc-guide-bubble').textContent=used?'Aku di sini kalau kamu siap lanjut~':'Aku tunggu klikmu di tombol yang kusorot~';
     },5000);
   }
   function endDemo(){

@@ -154,7 +154,7 @@
 
     function drawMascot(now, dt, snap) {
       const w = box.offsetWidth || 175, h = box.offsetHeight || 240;
-      const floatY = Math.sin(now * .0019) * 3;
+      const floatY = Math.sin(now * .0011) * 1.8;
       let arcY=0;
       if(!snap&&travel.duration){
         const progress=clamp((now-travel.started)/travel.duration,0,1);
