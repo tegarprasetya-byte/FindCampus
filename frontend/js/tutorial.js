@@ -46,14 +46,15 @@
       {pose:4,title:'Ayo jelajahi!',text:'Dari dasbor, kamu bisa lanjut mencari barang atau memeriksa laporan.',emote:'celebrate'}
     ],
     chat:[
-      {pose:0,title:'Chat FindCampus',text:'Hai, aku Findy-chan! Di sini kamu bisa berbicara tentang barang dengan pengguna terkait.',target:'.chat-page',emote:'sparkle'},
-      {pose:1,title:'Pilih percakapan',text:'Daftar ini berisi percakapanmu. Pilih salah satu untuk membaca dan membalas pesan.',target:'#listPercakapan',fallback:'.chat-list-card',emote:'fire'},
-      {pose:2,title:'Konteks barang',text:'Saat percakapan dipilih, barang yang sedang dibahas muncul di ruang chat.',target:'#itemCard',fallback:'.chat-room',emote:'lamp'},
-      {pose:1,title:'Baca pesan',text:'Ikuti obrolan di area ini dan cocokkan informasi barang dengan teliti.',target:'#chatBody',fallback:'.chat-room',emote:'music'},
-      {pose:3,title:'Tulis pesan',text:'Ketik pesan setelah kamu memilih percakapan. Jelaskan ciri barang tanpa membagikan data sensitif.',target:'#inputPesan',fallback:'.chat-room',emote:'lamp'},
-      {pose:2,title:'Kirim foto dan ekspresi',text:'Tombol gambar menambah foto, sedangkan tombol wajah membuka emoji.',target:'#btnGambar',fallback:'.chat-room',emote:'sparkle'},
-      {pose:1,title:'Kirim balasan',text:'Sudah siap? Tekan tombol kirim untuk mengirim pesanmu.',target:'#btnKirim',fallback:'.chat-room',emote:'fire'},
-      {pose:4,title:'Selesai!',text:'Sekarang kamu tahu cara memakai Chat. Aku tunggu kabar baiknya!',emote:'celebrate'}
+      {pose:0,title:'Chat FindCampus',text:'Hai, aku Findy-chan! Pilih percakapan di sini untuk membahas barang bersama pengguna terkait.',target:'.chat-list-card h2',emote:'sparkle'},
+      {pose:1,title:'Pilih percakapan',text:'Klik salah satu nama untuk membaca pesan dan membalasnya.',target:'#listPercakapan .chat-item:not([style*="pointer-events"])',fallback:'.chat-list-card h2',emote:'fire'},
+      {pose:2,title:'Barang yang dibahas',text:'Setelah percakapan dibuka, kartu ini menunjukkan barang yang sedang dibahas.',target:'#itemCard.show',fallback:'#listPercakapan .chat-item.active',emote:'lamp'},
+      {pose:1,title:'Baca pesan',text:'Periksa isi pesan dan cocokkan informasi barang dengan teliti.',target:'#chatBody .msg-row:last-child .bubble',fallback:'#chatBody .room-empty',emote:'music'},
+      {pose:3,title:'Tulis pesan',text:'Ketik balasanmu di kolom ini setelah memilih percakapan.',target:'#inputPesan',emote:'lamp'},
+      {pose:2,title:'Tambahkan foto',text:'Tombol gambar menambahkan foto jika kamu perlu menunjukkan ciri barang.',target:'#btnGambar',emote:'sparkle'},
+      {pose:1,title:'Pilih emoji',text:'Tombol wajah membuka emoji untuk membuat obrolan lebih santai.',target:'#btnEmoji',emote:'music'},
+      {pose:1,title:'Kirim balasan',text:'Kalau sudah siap, tekan tombol ini untuk mengirim pesanmu.',target:'#btnKirim',emote:'fire'},
+      {pose:4,title:'Selesai!',text:'Sekarang kamu tahu bagian penting Chat. Aku tunggu kabar baiknya!',emote:'celebrate'}
     ],
     tersimpan:[
       {pose:0,title:'Barang Tersimpan',text:'Hai! Barang yang kamu simpan dari katalog terkumpul di sini.',target:'#toolTitle',emote:'sparkle'},
