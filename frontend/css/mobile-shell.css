@@ -77,3 +77,16 @@
 @keyframes fcShellGuidePulse{
   50%{box-shadow:0 0 0 5px rgba(201,161,76,.38),0 0 30px rgba(201,161,76,1)!important}
 }
+
+/* True shell spotlight: a transparent center with a viewport-sized shadow.
+   This is required because iframe spotlight guards cannot cut a hole around
+   persistent bottom-navigation elements owned by the parent document. */
+.fc-mobile-host.fc-shell-guide-active::before{display:none!important}
+.fc-mobile-host .fc-shell-guide-spotlight{
+ position:fixed;z-index:2147482992;pointer-events:none;border-radius:20px;
+ border:3px solid #fff9dc;
+ box-shadow:0 0 0 2px rgba(201,161,76,.95),0 0 0 9999px rgba(10,17,13,.58),0 0 26px 5px rgba(201,161,76,.9);
+ animation:fcShellGuidePulse2 1.45s ease-in-out infinite;
+}
+.fc-mobile-host .fc-shell-guide-target{z-index:2147482993!important;background:#fffcf6!important}
+@keyframes fcShellGuidePulse2{50%{filter:brightness(1.08)}}
