@@ -675,51 +675,47 @@
     // Findy outside the visible area when the target/dialog consumed most of
     // the viewport.
     if(mobile){
-      const navReserve=96,topSafe=12,bottom=H-navReserve;
+      const navReserve=104,topSafe=12,bottom=H-navReserve;
       const r=target?.isConnected&&target.getClientRects().length?target.getBoundingClientRect():null;
-      let dy;
-      if(r){
-        const roomAbove=r.top-topSafe;
-        const roomBelow=bottom-r.bottom;
-        dy=roomBelow>=dh+18 ? Math.min(bottom-dh-12,r.bottom+14)
-          : roomAbove>=dh+18 ? Math.max(topSafe,r.top-dh-14)
-          : bottom-dh-12;
-      }else{
-        dy=bottom-dh-12;
-      }
-      dy=Math.max(topSafe,Math.min(bottom-dh-12,dy));
+
+      // Keep the story panel in a predictable dock. Prefer the bottom dock;
+      // only move it above when it would cover the highlighted target.
       dialog.style.width='';
-      dialog.style.left=Math.max(8,(W-dw)/2)+'px';
+      const bottomDock=bottom-dh-12;
+      const topDock=topSafe+8;
+      let dy=bottomDock;
+      if(r&&r.bottom+18>bottomDock&&r.top<bottom)dy=topDock;
+      dy=Math.max(topSafe,Math.min(bottom-dh-10,dy));
+      dialog.style.left='12px';
       dialog.style.top=dy+'px';
 
-      // Findy always remains visible in a small dedicated lane and never
-      // overlaps the dialog. Prefer the opposite side of the highlighted UI.
-      root.dataset.mascotCompact='true';
-      const mw=mascot?.offsetWidth||105,mh=mascot?.offsetHeight||175;
-      const targetX=r?r.left+r.width/2:W/2;
-      const aimX=targetX,aimY=r?r.top+r.height/2:H/2;
-      let mx=targetX<W/2?W-mw-10:10;
-      const aboveDialog=dy-mh-12;
-      const belowDialog=dy+dh+12;
-      let my=aboveDialog>=topSafe+34?aboveDialog:belowDialog;
+      // Full-size Findy. Place her in the largest visible lane next to the
+      // target; never shrink her into the tiny left-edge version.
+      root.dataset.mascotCompact='false';
+      const mw=mascot?.offsetWidth||150,mh=mascot?.offsetHeight||235;
+      const aimX=r?r.left+r.width/2:W/2,aimY=r?r.top+r.height/2:H/2;
+      let mx;
       if(r){
-        const candidateAbove=Math.min(r.top-mh-16,aboveDialog);
-        const candidateBelow=Math.max(r.bottom+16,belowDialog);
-        if(candidateAbove>=topSafe+34)my=candidateAbove;
-        else if(candidateBelow+mh<=bottom)my=candidateBelow;
-      }
-      my=Math.max(topSafe+34,Math.min(bottom-mh-8,my));
-      // If the mascot lane still collides with the dialog, pin it to the
-      // largest remaining visible region instead of allowing it off-screen.
-      const overlapsDialog=my<dy+dh+8&&my+mh>dy-8;
-      if(overlapsDialog){
-        const upper=dy-(topSafe+34),lower=bottom-(dy+dh);
-        my=upper>=mh+8?dy-mh-10:Math.min(bottom-mh-8,dy+dh+10);
-      }
-      motion?.moveTo(Math.max(8,Math.min(W-mw-8,mx)),Math.max(topSafe+34,Math.min(bottom-mh-8,my)),aimX,aimY);
+        const rightSpace=W-r.right,leftSpace=r.left;
+        mx=rightSpace>=mw+14?Math.min(W-mw-10,r.right+12):
+           leftSpace>=mw+14?Math.max(10,r.left-mw-12):
+           (aimX<W/2?W-mw-10:10);
+      }else mx=10;
+      const upperStart=topSafe+42,upperEnd=dy-12;
+      const lowerStart=dy+dh+12,lowerEnd=bottom-8;
+      let my;
+      if(r&&r.bottom+mh+14<=upperEnd)my=r.bottom+12;
+      else if(r&&r.top-mh-14>=upperStart)my=r.top-mh-12;
+      else if(upperEnd-upperStart>=mh)my=Math.max(upperStart,upperEnd-mh);
+      else if(lowerEnd-lowerStart>=mh)my=lowerStart;
+      else my=Math.max(upperStart,Math.min(bottom-mh-8,(r?.top||upperStart)));
+      motion?.moveTo(
+        Math.max(10,Math.min(W-mw-10,mx)),
+        Math.max(upperStart,Math.min(bottom-mh-8,my)),
+        aimX,aimY
+      );
       return;
     }
-
     let dx=(W-dw)/2,dy=H-dh-16;
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';dialog.style.top=Math.max(8,dy)+'px';
