@@ -20,6 +20,20 @@
  let pendingFrame=null;
  let seq=0;
  let guideCreateActive=false;
+ let shellGuideTarget=null;
+ function clearShellGuideTarget(){
+   shellGuideTarget?.classList.remove('fc-shell-guide-target');
+   shellGuideTarget=null;
+   document.body.classList.remove('fc-shell-guide-active');
+ }
+ function setShellGuideTarget(selector){
+   clearShellGuideTarget();
+   if(!selector)return;
+   shellGuideTarget=document.querySelector(selector);
+   if(!shellGuideTarget)return;
+   shellGuideTarget.classList.add('fc-shell-guide-target');
+   document.body.classList.add('fc-shell-guide-active');
+ }
 
  function normalize(input){
    let u;
@@ -60,12 +74,20 @@
  if(tutorialHelp)tutorialHelp.onclick=()=>{const fn=currentFrame?.contentWindow?.fcOpenTutorial;if(typeof fn==='function')fn(0)};
  window.addEventListener('message',event=>{
    if(event.origin!==location.origin||event.source!==currentFrame?.contentWindow)return;
-   if(event.data?.type==='findcampus:guide:target'&&event.data.target==='create'){
-     guideCreateActive=!!event.data.active;
-     document.body.classList.toggle('fc-guide-create-active',guideCreateActive);
+   if(event.data?.type==='findcampus:guide:target'){
+     if(event.data.target==='create'){
+       clearShellGuideTarget();
+       guideCreateActive=!!event.data.active;
+       document.body.classList.toggle('fc-guide-create-active',guideCreateActive);
+     }else if(event.data.target==='shell'&&event.data.active){
+       guideCreateActive=false;document.body.classList.remove('fc-guide-create-active');
+       setShellGuideTarget(event.data.selector);
+     }else if(event.data.target==='clear'){
+       guideCreateActive=false;document.body.classList.remove('fc-guide-create-active');clearShellGuideTarget();
+     }
    }else if(event.data?.type==='findcampus:guide:state'){
      if(tutorialHelp)tutorialHelp.hidden=!!event.data.open;
-     if(!event.data.open){guideCreateActive=false;document.body.classList.remove('fc-guide-create-active')}
+     if(!event.data.open){guideCreateActive=false;document.body.classList.remove('fc-guide-create-active');clearShellGuideTarget()}
    }
  });
  document.addEventListener('click',e=>{
