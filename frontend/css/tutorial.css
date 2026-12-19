@@ -419,3 +419,11 @@
  #fcGuide .fc-guide-mascot{--fc-mascot-width:150px!important;min-height:230px!important}
  #fcGuide[data-mascot-compact="true"] .fc-guide-mascot{--fc-mascot-width:150px!important;min-height:230px!important}
 }
+
+/* Keep Findy visually above the highlighted feature and story panel on mobile.
+   Target content itself stays unobscured; mascot must never disappear behind it. */
+@media(max-width:700px){
+ #fcGuide .fc-guide-mascot{z-index:8!important}
+ #fcGuide .fc-guide-dialog{z-index:9!important}
+ #fcGuide .fc-guide-outline{z-index:4!important}
+}
