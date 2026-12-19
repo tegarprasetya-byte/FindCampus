@@ -18,10 +18,10 @@
     {role:'female',pose:3,title:'Ciri-ciri barang',text:'Aku tulis ciri khas barangnya. Detail kecil bantu orang mengenalinya.',target:'#lapDeskripsi',kind:'input',demo:'Dompet cokelat dengan gantungan kunci kecil.',emote:'question'},
     {role:'female',pose:2,title:'Foto barang',text:'Kamu bisa unggah sampai tiga foto. Untuk latihan ini, kita lewati dulu.',target:'#formBuatLaporan .upload-dropzone',emote:'lamp'},
     {role:'female',pose:1,title:'Akhiri latihan',text:'Sekarang kamu tekan Batal untuk menutup formulir latihan. Tenang, laporan contoh ini tidak dikirim.',target:'#modalLaporan .btn-outline',kind:'click',manual:true,emote:'fire'},
-    {role:'female',pose:2,title:'Laporan Saya',text:'Pantau laporan dan statusnya lewat menu ini. Coba lihat, ya.',target:'[data-nav="riwayat"]',emote:'lamp'},
-    {role:'female',pose:1,title:'Chat',text:'Kamu bisa ngobrol dengan pelapor atau penemu lewat Chat. Yuk, lanjut!',target:'.fc-rail-link[aria-label="Chat"]',emote:'music'},
-    {role:'female',pose:2,title:'Serah terima',text:'Atur jadwal pengembalian setelah klaim diterima. QR bantu verifikasi serah terima.',target:'.fc-rail-link[aria-label="Jadwal Serah Terima"]',emote:'lamp'},
-    {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',emote:'question'},
+    {role:'female',pose:2,title:'Laporan Saya',text:'Pantau laporan dan statusnya lewat menu ini. Coba lihat, ya.',target:'[data-nav="riwayat"]',shellTarget:'[data-mobile-tab="riwayat"]',emote:'lamp'},
+    {role:'female',pose:1,title:'Chat',text:'Kamu bisa ngobrol dengan pelapor atau penemu lewat Chat. Yuk, lanjut!',target:'.fc-rail-link[aria-label="Chat"]',shellTarget:'[data-mobile-tab="chat"]',emote:'music'},
+    {role:'female',pose:2,title:'Serah terima',text:'Atur jadwal pengembalian setelah klaim diterima. QR bantu verifikasi serah terima.',target:'.fc-rail-link[aria-label="Jadwal Serah Terima"]',shellTarget:'[data-mobile-tab="menu"]',emote:'lamp'},
+    {role:'female',pose:3,title:'Notifikasi',text:'Cek kabar status, klaim, dan pesan di sini. Jangan sampai terlewat, ya!',target:'#bellMount .bell-btn, #bellMount button',shellTarget:'[data-mobile-tab="menu"]',emote:'question'},
     {role:'female',pose:4,title:'Kamu siap!',text:'Hore, sekarang kamu siap pakai FindCampus! Tekan tanda tanya kalau butuh panduan lagi.',emote:'celebrate'}
   ];
   // The help button teaches the page the visitor is viewing. Each step reuses
@@ -465,7 +465,7 @@
       },460);
     },700);
   }
-  function clearTarget(){stopExample(false);motion?.follow(null);if(mobileGuideTarget){mobileGuideTarget=false;window.parent.postMessage({type:'findcampus:guide:target',target:'create',active:false},location.origin)}if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
+  function clearTarget(){stopExample(false);motion?.follow(null);if(mobileGuideTarget){mobileGuideTarget=false;window.parent.postMessage({type:'findcampus:guide:target',target:'clear',active:false},location.origin)}if(!target)return;target.classList.remove('fc-guide-target');target.removeEventListener('click',onTarget,true);target.removeEventListener('input',onInput,true);target.removeEventListener('change',onInput,true);if(resizeObserver)resizeObserver.disconnect();target=null}
   function typeInto(element,text,delay=24,done=()=>{}){
     clearTimeout(element._fcTypeTimer);
     const version=(element._fcTypeVersion||0)+1;
@@ -670,6 +670,7 @@
     const dw=dialog.offsetWidth,dh=dialog.offsetHeight;
     const W=innerWidth,H=innerHeight;
     const mobile=W<=700;
+    const mascot=q('.fc-guide-mascot');
     const bottomNav=document.querySelector('.fc-mobile-nav, .mobile-bottom-nav, .bottom-nav, [data-mobile-nav]');
     const navRect=bottomNav?.getBoundingClientRect();
     const safeBottom=mobile ? Math.max(88, navRect && navRect.top>H*.55 ? H-navRect.top+10 : 96) : 16;
@@ -719,8 +720,8 @@
     const gap=y-(dy+dialog.offsetHeight);
     if(mobile && (steps[index].target==='#catStrip'||gap<285)){
       root.dataset.mascotCompact='true';
-      const compactW=q('.fc-guide-mascot')?.offsetWidth||115;
-      const compactH=q('.fc-guide-mascot')?.offsetHeight||192;
+      const compactW=mascot?.offsetWidth||115;
+      const compactH=mascot?.offsetHeight||192;
       const targetCenter=x+w/2;
       let mx=targetCenter<W/2 ? W-compactW-12 : 12;
       let my=Math.min(y-compactH-18,dy-compactH-12);
@@ -748,10 +749,19 @@
         (Math.abs(px-o.x)+Math.abs(py-o.y))*4+i*18;
       if(!best||penalty<best.penalty)best={x:px,y:py,penalty};
     });
+    if(mobile){
+      const mh=mascot?.offsetHeight||267,mw=mascot?.offsetWidth||160;
+      best.x=Math.max(8,Math.min(W-mw-8,best.x));
+      best.y=Math.max(safeTop+50,Math.min(usableBottom-mh-8,best.y));
+    }
     motion?.moveTo(best.x,best.y,x+w/2,y+h/2);
   }
   function bind(s){
     clearTarget();used=!(s.kind||s.demo==='radio');
+    if(s.shellTarget&&window.parent!==window){
+      mobileGuideTarget=true;
+      window.parent.postMessage({type:'findcampus:guide:target',target:'shell',selector:s.shellTarget,active:true,title:s.title},location.origin);
+    }
     const feedback=q('.fc-guide-feedback'),nextButton=q('.fc-guide-next');
     feedback.textContent=index===steps.length-1?'Tekan Selesai untuk menutup panduan.':s.manual?(s.target==='#navBuat'?'Sekarang giliranmu: tekan ikon Buat Laporan yang disorot.':'Sekarang giliranmu: tekan Batal yang disorot.'):used?'Tekan Lanjut untuk melihat fitur berikutnya.':'Findy-chan akan memperagakan fitur ini, lalu tombol Lanjut aktif.';
     nextButton.setAttribute('aria-disabled',String(!used));
