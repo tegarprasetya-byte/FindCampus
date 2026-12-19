@@ -396,3 +396,13 @@
     scroll-margin-bottom:120px;
   }
 }
+
+/* Mobile dialog readability/alignment override. */
+@media(max-width:700px){
+ #fcGuide .fc-guide-dialog{padding:18px 24px 17px!important}
+ #fcGuide .fc-guide-dialog h2,
+ #fcGuide .fc-guide-dialog p,
+ #fcGuide .fc-guide-feedback{text-align:left!important;margin-left:0!important;margin-right:0!important}
+ #fcGuide .fc-guide-dialog h2{padding:0!important}
+ #fcGuide .fc-guide-head{margin-left:0!important;margin-right:0!important}
+}
