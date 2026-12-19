@@ -1,0 +1,25 @@
+{
+  "name": "FindCampus",
+  "short_name": "FindCampus",
+  "description": "Sistem informasi lost and found di lingkungan kampus.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EAE3D6",
+  "theme_color": "#343E36",
+  "lang": "id-ID",
+  "icons": [
+    {
+      "src": "img/logo-warm.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "img/logo-warm.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ]
+}
