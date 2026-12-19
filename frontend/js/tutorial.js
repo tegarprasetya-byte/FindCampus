@@ -666,95 +666,79 @@
   function visibleTarget(s){for(const selector of [s.target,s.fallback]){if(!selector)continue;const match=all(selector).find(e=>e.getClientRects().length&&!e.closest('[hidden]')&&getComputedStyle(e).visibility!=='hidden');if(match)return match}return null}
   function layout(){
     if(!root?.classList.contains('is-open'))return;
-    const dialog=q('.fc-guide-dialog');
+    const dialog=q('.fc-guide-dialog'),mascot=q('.fc-guide-mascot');
+    const W=innerWidth,H=innerHeight,mobile=W<=700;
     const dw=dialog.offsetWidth,dh=dialog.offsetHeight;
-    const W=innerWidth,H=innerHeight;
-    const mobile=W<=700;
-    const mascot=q('.fc-guide-mascot');
-    const bottomNav=document.querySelector('.fc-mobile-nav, .mobile-bottom-nav, .bottom-nav, [data-mobile-nav]');
-    const navRect=bottomNav?.getBoundingClientRect();
-    const safeBottom=mobile ? Math.max(88, navRect && navRect.top>H*.55 ? H-navRect.top+10 : 96) : 16;
-    const safeTop=mobile ? Math.max(10, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0) : 8;
-    const usableBottom=H-safeBottom;
-    let dx=(W-dw)/2,dy=usableBottom-dh-12;
     root.dataset.mascotCompact='false';
-    if(!target||!target.isConnected||!target.getClientRects().length){
-      dialog.style.left=Math.max(8,dx)+'px';
-      if(mobileGuideTarget){
-        dialog.style.top='12px';
-        const icon=window.parent.document.querySelector('[data-mobile-tab="create"]')?.getBoundingClientRect();
-        const frame=window.frameElement?.getBoundingClientRect();
-        const aimX=icon&&frame?icon.left+icon.width/2-frame.left:W/2;
-        const aimY=icon&&frame?icon.top+icon.height/2-frame.top:H+45;
-        if(H-dh<370)root.dataset.mascotCompact='true';
-        const mw=q('.fc-guide-mascot')?.offsetWidth||160,mh=q('.fc-guide-mascot')?.offsetHeight||267;
-        const mx=Math.max(8,Math.min(W-mw-8,aimX-mw/2));
-        const my=Math.max(8,Math.min(H-mh-8,dh+48));
-        motion?.moveTo(mx,my,aimX,aimY);
-        return;
+
+    // Mobile uses fixed safe zones. The previous free-space solver could put
+    // Findy outside the visible area when the target/dialog consumed most of
+    // the viewport.
+    if(mobile){
+      const navReserve=96,topSafe=12,bottom=H-navReserve;
+      const r=target?.isConnected&&target.getClientRects().length?target.getBoundingClientRect():null;
+      let dy;
+      if(r){
+        const roomAbove=r.top-topSafe;
+        const roomBelow=bottom-r.bottom;
+        dy=roomBelow>=dh+18 ? Math.min(bottom-dh-12,r.bottom+14)
+          : roomAbove>=dh+18 ? Math.max(topSafe,r.top-dh-14)
+          : bottom-dh-12;
+      }else{
+        dy=bottom-dh-12;
       }
-      dialog.style.top=Math.max(8,dy)+'px';
-      motion?.moveTo(Math.max(8,W/2-(q('.fc-guide-mascot')?.offsetWidth||200)/2),Math.max(100,Math.min(H*.22,H-dh-310)),W/2,H*.42);
+      dy=Math.max(topSafe,Math.min(bottom-dh-12,dy));
+      dialog.style.width='';
+      dialog.style.left=Math.max(8,(W-dw)/2)+'px';
+      dialog.style.top=dy+'px';
+
+      // Findy always remains visible in a small dedicated lane and never
+      // overlaps the dialog. Prefer the opposite side of the highlighted UI.
+      root.dataset.mascotCompact='true';
+      const mw=mascot?.offsetWidth||105,mh=mascot?.offsetHeight||175;
+      const targetX=r?r.left+r.width/2:W/2;
+      const aimX=targetX,aimY=r?r.top+r.height/2:H/2;
+      let mx=targetX<W/2?W-mw-10:10;
+      const aboveDialog=dy-mh-12;
+      const belowDialog=dy+dh+12;
+      let my=aboveDialog>=topSafe+34?aboveDialog:belowDialog;
+      if(r){
+        const candidateAbove=Math.min(r.top-mh-16,aboveDialog);
+        const candidateBelow=Math.max(r.bottom+16,belowDialog);
+        if(candidateAbove>=topSafe+34)my=candidateAbove;
+        else if(candidateBelow+mh<=bottom)my=candidateBelow;
+      }
+      my=Math.max(topSafe+34,Math.min(bottom-mh-8,my));
+      // If the mascot lane still collides with the dialog, pin it to the
+      // largest remaining visible region instead of allowing it off-screen.
+      const overlapsDialog=my<dy+dh+8&&my+mh>dy-8;
+      if(overlapsDialog){
+        const upper=dy-(topSafe+34),lower=bottom-(dy+dh);
+        my=upper>=mh+8?dy-mh-10:Math.min(bottom-mh-8,dy+dh+10);
+      }
+      motion?.moveTo(Math.max(8,Math.min(W-mw-8,mx)),Math.max(topSafe+34,Math.min(bottom-mh-8,my)),aimX,aimY);
       return;
     }
-    const r=target.getBoundingClientRect(), pad=9;
-    const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),
-      w=Math.max(0,Math.min(W-4,r.right+pad)-x),
-      h=Math.max(0,Math.min(H-4,r.bottom+pad)-y);
-    const dockY={bottom:usableBottom-dh-12,top:safeTop+8};
+
+    let dx=(W-dw)/2,dy=H-dh-16;
+    if(!target||!target.isConnected||!target.getClientRects().length){
+      dialog.style.left=Math.max(8,dx)+'px';dialog.style.top=Math.max(8,dy)+'px';
+      motion?.moveTo(Math.max(8,W/2-(mascot?.offsetWidth||200)/2),Math.max(100,Math.min(H*.22,H-dh-310)),W/2,H*.42);
+      return;
+    }
+    const r=target.getBoundingClientRect(),pad=9;
+    const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),w=Math.max(0,Math.min(W-4,r.right+pad)-x),h=Math.max(0,Math.min(H-4,r.bottom+pad)-y);
+    const dockY={bottom:H-dh-16,top:16};
     const covers=top=>y<top+dh+10&&y+h>top-10;
     const order=dialogDock==='top'?['top','bottom']:['bottom','top'];
     const free=order.find(k=>!covers(dockY[k]));
     if(free){dialogDock=free;dy=dockY[free];dialog.style.width='';}
-    else if(W>880){
-      const sideWidth=Math.min(530,Math.max(300,Math.max(x,W-x-w)-24));
-      if(sideWidth>300){
-        dialog.style.width=sideWidth+'px';
-        dx=(x>W-x-w)?14:W-sideWidth-14;
-        dy=Math.max(12,Math.min(H-dh-12,y));
-      }else{dialog.style.width='';dy=dockY[dialogDock];}
-    }else{dialog.style.width='';dy=y>H/2?dockY.top:dockY.bottom;}
-    dialog.style.left=Math.max(8,dx)+'px';
-    dialog.style.top=Math.max(8,dy)+'px';
-    // On phones, fit the whole mascot in the narrow gap below the dialog.
-    const gap=y-(dy+dialog.offsetHeight);
-    if(mobile && (steps[index].target==='#catStrip'||gap<285)){
-      root.dataset.mascotCompact='true';
-      const compactW=mascot?.offsetWidth||115;
-      const compactH=mascot?.offsetHeight||192;
-      const targetCenter=x+w/2;
-      let mx=targetCenter<W/2 ? W-compactW-12 : 12;
-      let my=Math.min(y-compactH-18,dy-compactH-12);
-      if(my<safeTop+54) my=Math.min(usableBottom-compactH-8,Math.max(safeTop+54,dy+dialog.offsetHeight+10));
-      motion?.moveTo(Math.max(8,Math.min(W-compactW-8,mx)),Math.max(safeTop+48,Math.min(usableBottom-compactH-8,my)),x+w/2,y+h/2);
-      return;
-    }
-    const mw=q('.fc-guide-mascot')?.offsetWidth||Math.max(160,Math.min(260,W*.19)),mh=mw*5/3;
-    const bubbleH=(q('.fc-guide-bubble')?.offsetHeight||44)+14,topSafe=Math.max(8,bubbleH+40);
-    const options=[
-      {x:r.right+25,y:r.top-mh*.48},
-      {x:r.left-mw-25,y:r.top-mh*.48},
-      {x:r.left+r.width/2-mw/2,y:r.top-mh-30},
-      {x:r.left+r.width/2-mw/2,y:r.bottom+20}
-    ];
-    const panel={left:dx,top:dy,right:dx+dialog.offsetWidth,bottom:dy+dialog.offsetHeight};
-    const intersect=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*
-      Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
-    let best=null;
-    options.forEach((o,i)=>{
-      const px=Math.max(8,Math.min(W-mw-8,o.x)),py=Math.max(topSafe,Math.min(usableBottom-mh-8,o.y));
-      const box={left:px,top:py,right:px+mw,bottom:py+mh};
-      const penalty=intersect(box,{left:x,top:y,right:x+w,bottom:y+h})*3.2+
-        intersect(box,panel)*3.6+
-        (Math.abs(px-o.x)+Math.abs(py-o.y))*4+i*18;
-      if(!best||penalty<best.penalty)best={x:px,y:py,penalty};
-    });
-    if(mobile){
-      const mh=mascot?.offsetHeight||267,mw=mascot?.offsetWidth||160;
-      best.x=Math.max(8,Math.min(W-mw-8,best.x));
-      best.y=Math.max(safeTop+50,Math.min(usableBottom-mh-8,best.y));
-    }
-    motion?.moveTo(best.x,best.y,x+w/2,y+h/2);
+    else{dialog.style.width='';dy=y>H/2?dockY.top:dockY.bottom;}
+    dialog.style.left=Math.max(8,dx)+'px';dialog.style.top=Math.max(8,dy)+'px';
+    const mw=mascot?.offsetWidth||220,mh=mascot?.offsetHeight||367;
+    const mx=Math.max(8,Math.min(W-mw-8,r.right+24));
+    const my=Math.max(54,Math.min(H-mh-8,r.top-mh*.45));
+    motion?.moveTo(mx,my,x+w/2,y+h/2);
   }
   function bind(s){
     clearTarget();used=!(s.kind||s.demo==='radio');
