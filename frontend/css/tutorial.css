@@ -376,3 +376,23 @@
 @keyframes fcFindyCheer{0%,100%{transform:translate3d(0,0,0) rotate(-2deg)}48%{transform:translate3d(0,-15px,0) rotate(3deg)}}
 @media(max-width:700px){#fcGuide .fc-guide-mascot{--fc-mascot-width:160px}#fcGuide[data-mascot-compact="true"] .fc-guide-mascot{--fc-mascot-width:115px}}
 @media(prefers-reduced-motion:reduce){#fcGuide .fc-mascot-art{animation:none!important}}
+
+
+/* Mobile guide safe zone: keep dialog and Findy above the app bottom navigation. */
+@media(max-width:700px){
+  #fcGuide .fc-guide-dialog{
+    max-height:calc(100dvh - 118px);
+    overflow:hidden;
+  }
+  #fcGuide .fc-guide-mascot{
+    max-height:calc(100dvh - 118px)!important;
+  }
+  #fcGuide[data-mascot-compact="true"] .fc-guide-mascot{
+    --fc-mascot-width:105px!important;
+    min-height:175px!important;
+  }
+  #fcGuide .fc-guide-outline{
+    scroll-margin-top:18px;
+    scroll-margin-bottom:120px;
+  }
+}
