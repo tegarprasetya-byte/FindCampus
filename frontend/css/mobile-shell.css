@@ -59,3 +59,21 @@
 }
 @keyframes fcMobileGuideCreate{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
 @media(prefers-reduced-motion:reduce){.fc-mobile-host.fc-guide-create-active .bottom-nav [data-mobile-tab="create"] .fc-liquid-icon{animation:none!important}}
+
+
+/* Tutorial target that lives in the persistent mobile shell, outside the page iframe. */
+.fc-mobile-host.fc-shell-guide-active::before{
+  content:"";position:fixed;inset:0;z-index:2147482990;
+  background:rgba(10,17,13,.42);pointer-events:none;
+}
+.fc-mobile-host .fc-shell-guide-target{
+  position:relative!important;z-index:2147482995!important;
+  border-radius:18px;
+  outline:3px solid #fff9dc!important;
+  outline-offset:4px;
+  box-shadow:0 0 0 2px rgba(201,161,76,.9),0 0 24px rgba(201,161,76,.95)!important;
+  animation:fcShellGuidePulse 1.45s ease-in-out infinite;
+}
+@keyframes fcShellGuidePulse{
+  50%{box-shadow:0 0 0 5px rgba(201,161,76,.38),0 0 30px rgba(201,161,76,1)!important}
+}
