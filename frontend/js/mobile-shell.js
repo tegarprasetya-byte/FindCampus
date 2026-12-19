@@ -21,9 +21,11 @@
  let seq=0;
  let guideCreateActive=false;
  let shellGuideTarget=null;
+ let shellGuideSpotlight=null;
  function clearShellGuideTarget(){
    shellGuideTarget?.classList.remove('fc-shell-guide-target');
    shellGuideTarget=null;
+   shellGuideSpotlight?.remove();shellGuideSpotlight=null;
    document.body.classList.remove('fc-shell-guide-active');
  }
  function setShellGuideTarget(selector){
@@ -32,6 +34,11 @@
    shellGuideTarget=document.querySelector(selector);
    if(!shellGuideTarget)return;
    shellGuideTarget.classList.add('fc-shell-guide-target');
+   const r=shellGuideTarget.getBoundingClientRect();
+   shellGuideSpotlight=document.createElement('div');
+   shellGuideSpotlight.className='fc-shell-guide-spotlight';
+   Object.assign(shellGuideSpotlight.style,{left:(r.left-7)+'px',top:(r.top-7)+'px',width:(r.width+14)+'px',height:(r.height+14)+'px'});
+   document.body.appendChild(shellGuideSpotlight);
    document.body.classList.add('fc-shell-guide-active');
  }
 
