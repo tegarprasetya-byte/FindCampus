@@ -406,3 +406,16 @@
  #fcGuide .fc-guide-dialog h2{padding:0!important}
  #fcGuide .fc-guide-head{margin-left:0!important;margin-right:0!important}
 }
+
+/* Final mobile composition: stable bottom story dock + readable inset copy. */
+@media(max-width:700px){
+ #fcGuide .fc-guide-dialog{
+   left:12px!important;width:calc(100vw - 24px)!important;
+   padding:18px 26px 17px!important;
+ }
+ #fcGuide .fc-guide-dialog h2,#fcGuide .fc-guide-dialog p,#fcGuide .fc-guide-feedback{
+   padding-left:0!important;text-align:left!important;
+ }
+ #fcGuide .fc-guide-mascot{--fc-mascot-width:150px!important;min-height:230px!important}
+ #fcGuide[data-mascot-compact="true"] .fc-guide-mascot{--fc-mascot-width:150px!important;min-height:230px!important}
+}
