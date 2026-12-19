@@ -669,7 +669,13 @@
     const dialog=q('.fc-guide-dialog');
     const dw=dialog.offsetWidth,dh=dialog.offsetHeight;
     const W=innerWidth,H=innerHeight;
-    let dx=(W-dw)/2,dy=H-dh-16;
+    const mobile=W<=700;
+    const bottomNav=document.querySelector('.fc-mobile-nav, .mobile-bottom-nav, .bottom-nav, [data-mobile-nav]');
+    const navRect=bottomNav?.getBoundingClientRect();
+    const safeBottom=mobile ? Math.max(88, navRect && navRect.top>H*.55 ? H-navRect.top+10 : 96) : 16;
+    const safeTop=mobile ? Math.max(10, Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0) : 8;
+    const usableBottom=H-safeBottom;
+    let dx=(W-dw)/2,dy=usableBottom-dh-12;
     root.dataset.mascotCompact='false';
     if(!target||!target.isConnected||!target.getClientRects().length){
       dialog.style.left=Math.max(8,dx)+'px';
@@ -694,7 +700,7 @@
     const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),
       w=Math.max(0,Math.min(W-4,r.right+pad)-x),
       h=Math.max(0,Math.min(H-4,r.bottom+pad)-y);
-    const dockY={bottom:H-dh-16,top:16};
+    const dockY={bottom:usableBottom-dh-12,top:safeTop+8};
     const covers=top=>y<top+dh+10&&y+h>top-10;
     const order=dialogDock==='top'?['top','bottom']:['bottom','top'];
     const free=order.find(k=>!covers(dockY[k]));
@@ -711,9 +717,15 @@
     dialog.style.top=Math.max(8,dy)+'px';
     // On phones, fit the whole mascot in the narrow gap below the dialog.
     const gap=y-(dy+dialog.offsetHeight);
-    if(W<=700 && (steps[index].target==='#catStrip'||(gap>=170 && gap<300))){
+    if(mobile && (steps[index].target==='#catStrip'||gap<285)){
       root.dataset.mascotCompact='true';
-      motion?.moveTo(W-111,dy+dialog.offsetHeight+8,x+w/2,y+h/2);
+      const compactW=q('.fc-guide-mascot')?.offsetWidth||115;
+      const compactH=q('.fc-guide-mascot')?.offsetHeight||192;
+      const targetCenter=x+w/2;
+      let mx=targetCenter<W/2 ? W-compactW-12 : 12;
+      let my=Math.min(y-compactH-18,dy-compactH-12);
+      if(my<safeTop+54) my=Math.min(usableBottom-compactH-8,Math.max(safeTop+54,dy+dialog.offsetHeight+10));
+      motion?.moveTo(Math.max(8,Math.min(W-compactW-8,mx)),Math.max(safeTop+48,Math.min(usableBottom-compactH-8,my)),x+w/2,y+h/2);
       return;
     }
     const mw=q('.fc-guide-mascot')?.offsetWidth||Math.max(160,Math.min(260,W*.19)),mh=mw*5/3;
@@ -729,7 +741,7 @@
       Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
     let best=null;
     options.forEach((o,i)=>{
-      const px=Math.max(8,Math.min(W-mw-8,o.x)),py=Math.max(topSafe,Math.min(H-mh-8,o.y));
+      const px=Math.max(8,Math.min(W-mw-8,o.x)),py=Math.max(topSafe,Math.min(usableBottom-mh-8,o.y));
       const box={left:px,top:py,right:px+mw,bottom:py+mh};
       const penalty=intersect(box,{left:x,top:y,right:x+w,bottom:y+h})*3.2+
         intersect(box,panel)*3.6+
@@ -899,8 +911,9 @@
     }
     // Do not recenter visible content. Recentring the hero on every step
     // previously cropped the page and made the UI look broken.
-    if(r.top<margin||r.bottom>innerHeight-margin){
-      el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});
+    const mobileBottom=innerWidth<=700?Math.max(104,innerHeight*.11):margin;
+    if(r.top<margin||r.bottom>innerHeight-mobileBottom){
+      el.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
     }
   }
   function next(){
