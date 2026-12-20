@@ -153,9 +153,54 @@
   }
   let poseRequest=0,dialogDock='bottom';
   let root,index=0,target=null,used=false,timer=null,audio=null,voice=true,auto=false,autoTimer=0,idleTimer=0,resizeObserver=null,layoutQueued=false,isDemoForm=false,mobileGuideTarget=false,motion=null,stepEpoch=0,example=null,exampleTimer=0,searchBeforeDemo=null,nextUnlocked=false,nextUnlockTimer=0,musicTimer=0,musicBus=null,musicStep=0,musicAt=0;
+  // Recorded dialog for the twenty home tutorial steps; text remains visible.
+  let narration=null,narrationBusy=false,narrationPaused=false;
+  function duckMusic(talking){
+    if(!musicBus||!audio)return;
+    const at=audio.currentTime;
+    musicBus.gain.cancelScheduledValues(at);
+    musicBus.gain.setValueAtTime(musicBus.gain.value,at);
+    musicBus.gain.linearRampToValueAtTime(talking?.14:.55,at+.18);
+  }
+  function stopNarration(){
+    const clip=narration;narration=null;narrationBusy=false;narrationPaused=false;
+    if(clip){clip.onended=null;clip.onerror=null;clip.pause();clip.currentTime=0;}
+    duckMusic(false);
+  }
+  function stopAngryVoice(){if(angryClip){angryClip.pause();angryClip.currentTime=0;}}
+  function playNarration(){
+    stopNarration();
+    if(!voice||steps!==homeSteps||!root?.classList.contains('is-open'))return;
+    const epoch=stepEpoch;
+    const clip=new Audio('audio/findy/'+String(index+1).padStart(2,'0')+'.mp3');
+    narration=clip;narrationBusy=true;clip.preload='auto';clip.volume=1;
+    const finish=()=>{
+      if(narration!==clip||epoch!==stepEpoch)return;
+      stopNarration();scheduleAuto();
+    };
+    clip.onended=finish;clip.onerror=finish;
+    if(document.hidden){narrationPaused=true;return;}
+    duckMusic(true);
+    try{const playing=clip.play();if(playing)playing.catch(finish);}catch(e){finish();}
+  }
+  function narrationVisibility(){
+    clearTimeout(autoTimer);
+    if(document.hidden){
+      if(narration&&narrationBusy){narration.pause();narrationPaused=true;}
+      stopMusic();return;
+    }
+    unlockAudio();startMusic();
+    if(narration&&narrationPaused&&voice&&root?.classList.contains('is-open')){
+      const clip=narration;narrationPaused=false;duckMusic(true);
+      const failed=()=>{if(narration===clip){stopNarration();scheduleAuto();}};
+      try{const playing=clip.play();if(playing)playing.catch(failed);}catch(e){failed();}
+    }
+    scheduleAuto();
+  }
   // Louder, distinct sound families: realistic short key clicks for input,
   // softer character blips for dialog, a whoosh for motion and chimes for success.
   function sound(type){
+    if(type==='talk'&&narrationBusy)return;
     if(!voice || window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     unlockAudio();
     if(!audio||audio.state!=='running')return;
@@ -202,7 +247,7 @@
   function stopMusic(){
     clearInterval(musicTimer);musicTimer=0;
     if(!musicBus)return;
-    const bus=musicBus;musicBus=null,at=audio?.currentTime||0;
+    const bus=musicBus,at=audio?.currentTime||0;musicBus=null;
     bus.gain.cancelScheduledValues(at);
     bus.gain.setValueAtTime(bus.gain.value,at);
     bus.gain.linearRampToValueAtTime(0,at+.14);
@@ -234,13 +279,12 @@
     if(musicTimer||!voice||!root?.classList.contains('is-open')||document.hidden)return;
     if(!audio||audio.state!=='running')return;
     musicBus=audio.createGain();musicBus.gain.setValueAtTime(.0001,audio.currentTime);
-    musicBus.gain.linearRampToValueAtTime(.55,audio.currentTime+.3);
+    musicBus.gain.linearRampToValueAtTime(narrationBusy?.14:.55,audio.currentTime+.3);
     musicBus.connect(audio.destination);
     musicAt=audio.currentTime+.05;musicStep=0;
     scheduleMusic();musicTimer=setInterval(scheduleMusic,120);
   }
-  // EventArt-style voices are short synthesized bleeps synchronized to typed text.
-  function say(_text){ /* spoken TTS intentionally replaced with rhythmic character SFX */ }
+
   function ensure(){
     if(root)return;
     root=document.createElement('div');root.id='fcGuide';
@@ -256,8 +300,8 @@
       unlockAudio();voice=!voice;
       q('.fc-guide-sound').setAttribute('aria-pressed',String(voice));
       q('.fc-guide-sound').textContent=voice?'♫ Audio aktif':'♫ Audio mati';
-      q('.fc-guide-sound').title='Musik tutorial dan efek suara';
-      if(voice){startMusic();sound('step')}else stopMusic();
+      q('.fc-guide-sound').title='Dialog Findy, musik tutorial, dan efek suara';
+      if(voice){startMusic();sound('step');playNarration()}else{stopNarration();stopAngryVoice();stopMusic();scheduleAuto();}
     };
     q('.fc-guide-auto').onclick=()=>{
       unlockAudio();auto=!auto;
@@ -265,7 +309,7 @@
       q('.fc-guide-auto').textContent=auto?'❚❚ Auto':'▶ Auto';
       clearTimeout(idleTimer);scheduleAuto();if(!auto)startIdle();
     };
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else{unlockAudio();startMusic()}});
+    document.addEventListener('visibilitychange',narrationVisibility);
     window.addEventListener('resize',queueLayout);
     window.addEventListener('scroll',queueLayout,{passive:true,capture:true});
     document.addEventListener('submit',e=>{
@@ -305,10 +349,10 @@
   }
   function scheduleAuto(){
     clearTimeout(autoTimer);
-    if(!auto||!root?.classList.contains('is-open')||index>=steps.length-1||!used||example)return;
+    if(!auto||document.hidden||narrationBusy||!root?.classList.contains('is-open')||index>=steps.length-1||!used||example)return;
     const epoch=stepEpoch;
     autoTimer=setTimeout(()=>{
-      if(auto&&root?.classList.contains('is-open')&&epoch===stepEpoch&&used&&!example)next();
+      if(auto&&root?.classList.contains('is-open')&&epoch===stepEpoch&&used&&!example&&!narrationBusy&&!document.hidden)next();
     },1900);
   }
   function queueLayout(){
@@ -799,6 +843,7 @@
     if(!used && !s.demo && s.kind!=='click')startIdle();
   }
   function render(){
+    stopNarration();stopAngryVoice();
     const s=steps[index];
     stepEpoch++;
     root.dataset.role='findy';root.dataset.mood='talking';root.dataset.gesture=(s.emote==='celebrate'?'celebrate':!s.target?'wave':s.kind==='input'?'typing':'point');root.style.setProperty('--pose',s.pose);
@@ -810,7 +855,7 @@
     q('.fc-guide-next').innerHTML=index===steps.length-1?'Selesai <span>✓</span>':'Percepat <span>»</span>';
     clearTimeout(autoTimer);
     mascotTalk(s.kind==='input'?'Aku tunggu kamu mengisi, ya~':s.emote==='celebrate'?'Yeay! Kita berhasil!':'Lihat yang kutunjuk!', 'talking');
-    sound(index===0?'step':'move');say(s.text);
+    sound(index===0?'step':'move');playNarration();
     typeInto(q('.fc-guide-dialog p'),s.text,23,()=>{
       if(root?.classList.contains('is-open')){
         root.dataset.mood='waiting';root.dataset.gesture=used?'idle':s.kind==='input'?'typing':'point';startIdle();
@@ -822,7 +867,7 @@
     queueLayout();
   }
   function open(n=0){ensure();if(root.classList.contains('is-open'))close();if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:true},location.origin);steps=currentGuideSteps();dialogDock='bottom';index=Math.max(0,Math.min(n,steps.length-1));root.classList.add('is-open');unlockAudio();startMusic();motion?.start();render()}
-  function close(){stopMusic();clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
+  function close(){stopNarration();stopAngryVoice();stopMusic();clearTimeout(nextUnlockTimer);nextUnlocked=false;stopExample(false);clearTarget();
     if(searchBeforeDemo!==null){const el=q('#filterKeyword');if(el)el.value=searchBeforeDemo;searchBeforeDemo=null;}motion?.stop();clearTimeout(timer);clearTimeout(idleTimer);clearTimeout(autoTimer);if(resizeObserver)resizeObserver.disconnect();endDemo();root?.querySelectorAll('.is-typing').forEach(el=>{clearTimeout(el._fcTypeTimer);el.classList.remove('is-typing')});if(window.speechSynthesis)speechSynthesis.cancel();root?.classList.remove('is-open');if(window.parent!==window)window.parent.postMessage({type:'findcampus:guide:state',open:false},location.origin);localStorage.setItem(KEY,'1')}
 
   function unlockNextAfterOneSecond(epoch){
@@ -936,3 +981,4 @@
   window.fcOpenTutorial=open;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root?.classList.contains('is-open'))close()});
   document.addEventListener('DOMContentLoaded',()=>{if(!q('.navbar')&&!document.body.classList.contains('admin-page'))return;ensure();const p=location.pathname.split('/').pop();if(!localStorage.getItem(KEY)&&localStorage.getItem('token')&&(p==='beranda.html'||p==='beranda')&&new URLSearchParams(location.search).get('tab')!=='riwayat')setTimeout(()=>open(0),900)});
 })();
+
