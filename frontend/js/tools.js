@@ -1,6 +1,6 @@
 
 const tool=document.getElementById('toolContent'),params=new URLSearchParams(location.search),tab=document.body.dataset.feature || ({'tersimpan.html':'saved','cari-foto.html':'visual','scan-qr.html':'pickup'})[fcPageName()];
-const titles={saved:['Barang tersimpan','Simpan barang yang ingin diperiksa kembali.'],visual:['AI Visual Search','Bandingkan foto barang dengan laporan aktif.'],pickup:['Jadwal Serah Terima','Semua jadwal, QR pengambilan, dan riwayat pengembalian dalam satu halaman.']};
+const titles={saved:['Barang tersimpan','Simpan barang yang ingin diperiksa kembali.'],visual:['Pencarian Foto Barang','Temukan laporan yang mirip berdasarkan foto barang.'],pickup:['Jadwal Serah Terima','Semua jadwal, QR pengambilan, dan riwayat pengembalian dalam satu halaman.']};
 document.getElementById('toolTitle').textContent=titles[tab][0];document.getElementById('toolSubtitle').textContent=titles[tab][1];
 function cards(items){return '<div class="tool-grid">'+items.map(r=>'<article class="tool-card">'+(r.foto_utama?'<img src="'+escapeHtml(r.foto_utama)+'" alt="Foto barang">':'')+jenisBadge(r.jenis)+'<h3>'+escapeHtml(r.nama_barang)+'</h3><p>'+escapeHtml(r.nama_lokasi||'-')+'</p>'+(r.visual_score!==undefined?'<p>Skor kemiripan klasifikasi: '+Number(r.visual_score)+'%</p>':'')+'<div class="tool-actions"><a class="btn-outline btn-sm" href="detail.html?id='+Number(r.id_laporan)+'&from='+tab+'">Lihat detail</a>'+saveButton(r.id_laporan)+'</div></article>').join('')+'</div>';}
 
@@ -106,7 +106,7 @@ async function visualSearchPhoto(file) {
 async function visualPage() {
   tool.innerHTML = `
     <h2>Cari dengan foto</h2>
-    <p class="tool-notice">ResNet-50 membandingkan kategori objek dari foto. Maksimal 6 laporan terbaru yang memiliki foto; hasil bukan bukti kepemilikan. Foto pencarian dikirim ke Cloudflare AI untuk analisis, tidak disimpan sebagai laporan. Hindari foto identitas atau data sensitif.</p>
+    <p class="tool-notice">Unggah foto barang untuk menemukan laporan yang mirip berdasarkan kategori dan tampilan visual. Hasil pencarian hanya sebagai referensi, bukan bukti kepemilikan. Foto digunakan sementara untuk analisis dan tidak disimpan sebagai laporan.</p>
     <form class="tool-form" id="visualForm">
       <div class="fc-visual-choose">
         <button class="btn-yellow" type="button" id="visualOpenCamera">📷 Ambil Foto Langsung</button>
